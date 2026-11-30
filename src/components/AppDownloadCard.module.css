@@ -191,8 +191,14 @@
   cursor: pointer;
 }
 
-.card :is(a, button):focus-visible,
-.surface :is(a, button):focus-visible,
+.close:focus-visible {
+  outline: none;
+  background: #543170;
+  color: #fff;
+}
+
+.card a:focus-visible,
+.surface a:focus-visible,
 .launcher:focus-visible {
   outline: 2px solid #7434a1;
   outline-offset: 3px;
