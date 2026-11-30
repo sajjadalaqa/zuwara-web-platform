@@ -16,7 +16,6 @@ export default function AppDownloadCard({ locale }: { locale: string }) {
   const [qr, setQr] = useState<string | null>(null);
   const [qrFailed, setQrFailed] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const dockTitleRef = useRef<HTMLHeadingElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const minimizeRef = useRef<HTMLButtonElement>(null);
   const downloadHref = `/api/app-download?lang=${ar ? "ar" : "en"}`;
@@ -76,7 +75,7 @@ export default function AppDownloadCard({ locale }: { locale: string }) {
         </button>
         <div className={s.heading}>
           <span className={s.icon}><Smartphone size={22} aria-hidden="true" /></span>
-          <h2 id={headingId} ref={popup ? undefined : dockTitleRef} tabIndex={popup ? undefined : -1}>{title}</h2>
+          <h2 id={headingId}>{title}</h2>
         </div>
         {popup && <p className={s.description}>{ar
           ? "احجز المواعيد وتابع رعايتك من تطبيق زوارة."
@@ -113,7 +112,7 @@ export default function AppDownloadCard({ locale }: { locale: string }) {
         onClick={event => {
           if (event.target === event.currentTarget) event.currentTarget.close();
         }}
-        onClose={() => (minimized ? launcherRef.current : dockTitleRef.current)?.focus({ preventScroll: true })}
+        onClose={() => (minimized ? launcherRef.current : minimizeRef.current)?.focus({ preventScroll: true })}
       >
         <div className={s.surface}>{downloadContent(true)}</div>
       </dialog>
