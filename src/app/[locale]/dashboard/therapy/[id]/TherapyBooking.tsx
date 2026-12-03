@@ -15,7 +15,7 @@ import {
 } from "../../_care/commands";
 import base from "../../_care/care.module.css";
 import detail from "./detail.module.css";
-import {CalendarDays, Video} from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, CreditCard, UserRound, Video, Wallet } from "lucide-react";
 const s={...base,...detail};
 function displayTime(value: string) {
   const match = /^(\d{2}):?(\d{2})(?::\d{2})?$/.exec(value);
@@ -48,6 +48,7 @@ export default function TherapyBooking({
       plan.durations?.[0]?.duration_minutes || 30,
     ),
     [date, setDate] = useState(today),
+    [requestedCount, setRequestedCount] = useState<number | null>(null),
     [sessions, setSessions] = useState<{ date: string; time: string }[]>([]),
     [calendar, setCalendar] = useState<
       {
@@ -70,6 +71,16 @@ export default function TherapyBooking({
   const [resume, setResume] = useState(pending);
   const token = quote?.token || resume?.token,
     locked = busy || uncertain;
+  const maxSessions = Math.min(plan.total_sessions || 20, 20);
+  const sessionNumber = new Intl.NumberFormat(ar ? "ar-SA" : "en");
+  const slotLimit = requestedCount ?? maxSessions;
+  const pricing = plan.durations?.find((option) => option.duration_minutes === duration);
+  const estimatedCount = requestedCount ?? sessions.length;
+  const estimatedHalalas = estimatedCount * (pricing?.price_per_session_halalas ?? 0);
+  const estimatedSubtotal = estimatedCount > 0 && pricing?.currency === "SAR" &&
+    Number.isSafeInteger(estimatedHalalas) && estimatedHalalas >= 0
+    ? new Intl.NumberFormat(ar ? "ar-SA" : "en-SA", { style: "currency", currency: "SAR" }).format(estimatedHalalas / 100)
+    : null;
   useEffect(() => {
     let active = true;
     if (!doctor) return;
@@ -97,10 +108,17 @@ export default function TherapyBooking({
       active = false;
     };
   }, [plan.id, doctor, duration, date, uiText]);
+  function changeRequestedCount(count: number | null) {
+    if (count === requestedCount) return;
+    setRequestedCount(count);
+    setQuote(null);
+  }
+
   function choose(day: string, time: string) {
     setQuote(null);
     setSessions((previous) => {
       const exists = previous.some((s) => s.date === day && s.time === time);
+      if (!exists && previous.length >= slotLimit) return previous;
       return exists
         ? previous.filter((s) => !(s.date === day && s.time === time))
         : [...previous, { date: day, time }].sort((a, b) =>
@@ -109,6 +127,7 @@ export default function TherapyBooking({
     });
   }
   async function preview() {
+    if (requestedCount !== null && sessions.length !== requestedCount) return;
     setBusy(true);
     setError("");
     try {
@@ -173,7 +192,7 @@ export default function TherapyBooking({
       </section>
     );
   return (
-    <section className={s.card} id="therapy-booking">
+    <section className={`${s.card} ${s.bookingCard}`} id="therapy-booking">
       <div className={s.sectionHeading}><div><span className={s.eyebrow}>{ar?"\u062e\u0637\u0648\u062a\u0643 \u0627\u0644\u062a\u0627\u0644\u064a\u0629":"YOUR NEXT STEP"}</span><h2><CalendarDays size={22}/>{uiText("Book therapy sessions")}</h2></div><span className={s.softLabel}><Video size={15}/>{ar?"\u0639\u0646 \u0628\u064f\u0639\u062f":"Online"}</span></div>
       {resume ? (
         <p className={s.notice}>
@@ -217,6 +236,31 @@ export default function TherapyBooking({
             ))}
           </select>
         </label>
+        <div className={s.sessionPicker}>
+          <span id="therapy-session-count">{uiText("Sessions")}</span>
+          <div className={s.sessionChoices} role="group" aria-labelledby="therapy-session-count">
+            {Array.from({ length: maxSessions }, (_, index) => index + 1).map((count) => (
+              <button
+                type="button"
+                key={count}
+                disabled={locked || count < sessions.length}
+                aria-pressed={requestedCount === count}
+                onClick={() => changeRequestedCount(count)}
+              >
+                <span>{uiText("Session")} {sessionNumber.format(count)}</span>
+                {plan.recommended_session_count === count && (
+                  <span className={s.hot}>{ar ? "موصى بها" : "Hot"}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+        {estimatedSubtotal !== null && (
+          <p className={s.estimate} role="status">
+            <span>{ar ? "المجموع التقديري قبل الضريبة" : "Estimated subtotal before tax"}</span>
+            <strong>{estimatedSubtotal}</strong>
+          </p>
+        )}
         <label>
           {uiText("Week starting")}{" "}<input
             type="date"
@@ -251,7 +295,7 @@ export default function TherapyBooking({
                       disabled={
                         locked ||
                         (sessions.length >=
-                          Math.min(plan.total_sessions || 20, 20) &&
+                          slotLimit &&
                           !sessions.some(
                             (x) =>
                               x.date === day.date && x.time === slot.start_time,
@@ -279,8 +323,9 @@ export default function TherapyBooking({
           ))}
           </div>
         )}
-        <p>
-          {sessions.length} {uiText("selected")}{" "}{plan.total_sessions ? " / " + Math.min(plan.total_sessions, 20) : ""}
+        <p className={s.selectionSummary} aria-live="polite">
+          <CalendarDays size={16} aria-hidden="true" />
+          {sessions.length} {uiText("selected")}{" "}{requestedCount !== null || plan.total_sessions ? " / " + slotLimit : ""}
         </p>
         {sessions.map((item) => (
           <p key={item.date + item.time}>
@@ -294,55 +339,71 @@ export default function TherapyBooking({
             ) : null}
           </p>
         ))}
-        <label>
-          {uiText("Patient")}{" "}<select
-            disabled={locked}
-            value={patient ?? ""}
-            onChange={(e) => {
-              setPatient(e.target.value ? Number(e.target.value) : null);
-              setQuote(null);
-            }}
+        <fieldset className={s.patientPanel} disabled={locked}>
+          <legend><UserRound size={17} aria-hidden="true" />{ar ? "بيانات المريض" : "Patient details"}</legend>
+          <label>
+            {uiText("Patient")}
+            <select
+              value={patient ?? ""}
+              onChange={(event) => {
+                setPatient(event.target.value ? Number(event.target.value) : null);
+                setQuote(null);
+              }}
+            >
+              <option value="">{uiText("Myself")}</option>
+              {dependents.map((id) => (
+                <option key={id} value={id}>{uiText("Saved patient #")}{id}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {uiText("Notes (up to 500 characters)")}
+            <textarea
+              maxLength={500}
+              value={problem}
+              onChange={(event) => {
+                setProblem(event.target.value);
+                setQuote(null);
+              }}
+            />
+          </label>
+        </fieldset>
+        <div className={s.paymentPanel}>
+          <fieldset disabled={locked}>
+            <legend><CreditCard size={18} aria-hidden="true" />{uiText("Payment")}</legend>
+            <div className={s.paymentChoices}>
+              {[
+                { value: "wallet", label: uiText("Wallet"), Icon: Wallet },
+                { value: "myfatoorah", label: "MyFatoorah", Icon: CreditCard },
+                { value: "tamara", label: "Tamara", Icon: CalendarDays },
+              ].map(({ value, label, Icon }) => (
+                <label key={value} className={s.paymentChoice}>
+                  <input
+                    type="radio"
+                    name="therapy-payment"
+                    value={value}
+                    checked={method === value}
+                    onChange={() => {
+                      setMethod(value as typeof method);
+                      setQuote(null);
+                    }}
+                  />
+                  <Icon size={19} aria-hidden="true" />
+                  <span>{label}</span>
+                  <Check size={15} className={s.paymentCheck} aria-hidden="true" />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <button
+            type="button"
+            className={s.button}
+            disabled={locked || !doctor || !sessions.length || !problem.trim() || (requestedCount !== null && sessions.length !== requestedCount)}
+            onClick={preview}
           >
-            <option value="">{uiText("Myself")}</option>
-            {dependents.map((id) => (
-              <option key={id} value={id}>
-                {uiText("Saved patient #")}{id}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p>{uiText("Consultation type: Online")}</p>
-        <label>
-          {uiText("Notes (up to 500 characters)")}{" "}<textarea
-            maxLength={500}
-            disabled={locked}
-            value={problem}
-            onChange={(e) => {
-              setProblem(e.target.value);
-              setQuote(null);
-            }}
-          />
-        </label>
-        <label>
-          {uiText("Payment")}{" "}<select
-            disabled={locked}
-            value={method}
-            onChange={(e) => {
-              setMethod(e.target.value as typeof method);
-              setQuote(null);
-            }}
-          >
-            <option value="wallet">{uiText("Wallet")}</option>
-            <option value="myfatoorah">MyFatoorah</option>
-            <option value="tamara">Tamara</option>
-          </select>
-        </label>
-        <button
-          className={s.button}
-          disabled={locked || !doctor || !sessions.length || !problem.trim()}
-          onClick={preview}
-        >
-          {uiText("Preview package price")}{" "}</button>
+            {uiText("Preview package price")}<ArrowUpRight size={16} aria-hidden="true" />
+          </button>
+        </div>
       </div>
       {quote ? (
         <div className={s.notice}>

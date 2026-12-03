@@ -8,6 +8,7 @@ export type Plan = {
   image_url: string | null;
   total_sessions: number;
   sessions_recommended: boolean;
+  recommended_session_count?: number | null;
   description?: Bilingual;
   durations?: {
     duration_minutes: number;
