@@ -175,6 +175,50 @@ export async function therapySlotsAction(
     return { ok: false };
   }
 }
+export async function therapySuggestionsAction(
+  plan: number,
+  doctor: number,
+  duration: number,
+  count: number,
+  first: { date: string; time: string },
+) {
+  try {
+    if (![15, 30, 45, 60].includes(duration) || !Number.isInteger(count) || count < 1 || count > 20)
+      throw new Error("Invalid therapy selection.");
+    const firstDate = dateValue(first.date);
+    const firstTime = time(first.time);
+    const { data } = await patientApi<{
+      sessions: { session_number: number; date: string; time: string }[];
+      completed: boolean;
+      warning: string | null;
+      slot_reserved: boolean;
+    }>(
+      "/therapy-plans/" + numericId(plan) + "/consultants/" + numericId(doctor) + "/session-suggestions",
+      {
+        method: "POST",
+        body: { first_date: firstDate, first_time: firstTime, duration_minutes: duration, total_sessions: count },
+      },
+    );
+    if (
+      data.slot_reserved !== false || typeof data.completed !== "boolean" ||
+      !Array.isArray(data.sessions) || data.sessions.length > count ||
+      (data.completed && data.sessions.length !== count) ||
+      (data.warning !== null && typeof data.warning !== "string")
+    ) {
+      throw new Error("Invalid therapy suggestions.");
+    }
+    const sessions = [...data.sessions].sort((a, b) => a.session_number - b.session_number)
+      .map((session) => ({ date: dateValue(session.date), time: time(session.time) }));
+    const unique = new Set(sessions.map((session) => session.date + session.time));
+    if (sessions[0]?.date !== firstDate || sessions[0]?.time !== firstTime || unique.size !== sessions.length)
+      throw new Error("Invalid therapy suggestions.");
+    return { ok: true as const, sessions, warning: data.completed ? null : data.warning };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false as const };
+  }
+}
+
 export async function previewTherapyAction(input: TherapyInput) {
   try {
     numericId(input.therapy_plan_id);

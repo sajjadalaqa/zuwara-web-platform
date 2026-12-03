@@ -99,9 +99,15 @@ export default async function TherapyPlanPage({ params }: { params: Promise<{ id
             <h2 id="session-options">{copy("Session options", "خيارات الجلسات")}</h2>
             <div className={s.sessionCount}>
               <Layers3 size={22} aria-hidden="true" />
-              <span>{plan.sessions_recommended ? copy("Recommended sessions", "عدد الجلسات الموصى به") : copy("Sessions in this plan", "عدد الجلسات في الخطة")}</span>
+              <span>{copy("Sessions in this plan", "عدد الجلسات في الخطة")}</span>
               <strong>{number.format(plan.total_sessions)}</strong>
             </div>
+            {!!plan.recommended_session_count && (
+              <div className={s.sessionCount}>
+                <span>{copy("Recommended sessions", "عدد الجلسات الموصى به")}</span>
+                <strong>{number.format(plan.recommended_session_count)}</strong>
+              </div>
+            )}
             {!!durations.length && (
               <>
                 <h3>{copy("Price per session", "السعر لكل جلسة")}</h3>

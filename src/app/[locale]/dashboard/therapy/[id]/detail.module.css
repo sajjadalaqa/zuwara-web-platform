@@ -66,7 +66,7 @@
   cursor: pointer;
 }
 
-.sessionChoices button:hover:not(:disabled) {
+.sessionChoices button[aria-pressed="false"]:hover:not(:disabled) {
   border-color: #986bb7;
   background: #f9f4ff;
 }
@@ -226,3 +226,193 @@
 @media (max-width: 510px) {
   .paymentChoices { grid-template-columns: 1fr; }
 }
+
+.sessionReview {
+  --schedule-padding: clamp(12px, 2vw, 18px);
+  --editor-inset: 10px;
+}
+
+.sessionReview,
+.sessionEditor {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: var(--schedule-padding);
+  border: 1px solid #e7d8f0;
+  border-radius: 15px;
+  background: #fbf7fe;
+}
+
+.sessionReview h3,
+.sessionEditor h3 {
+  margin: 0;
+  color: #432659;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.sessionReview > p { color: #654e72; font-size: 13px; }
+.sessionReview ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.sessionReview li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 1px solid #eadef2;
+  border-radius: 10px;
+  background: #fff;
+  color: #5f4970;
+  font-size: 13px;
+}
+
+.sessionReview button,
+.sessionEditor > button {
+  padding: 7px 10px;
+  border: 1px solid #ddc8ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #602d8c;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sessionEditor > button { justify-self: start; }
+.sessionEditor > label { display: grid; gap: 6px; max-width: 280px; color: #553467; font-size: 13px; }
+
+.sessionReview ol { grid-template-columns: 1fr; }
+.sessionReview li { display: block; padding: 0; }
+.sessionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.sessionRow strong { color: #432659; }
+.sessionEditor { margin: 0 var(--editor-inset) 10px; background: #f5ecfa; }
+.sessionEditor h4 { margin: 0; color: #432659; font-size: 14px; font-weight: 750; }
+.editorFields { display: grid; gap: 14px; }
+.editorFields label { display: grid; gap: 6px; min-width: 0; color: #553467; font-size: 13px; }
+.editorActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sessionReview .editorActions .button { background: #602d8c; min-height: 40px; }
+.sessionReview .editorActions button { min-height: 40px; }
+.sessionReview a { justify-self: start; color: #602d8c; font-weight: 750; text-decoration: underline; }
+.patientPanel { scroll-margin-top: 118px; }
+
+.reviewHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.reviewHeader h3, .timeZone, .reviewProgress > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.reviewHeader h3 svg { color: #773fa0; }
+.timeZone {
+  border: 1px solid #e6d7ef;
+  border-radius: 99px;
+  background: #fff;
+  padding: 4px 10px;
+  color: #624672;
+  font-size: 12px;
+  font-weight: 650;
+}
+.reviewProgress {
+  margin-inline: calc(var(--editor-inset) + var(--schedule-padding) + 1px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px 12px;
+  padding: 10px 12px;
+  border: 1px solid #e5d4ef;
+  border-radius: 10px;
+  background: #f0e4f8;
+  color: #542973;
+  font-size: 13px;
+}
+.reviewProgress strong {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fff;
+  color: #51236f;
+  font-variant-numeric: tabular-nums;
+}
+
+.progressTrack {
+  grid-column: 1 / -1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dac6e9;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #602d8c, #a560cc);
+}
+
+.editorLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+}
+
+.editorLabel svg { color: #773fa0; }
+.timeOptions {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.timeOptions legend {
+  margin-bottom: 7px;
+  color: #553467;
+  font-size: 13px;
+}
+
+.timeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+}
+
+.sessionReview .timeGrid button {
+  min-height: 44px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.sessionReview .timeGrid button[aria-pressed="false"]:hover:not(:disabled) {
+  border-color: #986bb7;
+  background: #f9f4ff;
+}
+
+.sessionReview .timeGrid button[aria-pressed="true"] {
+  border-color: #602d8c;
+  background: #602d8c;
+  color: #fff;
+}
+
+.sessionReview .timeHint {
+  padding: 9px 12px;
+  border: 1px dashed #d9c3e8;
+  border-radius: 8px;
+  color: #624b70;
+}
+
+@media (forced-colors: active) {
+  .progressTrack { outline: 1px solid CanvasText; }
+  .progressFill { background: Highlight; forced-color-adjust: none; }
+}
+.sessionEditor .editorIntro { color: #624b70; font-size: 13px; }

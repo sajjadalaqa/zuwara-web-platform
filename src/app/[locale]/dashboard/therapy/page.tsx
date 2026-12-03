@@ -51,7 +51,7 @@ export default async function TherapyPage({ searchParams }: { searchParams: Prom
                   <div className={s.cardTop}>
                     <span className={s.planIcon}><Icon size={26} strokeWidth={1.7} aria-hidden="true" /></span>
                     {(plan.sessions_recommended || plan.recommended_session_count) && (
-                      <span className={s.badge}><Check size={14} aria-hidden="true" />{copy("Recommended sessions", "جلسات موصى بها")}</span>
+                      <span className={s.badge}><Check size={14} aria-hidden="true" />{copy("Recommended sessions", "جلسات موصى بها")}{plan.recommended_session_count ? ` · ${number.format(plan.recommended_session_count)}` : ""}</span>
                     )}
                   </div>
                   <div className={s.cardBody}>

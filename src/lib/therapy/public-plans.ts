@@ -2,7 +2,7 @@ import "server-only";
 import {getZuwaraV2,ZuwaraV2Error} from "@/lib/api/zuwara/v2";
 import {pagination} from "@/lib/api/pagination";
 import type {Plan,CarePage} from "@/lib/api/zuwara/care";
-export type PublicTherapyPlan=Pick<Plan,"id"|"title"|"description"|"image_url"|"total_sessions"|"sessions_recommended">;
+export type PublicTherapyPlan=Pick<Plan,"id"|"title"|"description"|"image_url"|"total_sessions"|"sessions_count"|"sessions_recommended"|"recommended_session_count">;
 export async function publicTherapyPlans(page:number,locale:string):Promise<CarePage<PublicTherapyPlan>>{
  const selected=Number.isSafeInteger(page)&&page>0?page:1;
  const payload=await getZuwaraV2<PublicTherapyPlan[]>("/public/therapy-plans?"+new URLSearchParams({page:String(selected),per_page:"12"}),locale);

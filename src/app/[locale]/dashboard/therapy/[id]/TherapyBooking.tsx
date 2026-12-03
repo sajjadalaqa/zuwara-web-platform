@@ -1,12 +1,13 @@
 "use client";
 import { useUiText } from "@/i18n/use-ui-text";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import Link from "next/link";
 import type { Plan, PlanDoctor } from "@/lib/api/zuwara/care";
 import {
   therapySlotsAction,
+  therapySuggestionsAction,
   previewTherapyAction,
   prepareCareAction,
   submitCareAction,
@@ -15,8 +16,12 @@ import {
 } from "../../_care/commands";
 import base from "../../_care/care.module.css";
 import detail from "./detail.module.css";
-import { ArrowUpRight, CalendarDays, Check, CreditCard, UserRound, Video, Wallet } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, Clock3, CreditCard, UserRound, Video, Wallet } from "lucide-react";
 const s={...base,...detail};
+type SessionTime = { date: string; time: string };
+function compactTime(value: string) {
+  return value.replace(":", "").slice(0, 4);
+}
 function displayTime(value: string) {
   const match = /^(\d{2}):?(\d{2})(?::\d{2})?$/.exec(value);
   if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return value;
@@ -47,9 +52,9 @@ export default function TherapyBooking({
     [duration, setDuration] = useState(
       plan.durations?.[0]?.duration_minutes || 30,
     ),
-    [date, setDate] = useState(today),
+    [date, setDate] = useState(""),
     [requestedCount, setRequestedCount] = useState<number | null>(null),
-    [sessions, setSessions] = useState<{ date: string; time: string }[]>([]),
+    [sessions, setSessions] = useState<SessionTime[]>([]),
     [calendar, setCalendar] = useState<
       {
         date: string;
@@ -57,7 +62,7 @@ export default function TherapyBooking({
         slots: { start_time: string; end_time: string }[];
       }[]
     >([]),
-    [loading, setLoading] = useState(Boolean(doctors.length));
+    [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState(""),
     [method, setMethod] = useState<"wallet" | "myfatoorah" | "tamara">(
       "wallet",
@@ -66,13 +71,19 @@ export default function TherapyBooking({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [uncertain, setUncertain] = useState(Boolean(pending));
-  const [activeDate, setActiveDate] = useState<string | null>(null);
+  const [firstSession, setFirstSession] = useState<SessionTime | null>(null);
+  const [suggestionWarning, setSuggestionWarning] = useState<string | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [editing, setEditing] = useState<SessionTime | null>(null);
+  const editorDate = useRef<HTMLInputElement>(null);
+  const [draftTime, setDraftTime] = useState("");
   const [patient, setPatient] = useState<number | null>(null);
   const [resume, setResume] = useState(pending);
   const token = quote?.token || resume?.token,
     locked = busy || uncertain;
   const maxSessions = Math.min(plan.total_sessions || 20, 20);
   const sessionNumber = new Intl.NumberFormat(ar ? "ar-SA" : "en");
+  const sessionDate = new Intl.DateTimeFormat(ar ? "ar-SA-u-ca-gregory" : "en-GB", { dateStyle: "medium", timeZone: "UTC" });
   const slotLimit = requestedCount ?? maxSessions;
   const pricing = plan.durations?.find((option) => option.duration_minutes === duration);
   const estimatedCount = requestedCount ?? sessions.length;
@@ -83,7 +94,7 @@ export default function TherapyBooking({
     : null;
   useEffect(() => {
     let active = true;
-    if (!doctor) return;
+    if (!doctor || !date) return;
     therapySlotsAction(String(plan.id), String(doctor), duration, date)
       .then((result) => {
         if (!active) return;
@@ -108,26 +119,74 @@ export default function TherapyBooking({
       active = false;
     };
   }, [plan.id, doctor, duration, date, uiText]);
-  function changeRequestedCount(count: number | null) {
+  useEffect(() => {
+    if (!firstSession || !requestedCount || requestedCount < 2 || !doctor || uncertain) return;
+    let active = true;
+    const first = firstSession;
+
+    void therapySuggestionsAction(plan.id, doctor, duration, requestedCount, first)
+      .then((result) => {
+        if (!active) return;
+        setSessions(result.ok ? result.sessions : [first]);
+        setSuggestionWarning(result.ok ? result.warning : null);
+      })
+      .catch(() => { if (active) setSessions([first]); })
+      .finally(() => { if (active) setSuggesting(false); });
+
+    return () => { active = false; };
+  }, [doctor, duration, firstSession, plan.id, requestedCount, uncertain]);
+
+
+  useEffect(() => {
+    if (editing) editorDate.current?.focus();
+  }, [editing]);
+
+  function resetSchedule() {
+    setSessions([]);
+    setEditing(null);
+    setQuote(null);
+    setFirstSession(null);
+    setSuggestionWarning(null);
+    setDraftTime("");
+    setDate("");
+    setLoading(false);
+    setSuggesting(false);
+  }
+
+  function changeRequestedCount(count: number) {
     if (count === requestedCount) return;
     setRequestedCount(count);
-    setQuote(null);
+    resetSchedule();
   }
 
   function choose(day: string, time: string) {
+    const selected = { date: day, time: compactTime(time) };
+    if (!sessions.length && requestedCount !== null && requestedCount > 1) {
+      setFirstSession(selected);
+      setSuggesting(true);
+      return;
+    }
+    if (sessions.some((item) => item !== editing && item.date === selected.date && item.time === selected.time)) return;
+    if (!editing && sessions.length >= slotLimit) return;
+    const remaining = sessions.filter((item) => item !== editing);
+    setSessions([...remaining, selected].sort((left, right) =>
+      (left.date + left.time).localeCompare(right.date + right.time)
+    ));
+    setEditing(null);
     setQuote(null);
-    setSessions((previous) => {
-      const exists = previous.some((s) => s.date === day && s.time === time);
-      if (!exists && previous.length >= slotLimit) return previous;
-      return exists
-        ? previous.filter((s) => !(s.date === day && s.time === time))
-        : [...previous, { date: day, time }].sort((a, b) =>
-            (a.date + a.time).localeCompare(b.date + b.time),
-          );
-    });
   }
+
+  function editSession(item: SessionTime) {
+    if (date !== item.date) {
+      setLoading(true);
+      setDate(item.date);
+    }
+    setDraftTime(item.time);
+    setEditing(item);
+  }
+
   async function preview() {
-    if (requestedCount !== null && sessions.length !== requestedCount) return;
+    if (suggesting || editing || (requestedCount !== null && sessions.length !== requestedCount)) return;
     setBusy(true);
     setError("");
     try {
@@ -181,6 +240,72 @@ export default function TherapyBooking({
       setBusy(false);
     }
   }
+  const editorOpen = !suggesting && requestedCount !== null && (editing !== null || sessions.length < requestedCount);
+  const availableTimes = !loading && editorOpen
+    ? calendar.find((day) => day.date === date && day.is_available)?.slots.filter((slot) =>
+        !sessions.some((item) => item !== editing && item.date === date && item.time === compactTime(slot.start_time))
+      ) ?? []
+    : [];
+  const canSaveTime = draftTime !== "" && availableTimes.some((slot) => compactTime(slot.start_time) === draftTime);
+
+  const choosingFirst = sessions.length === 0;
+  const editor = (
+    <div className={s.sessionEditor}>
+      <h4>{editing ? (ar ? "اختر تاريخًا ووقتًا جديدين" : "Choose a new date and time") : choosingFirst ? (ar ? "اختر موعد الجلسة الأولى" : "Choose your first session")
+          : (ar ? "أضف موعد الجلسة التالية" : "Add the next session")}</h4>
+      {choosingFirst && requestedCount !== null && requestedCount > 1 && (
+        <p className={s.editorIntro}>{ar ? "اختر التاريخ والوقت أولًا، وسنقترح مواعيد الجلسات المتبقية." : "Pick a date and time. We will suggest the remaining appointments."}</p>
+      )}
+      <div className={s.editorFields}>
+        <label>
+          <span className={s.editorLabel}><CalendarDays size={15} aria-hidden="true" />{ar ? "التاريخ" : "Date"}</span>
+          <input
+            ref={editorDate}
+            type="date"
+            min={today}
+            value={date}
+            disabled={locked}
+            onChange={(event) => {
+              if (event.target.value === date) return;
+              setDraftTime("");
+              setLoading(Boolean(event.target.value));
+              setDate(event.target.value);
+            }}
+          />
+        </label>
+        <fieldset className={s.timeOptions} disabled={locked}>
+          <legend className={s.editorLabel}><Clock3 size={15} aria-hidden="true" />{ar ? "الوقت المتاح" : "Available time"}</legend>
+          {availableTimes.length > 0 ? (
+            <div className={s.timeGrid}>
+              {availableTimes.map((slot) => {
+                const value = compactTime(slot.start_time);
+                return (
+                  <button key={value} type="button" aria-pressed={draftTime === value} onClick={() => setDraftTime(value)}>
+                    <bdi>{displayTime(slot.start_time)} – {displayTime(slot.end_time)}</bdi>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p role="status" className={s.timeHint}>
+              {!date ? (ar ? "اختر التاريخ أولًا" : "Choose a date to see available times.")
+                : loading ? (ar ? "جارٍ التحقق من توفر المواعيد…" : "Checking availability…")
+                  : (ar ? "لا توجد أوقات متاحة. جرّب تاريخًا آخر." : "No times available. Try a different date.")}
+            </p>
+          )}
+        </fieldset>
+      </div>
+      <div className={s.editorActions}>
+        <button type="button" className={s.button} disabled={locked || !canSaveTime} onClick={() => choose(date, draftTime)}>
+          {editing ? (ar ? "حفظ التغيير" : "Save change") : choosingFirst && requestedCount !== null && requestedCount > 1
+            ? (ar ? "اقتراح المواعيد المتبقية" : "Suggest remaining appointments")
+            : (ar ? "إضافة الموعد" : "Add time")}
+        </button>
+        {editing && <button type="button" onClick={() => setEditing(null)}>{ar ? "إلغاء" : "Cancel"}</button>}
+      </div>
+    </div>
+  );
+
   if (resume && resume!.resourceId !== String(plan.id))
     return (
       <section className={s.card}>
@@ -204,11 +329,9 @@ export default function TherapyBooking({
             disabled={locked}
             value={doctor}
             onChange={(e) => {
-              setLoading(true);
-              setActiveDate(null);
+
               setDoctor(Number(e.target.value));
-              setSessions([]);
-              setQuote(null);
+              resetSchedule();
             }}
           >
             {doctors.map((d) => (
@@ -223,11 +346,9 @@ export default function TherapyBooking({
             disabled={locked}
             value={duration}
             onChange={(e) => {
-              setLoading(true);
-              setActiveDate(null);
+
               setDuration(Number(e.target.value));
-              setSessions([]);
-              setQuote(null);
+              resetSchedule();
             }}
           >
             {plan.durations?.map((d) => (
@@ -243,7 +364,7 @@ export default function TherapyBooking({
               <button
                 type="button"
                 key={count}
-                disabled={locked || count < sessions.length}
+                disabled={locked || !doctor}
                 aria-pressed={requestedCount === count}
                 onClick={() => changeRequestedCount(count)}
               >
@@ -261,85 +382,63 @@ export default function TherapyBooking({
             <strong>{estimatedSubtotal}</strong>
           </p>
         )}
-        <label>
-          {uiText("Week starting")}{" "}<input
-            type="date"
-            min={today}
-            value={date}
-            disabled={locked}
-            onChange={(e) => {
-              setLoading(true);
-              setActiveDate(null);
-              setDate(e.target.value);
-            }}
-          />
-        </label>
-        {loading ? (
-          <p role="status" className={s.loading}>{ar?"\u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0645\u0648\u0627\u0639\u064a\u062f...":"Finding available sessions..."}</p>
-        ) : (
-          <div className={s.schedule}>
-          <div className={s.dateChoices} role="group" aria-label={ar?"\u0627\u062e\u062a\u0631 \u0627\u0644\u062a\u0627\u0631\u064a\u062e":"Choose a date"}>
-            {calendar.map(day=>{const stamp=new Date(day.date+"T12:00:00Z"),locale=ar?"ar-SA-u-ca-gregory":"en-GB";return <button type="button" key={day.date} disabled={locked||!day.is_available||!day.slots.length} aria-pressed={activeDate===day.date} onClick={()=>setActiveDate(day.date)}><small>{new Intl.DateTimeFormat(locale,{weekday:"short",timeZone:"UTC"}).format(stamp)}</small><strong>{new Intl.DateTimeFormat(locale,{day:"2-digit",timeZone:"UTC"}).format(stamp)}</strong><span>{new Intl.DateTimeFormat(locale,{month:"short",timeZone:"UTC"}).format(stamp)}</span></button>;})}
+        <div className={s.sessionReview}>
+          <div className={s.reviewHeader}>
+            <h3><CalendarDays size={20} aria-hidden="true" />{ar ? "مواعيد جلساتك" : "Your session times"}</h3>
+            <span className={s.timeZone}><Clock3 size={14} aria-hidden="true" />{ar ? "توقيت الرياض" : "Riyadh time"}</span>
           </div>
-          {!calendar.length?<p className={s.muted}>{uiText("No available slots.")}</p>:!activeDate?<p className={s.dateHint}>{ar?"\u0627\u062e\u062a\u0631 \u062a\u0627\u0631\u064a\u062e\u064b\u0627 \u0644\u0639\u0631\u0636 \u0627\u0644\u0623\u0648\u0642\u0627\u062a \u0627\u0644\u0645\u062a\u0627\u062d\u0629":"Select a date to see available times."}</p>:null}
-          {calendar.filter(day=>day.date===activeDate).map((day) => (
-            <div className={s.calendarDay} key={day.date}>
-              <h3>{day.date}</h3>
-              <div className={s.slots}>
-                {day.is_available && day.slots.length ? (
-                  day.slots.map((slot) => (
-                    <button
-                      type="button"
-                      key={slot.start_time}
-                      aria-pressed={sessions.some(x=>x.date===day.date&&x.time===slot.start_time)}
-                      disabled={
-                        locked ||
-                        (sessions.length >=
-                          slotLimit &&
-                          !sessions.some(
-                            (x) =>
-                              x.date === day.date && x.time === slot.start_time,
-                          ))
-                      }
-                      className={
-                        s.slot +
-                        (sessions.some(
-                          (x) =>
-                            x.date === day.date && x.time === slot.start_time,
-                        )
-                          ? " " + s.selected
-                          : "")
-                      }
-                      onClick={() => choose(day.date, slot.start_time)}
-                    >
-                      <bdi>{displayTime(slot.start_time)}{" \u2013 "}{displayTime(slot.end_time)}</bdi>
-                    </button>
-                  ))
-                ) : (
-                  <p className={s.muted}>{uiText("No available slots.")}</p>
-                )}
+          {requestedCount !== null && (
+            <div className={s.reviewProgress} role="status">
+              <span>{sessions.length === requestedCount && <Check size={16} aria-hidden="true" />}
+                {sessions.length === requestedCount ? (ar ? "المواعيد جاهزة للمراجعة" : "Ready to review") : (ar ? "المواعيد المحددة" : "Times selected")}
+              </span>
+              <strong>{sessionNumber.format(sessions.length)} / {sessionNumber.format(requestedCount)}</strong>
+              <div
+                className={s.progressTrack}
+                role="progressbar"
+                aria-label={ar ? "المواعيد المحددة" : "Times selected"}
+                aria-valuemin={0}
+                aria-valuemax={requestedCount}
+                aria-valuenow={sessions.length}
+              >
+                <div className={s.progressFill} style={{ inlineSize: `${(sessions.length / requestedCount) * 100}%` }} />
               </div>
             </div>
-          ))}
-          </div>
-        )}
-        <p className={s.selectionSummary} aria-live="polite">
-          <CalendarDays size={16} aria-hidden="true" />
-          {sessions.length} {uiText("selected")}{" "}{requestedCount !== null || plan.total_sessions ? " / " + slotLimit : ""}
-        </p>
-        {sessions.map((item) => (
-          <p key={item.date + item.time}>
-            {item.date}{" \u00b7 "}<bdi>{displayTime(item.time)}</bdi>{" "}
-            {!locked ? (
-              <button
-                type="button"
-                onClick={() => choose(item.date, item.time)}
-              >
-                {uiText("Remove")}{" "}</button>
-            ) : null}
-          </p>
-        ))}
-        <fieldset className={s.patientPanel} disabled={locked}>
+          )}
+          {suggesting ? (
+            <p role="status">{ar ? "جارٍ اقتراح مواعيد الجلسات المتبقية…" : "Finding times for the remaining sessions…"}</p>
+          ) : (
+            <>
+              {requestedCount === null && <p>{ar ? "اختر عدد الجلسات للبدء." : "Choose how many sessions to book."}</p>}
+              {suggestionWarning && requestedCount !== null && sessions.length < requestedCount && (
+                <p className={s.notice} role="status">{suggestionWarning}</p>
+              )}
+              {sessions.length > 0 && (
+                <ol>
+                  {sessions.map((item, index) => (
+                    <li key={item.date + item.time}>
+                      <div className={s.sessionRow}>
+                      <span><strong>{uiText("Session")} {sessionNumber.format(index + 1)}</strong><br />
+                        {sessionDate.format(new Date(item.date + "T12:00:00Z"))} · <bdi>{displayTime(item.time)}</bdi>
+                      </span>
+                      <button type="button" disabled={locked} onClick={() => editSession(item)}
+                        aria-label={(ar ? "تغيير موعد الجلسة " : "Change time for session ") + sessionNumber.format(index + 1)}>
+                        {ar ? "تعديل الموعد" : "Edit date or time"}
+                      </button>
+                      </div>
+                      {editing === item && editor}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {editorOpen && !editing && editor}
+              {requestedCount !== null && sessions.length === requestedCount && !editing && !locked && (
+                <a href="#therapy-patient-details">{ar ? "متابعة إلى بيانات المريض" : "Continue to patient details"}</a>
+              )}
+            </>
+          )}
+        </div>
+        <fieldset id="therapy-patient-details" className={s.patientPanel} disabled={locked}>
           <legend><UserRound size={17} aria-hidden="true" />{ar ? "بيانات المريض" : "Patient details"}</legend>
           <label>
             {uiText("Patient")}
@@ -398,7 +497,7 @@ export default function TherapyBooking({
           <button
             type="button"
             className={s.button}
-            disabled={locked || !doctor || !sessions.length || !problem.trim() || (requestedCount !== null && sessions.length !== requestedCount)}
+            disabled={locked || suggesting || Boolean(editing) || !doctor || !sessions.length || !problem.trim() || (requestedCount !== null && sessions.length !== requestedCount)}
             onClick={preview}
           >
             {uiText("Preview package price")}<ArrowUpRight size={16} aria-hidden="true" />
@@ -426,7 +525,7 @@ export default function TherapyBooking({
         </div>
       ) : null}
       {token ? (
-        <button className={s.button} disabled={busy} onClick={submit}>
+        <button className={s.button} disabled={busy || suggesting || Boolean(editing)} onClick={submit}>
           {uncertain
             ? "Retry original booking"
             : "Confirm package booking and payment"}
