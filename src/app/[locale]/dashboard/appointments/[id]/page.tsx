@@ -166,9 +166,6 @@ export default async function AppointmentDetailPage({
               </span>
             </div>
             <div className={s.sum}>
-              <p><Link href={prefix+"/dashboard/appointments/"+a.id+"/reschedule"}>{uiText("Request reschedule")}</Link></p>
-              <p><Link href={prefix+"/dashboard/rescheduling?appointment_id="+a.id}>{uiText("Reschedule history")}</Link></p>
-              <p><Link href={prefix+"/dashboard/appointments/"+a.id+"/review"}>{uiText("Follow-up and reopen status")}</Link></p>
               <div className={s.sumRow}><span>{t.method}</span><b>{a.payment.method}</b></div>
               <div className={s.sumRow}>
                 <span>{t.subtotal}</span>
@@ -194,6 +191,9 @@ export default async function AppointmentDetailPage({
               <h2>{t.actions}</h2>
             </div>
             <div className={s.stack}>
+              <Link className={s.managementLink} href={prefix+"/dashboard/appointments/"+a.id+"/reschedule"}><CalendarPlus size={15} aria-hidden="true" />{uiText("Request reschedule")}</Link>
+              <Link className={s.managementLink} href={prefix+"/dashboard/rescheduling?appointment_id="+a.id}><CalendarPlus size={15} aria-hidden="true" />{uiText("Reschedule history")}</Link>
+              <Link className={s.managementLink} href={prefix+"/dashboard/appointments/"+a.id+"/review"}><CalendarPlus size={15} aria-hidden="true" />{uiText("Follow-up and reopen status")}</Link>
               {a.status === "unpaid" && <Link className={s.actPrimary} href={prefix + "/dashboard/appointments/" + id + "/pay"}>{isAr ? "متابعة الدفع" : "Continue payment"}</Link>}
               {a.status !== "unpaid" && <Link className={s.actGhost} href={prefix + "/dashboard/appointments/" + id + "/chat"}>{isAr ? "محادثة الموعد" : "Appointment chat"}</Link>}
               {canReview && (

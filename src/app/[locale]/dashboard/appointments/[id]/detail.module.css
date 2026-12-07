@@ -183,3 +183,56 @@
   .layout { grid-template-columns: 1.6fr 1fr; align-items: start; gap: 16px; }
   .main, .side { gap: 16px; }
 }
+/* Appointment detail */
+.hero {
+  padding: clamp(19px, 3.8vw, 35px);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 95% 0%, #8d59b0, transparent 66%), linear-gradient(120deg, #33164e, #612d84);
+  box-shadow: 0 15px 32px -20px #4e226e9c;
+}
+.hero::after { opacity: .55; pointer-events: none; }
+.heroTop { gap: 16px; }
+.heroDate { border-radius: 15px; }
+.heroDate b { font-size: 26px; }
+.heroInfo h1 { font-size: clamp(19px, 2.5vw, 29px); }
+.heroInfo p { color: #f6eafb; opacity: 1; }
+.provider { border-radius: 13px; padding: 12px; min-width: 0; }
+.provider h2 { font-size: 16px; overflow-wrap: anywhere; }
+.provider p:empty { display: none; }
+
+.layout, .main, .side { gap: 16px; }
+.card { padding: clamp(15px, 2vw, 22px); border-radius: 17px; box-shadow: 0 10px 27px -23px #54237875; }
+.cardHead h2 { font-size: 17px; }
+.row { padding-block: 13px; border-top-style: solid; }
+.rowText { gap: 4px; }
+.rowText small { font-size: 12px; }
+.rowText b { font-size: 14px; }
+.sumRow { font-size: 14px; }
+.sumTotal {
+  margin-block-start: 5px;
+  padding: 10px 12px;
+  border: 1px solid #e8d6f3;
+  border-radius: 11px;
+  background: #f5ebfb;
+}
+.sumTotal b { font-size: 18px; text-align: end; }
+.managementLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 41px;
+  padding: 8px 11px;
+  border: 1px solid #ecdef3;
+  border-radius: 9px;
+  background: #fbf7fd;
+  color: #5c2d80;
+  font-size: 13px;
+  font-weight: 700;
+}
+.managementLink:hover { background: #f0e3fa; border-color: #d7bae9; }
+.managementLink svg { flex: none; }
+
+@media (min-width: 960px) {
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, .85fr); align-items: center; gap: 16px; }
+  .provider { margin: 0; }
+}
