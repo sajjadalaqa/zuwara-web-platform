@@ -40,6 +40,7 @@ export default async function TherapyPage({ searchParams }: { searchParams: Prom
       <section id="therapy-plans" className={s.catalog} aria-labelledby="therapy-plans-title">
         <div className={s.intro}>
           <h2 id="therapy-plans-title">{copy("Available plans", "الخطط المتاحة")}</h2>
+          <Link className={s.action} href={catalog + "/appointments"}>{copy("My therapy appointments", "مواعيد العلاج")}<ArrowUpRight size={16} aria-hidden="true" /></Link>
           <span>{number.format(data.total)} {ar ? "خطة" : data.total === 1 ? "plan" : "plans"}</span>
         </div>
         <TherapySearch query={search} action={catalog} ar={ar} />

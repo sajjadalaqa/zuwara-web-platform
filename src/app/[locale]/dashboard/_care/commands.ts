@@ -428,7 +428,7 @@ export async function submitCareAction(kind: string, token: string) {
       )
         throw new Error("Invalid booking confirmation.");
       (await cookies()).delete(cookieName(kind));
-      return { ok: true as const, group: data.session_group_id };
+      return { ok: true as const, group: data.session_group_id, requiresPayment: data.requires_payment };
     }
     const id = numericId(quote.resourceId);
     if (kind !== "reschedule:" + id)

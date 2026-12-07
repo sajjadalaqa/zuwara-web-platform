@@ -7,11 +7,15 @@ import {
   validateAppointment,
   type AppointmentResource,
 } from "@/lib/api/zuwara/appointments";
-import { CareLayout, Facts, currency, s } from "../../../_care/ui";
+import { Facts, currency, s } from "../../../_care/ui";
+import styles from "../../therapy-history.module.css";
+import BookingSuccess from "./BookingSuccess";
 export default async function GroupPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ booked?: string }>;
 }) {
   const uiText = await getUiText();
   const { id } = await params,
@@ -24,19 +28,23 @@ export default async function GroupPage({
   if (data.session_group_id !== id || !Array.isArray(data.sessions))
     throw new Error(uiText("Invalid package."));
   data.sessions.forEach(validateAppointment);
+  const { booked } = await searchParams;
+  const showSuccess = booked === "1" && data.sessions.length > 0 && data.sessions.every((item) => [0, 1, 2, 5, 6].includes(item.status.code));
+  const unpaid = data.sessions.some((item) => item.status.code === 7);
+  const copy = (en: string, arabic: string) => ar ? arabic : en;
   return (
-    <CareLayout title={uiText("Therapy package")}>
-      <section className={s.card}>
-        <Facts
-          rows={[
-            [uiText("Group reference"), data.session_group_id],
-            [uiText("Sessions"), data.sessions.length],
-          ]}
-        />
-      </section>
-      <div className={s.grid}>
+    <main className={styles.page} dir={ar ? "rtl" : "ltr"}>
+      {showSuccess && <BookingSuccess ar={ar} />}
+      <header className={styles.hero}>
+        <div>
+          <h1>{unpaid ? copy("Payment needed", "الدفع مطلوب") : copy("Your therapy package", "باقتك العلاجية")}</h1>
+          <p>{uiText("Sessions")} · {data.sessions.length}</p>
+        </div>
+        <Link className={styles.action} href={prefix + "/dashboard/therapy/appointments"}>{copy("My therapy appointments", "مواعيد العلاج")}</Link>
+      </header>
+      <div className={styles.cards}>
         {data.sessions.map((session) => (
-          <article className={s.card} key={session.id}>
+          <article className={styles.card} key={session.id}>
             <h2>{session.appointment_number}</h2>
             <Facts
               rows={[
@@ -63,7 +71,7 @@ export default async function GroupPage({
                 [uiText("Notes"), session.problem],
               ]}
             />
-            <Link href={prefix + "/dashboard/appointments/" + session.id}>
+            <Link className={styles.action} href={prefix + "/dashboard/appointments/" + session.id}>
               {uiText("Appointment details")}{" "}</Link>
             {session.status.code === 7 ? (
               <p>
@@ -79,6 +87,6 @@ export default async function GroupPage({
           </article>
         ))}
       </div>
-    </CareLayout>
+    </main>
   );
 }

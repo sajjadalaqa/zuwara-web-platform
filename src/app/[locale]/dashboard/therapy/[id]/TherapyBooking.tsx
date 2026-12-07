@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import Link from "next/link";
+import { stageTherapyReview } from "./review/TherapyReview";
 import type { Plan, PlanDoctor } from "@/lib/api/zuwara/care";
 import {
   therapySlotsAction,
@@ -11,12 +12,11 @@ import {
   previewTherapyAction,
   prepareCareAction,
   submitCareAction,
-  type CareQuote,
   type PendingIntent,
 } from "../../_care/commands";
 import base from "../../_care/care.module.css";
 import detail from "./detail.module.css";
-import { ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, CreditCard, UserRound, Video, Wallet } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, Clock3, CreditCard, UserRound, Video, Wallet } from "lucide-react";
 const s={...base,...detail};
 type SessionTime = { date: string; time: string };
 function compactTime(value: string) {
@@ -69,7 +69,6 @@ export default function TherapyBooking({
     [method, setMethod] = useState<"wallet" | "myfatoorah" | "tamara">(
       "wallet",
     ),
-    [quote, setQuote] = useState<CareQuote | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [uncertain, setUncertain] = useState(Boolean(pending));
@@ -78,11 +77,10 @@ export default function TherapyBooking({
   const [suggesting, setSuggesting] = useState(false);
   const [editing, setEditing] = useState<SessionTime | null>(null);
   const editorDate = useRef<HTMLInputElement>(null);
-  const quoteHeading = useRef<HTMLHeadingElement>(null);
   const [draftTime, setDraftTime] = useState("");
   const [patient, setPatient] = useState<number | null>(null);
   const [resume, setResume] = useState(pending);
-  const token = quote?.token || resume?.token,
+  const token = resume?.token,
     locked = busy || uncertain;
   const money = (halalas: number, currency: string) => new Intl.NumberFormat(ar ? "ar-SA" : "en-SA", { style: "currency", currency }).format(halalas / 100);
   const maxSessions = Math.min(plan.total_sessions || 20, 20);
@@ -149,14 +147,9 @@ export default function TherapyBooking({
     if (editing) editorDate.current?.focus();
   }, [editing]);
 
-  useEffect(() => {
-    if (quote) quoteHeading.current?.focus();
-  }, [quote]);
-
   function resetSchedule() {
     setSessions([]);
     setEditing(null);
-    setQuote(null);
     setFirstSession(null);
     setSuggestionWarning(null);
     setDraftTime("");
@@ -185,7 +178,6 @@ export default function TherapyBooking({
       (left.date + left.time).localeCompare(right.date + right.time)
     ));
     setEditing(null);
-    setQuote(null);
   }
 
   function editSession(item: SessionTime) {
@@ -212,7 +204,10 @@ export default function TherapyBooking({
         payment_method: method,
         sessions,
       });
-      if (result.ok) setQuote(result.quote);
+      if (result.ok) {
+        stageTherapyReview({ planId: String(plan.id), title: plan.title[ar ? "ar" : "en"] || plan.title.en || plan.title.ar || "", quote: result.quote, method });
+        router.push("/dashboard/therapy/" + plan.id + "/review");
+      }
       else if (result.error === "CONSULTATION_UNAVAILABLE") {
         const message = ar
           ? "هذا الاستشاري لا يقدّم جلسات علاج عن بُعد. اختر استشاريًا آخر."
@@ -241,14 +236,13 @@ export default function TherapyBooking({
       if (!result.ok) {
         setUncertain(result.uncertain);
         if (!result.uncertain) {
-          setQuote(null);
           setResume(null);
         }
         setError("Booking not confirmed: " + result.error);
         return;
       }
       if ("group" in result && result.group)
-        router.push("/dashboard/therapy/groups/" + result.group);
+        router.push("/dashboard/therapy/groups/" + result.group + (result.requiresPayment ? "" : "?booked=1"));
       router.refresh();
     } catch {
       setUncertain(true);
@@ -324,16 +318,6 @@ export default function TherapyBooking({
       </div>
     </div>
   );
-
-  function renderQuoteSession(item: NonNullable<CareQuote["sessions"]>[number]) {
-    return (
-      <li key={item.session_number}>
-        <strong>{uiText("Session")} {sessionNumber.format(item.session_number)}</strong>
-        <span>{sessionDate.format(new Date(item.date + "T12:00:00Z"))}</span>
-        <bdi>{displayTime(item.time)} – {displayTime(item.end_time)}</bdi>
-      </li>
-    );
-  }
 
   const confirmation = token ? (
     <button type="button" className={s.button} disabled={busy || suggesting || Boolean(editing)} onClick={submit}>
@@ -481,7 +465,6 @@ export default function TherapyBooking({
               value={patient ?? ""}
               onChange={(event) => {
                 setPatient(event.target.value ? Number(event.target.value) : null);
-                setQuote(null);
               }}
             >
               <option value="">{uiText("Myself")}</option>
@@ -497,7 +480,6 @@ export default function TherapyBooking({
               value={problem}
               onChange={(event) => {
                 setProblem(event.target.value);
-                setQuote(null);
               }}
             />
           </label>
@@ -519,7 +501,6 @@ export default function TherapyBooking({
                     checked={method === value}
                     onChange={() => {
                       setMethod(value as typeof method);
-                      setQuote(null);
                     }}
                   />
                   <Icon size={19} aria-hidden="true" />
@@ -547,44 +528,7 @@ export default function TherapyBooking({
           </button>
         </div>
       </div>
-      {quote && (
-        <section className={s.quoteCard} aria-labelledby="therapy-quote-title">
-          <header className={s.quoteHeader}>
-            <CreditCard size={22} aria-hidden="true" />
-            <h3 id="therapy-quote-title" tabIndex={-1} ref={quoteHeading}>{ar ? "مراجعة سعر الباقة" : "Review package price"}</h3>
-          </header>
-          <div className={s.quoteBody}>
-            <div className={s.quoteReceipt}>
-              <div className={s.quoteTotal}>
-                <span>{ar ? "المبلغ الإجمالي" : "Total to pay"}</span>
-                <bdi>{money(quote.payable, quote.currency)}</bdi>
-              </div>
-              <dl className={s.quoteBreakdown}>
-                <div><dt>{ar ? "سعر الجلسات" : "Session charges"}</dt><dd><bdi>{money(quote.service, quote.currency)}</bdi></dd></div>
-                <div><dt>{ar ? "الضريبة" : "Tax"}</dt><dd><bdi>{money(quote.tax, quote.currency)}</bdi></dd></div>
-                <div><dt>{uiText("Payment")}</dt><dd>{method === "wallet" ? uiText("Wallet") : method === "myfatoorah" ? "MyFatoorah" : "Tamara"}</dd></div>
-              </dl>
-            </div>
-            {!!quote.sessions?.length && (
-              <div className={s.quoteSchedule}>
-                <h4><CalendarDays size={17} aria-hidden="true" />{ar ? "مواعيد الباقة" : "Package schedule"}</h4>
-                <ol>{quote.sessions.slice(0, 3).map(renderQuoteSession)}</ol>
-                {quote.sessions.length > 3 && (
-                  <details className={s.quoteMore}>
-                    <summary>{ar ? "الجلسات المتبقية" : "Remaining sessions"} <span>{sessionNumber.format(quote.sessions.length - 3)}</span><ChevronDown size={16} aria-hidden="true" /></summary>
-                    <ol start={4}>{quote.sessions.slice(3).map(renderQuoteSession)}</ol>
-                  </details>
-                )}
-              </div>
-            )}
-          </div>
-          <footer className={s.quoteFooter}>
-            <p><Clock3 size={15} aria-hidden="true" />{uiText("Slots are not reserved by this preview.")}</p>
-            {confirmation}
-          </footer>
-        </section>
-      )}
-      {!quote && confirmation}
+      {confirmation}
       {error ? (
         <p className={s.error} role="alert">
           {uiText(error)}

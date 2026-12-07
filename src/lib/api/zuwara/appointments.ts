@@ -1,9 +1,9 @@
-﻿import "server-only";
+import "server-only";
 import { cache } from "react";
 import { patientApi } from "@/lib/auth/session";
 import { halalas, pagination } from "@/lib/api/pagination";
 export type AppointmentResource = {
-  id: number; appointment_number: string; kind: string; status: { code: number; key: string };
+  id: number; appointment_number: string; kind: string; session_group_id?: string | null; status: { code: number; key: string };
   scheduled: { date: string; time: string; end_time: string; duration_minutes: number | null };
   consultation_type: string; doctor: { id: number; name: string; name_ar: string | null; image_url: string | null } | null;
   amount: { subtotal: string; discount: string; tax: string; payable_halalas: number; currency: string };

@@ -1,0 +1,28 @@
+.page { display: grid; gap: 22px; color: #2d1a3d; }
+.hero {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
+  padding: clamp(22px, 4vw, 42px); border-radius: 22px; color: #fff;
+  background: radial-gradient(ellipse at 90% 10%, #844eaa, transparent 70%), #3d2059;
+}
+.hero h1 { margin: 0 0 8px; font-size: clamp(26px, 3.6vw, 40px); font-weight: 780; }
+.hero p { margin: 0; color: #f0e5f8; }
+.hero a { background: #fff; color: #542b75; }
+.action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 10px 14px; border-radius: 10px; background: #602d8c; color: #fff;
+  font-size: 14px; font-weight: 700; width: fit-content;
+}
+.cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); }
+.card { min-width: 0; padding: 18px; border: 1px solid #e8d9f2; border-radius: 16px; background: #fff; box-shadow: 0 8px 21px -18px #56257980; }
+.card h2 { margin: 0 0 10px; color: #48285d; font-size: 18px; font-weight: 750; }
+.card p { margin: 7px 0; color: #654d76; }
+.card .action { margin-block-start: 10px; }
+.status { display: inline-block; padding: 4px 9px; border-radius: 999px; background: #f1e7f8; color: #623485; font-size: 12px; font-weight: 700; }
+.dialog { position: fixed; inset: 0; margin: auto; width: min(420px, calc(100% - 30px)); height: fit-content; padding: 25px; border: 1px solid #ddc9ed; border-radius: 22px; background: #fff; color: #422658; text-align: center; box-shadow: 0 22px 70px #28143850; }
+.dialog[open] { animation: appear .28s ease-out; }
+.dialog::backdrop { background: #27153a70; }
+.dialog h2 { margin: 12px 0 7px; font-size: 23px; font-weight: 800; }
+.dialog p { margin-bottom: 16px; font-size: 14px; color: #604873; }
+.mark { display: grid; place-items: center; margin: auto; width: 64px; height: 64px; border-radius: 50%; background: #eee0fa; color: #6b3598; }
+@keyframes appear { from { opacity: 0; transform: translateY(12px) scale(.95); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dialog[open] { animation: none; } }
