@@ -1,3 +1,4 @@
+import { searchTherapyPlans, therapyQuery, TherapySearch, TherapyPlanImage } from "@/lib/therapy/catalog";
 import { getUiText } from "@/i18n/server-ui-text";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
@@ -16,14 +17,15 @@ const themes = [
   [/trauma|post.traumatic/, Mountain], [/social anxiety/, CloudSun], [/obsessive|compulsive/, Sparkles], [/stress|adjustment/, Sprout],
 ] as const;
 
-export default async function TherapyPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+export default async function TherapyPage({ searchParams }: { searchParams: Promise<{ page?: string; q?: string }> }) {
   const [uiText, locale, params] = await Promise.all([getUiText(), getLocale(), searchParams]);
   const ar = locale === "ar";
   const copy = (en: string, arabic: string) => ar ? arabic : en;
   const number = new Intl.NumberFormat(ar ? "ar-SA" : "en");
   const path = (ar ? "/ar" : "") + "/dashboard";
   const catalog = path + "/therapy";
-  const data = await careList<Plan>("/therapy-plans", Number(params.page) || 1);
+  const search = therapyQuery(params.q);
+  const data = await searchTherapyPlans((page) => careList<Plan>("/therapy-plans", page), Number(params.page) || 1, search);
 
   return (
     <div className={s.page} dir={ar ? "rtl" : "ltr"}>
@@ -40,6 +42,7 @@ export default async function TherapyPage({ searchParams }: { searchParams: Prom
           <h2 id="therapy-plans-title">{copy("Available plans", "الخطط المتاحة")}</h2>
           <span>{number.format(data.total)} {ar ? "خطة" : data.total === 1 ? "plan" : "plans"}</span>
         </div>
+        <TherapySearch query={search} action={catalog} ar={ar} />
         {data.items.length ? (
           <div className={s.grid}>
             {data.items.map((plan, index) => {
@@ -48,6 +51,7 @@ export default async function TherapyPage({ searchParams }: { searchParams: Prom
               const Icon = themes.find(([pattern]) => pattern.test((plan.title?.en || "").toLowerCase()))?.[1] ?? Flower2;
               return (
                 <article className={s.card} data-tone={index % 4} key={plan.id}>
+                  <TherapyPlanImage src={plan.image_url} />
                   <div className={s.cardTop}>
                     <span className={s.planIcon}><Icon size={26} strokeWidth={1.7} aria-hidden="true" /></span>
                     {(plan.sessions_recommended || plan.recommended_session_count) && (
@@ -73,8 +77,8 @@ export default async function TherapyPage({ searchParams }: { searchParams: Prom
         ) : (
           <div className={s.empty}>
             <Flower2 size={32} aria-hidden="true" />
-            <h3>{copy("No plans available yet", "لا توجد خطط حاليًا")}</h3>
-            <p>{copy("Available therapy plans will appear here.", "ستظهر الخطط العلاجية المتاحة هنا.")}</p>
+            <h3>{search ? copy("No therapy plans match your search", "لا توجد خطط علاجية تطابق بحثك") : copy("No plans available yet", "لا توجد خطط حاليًا")}</h3>
+            <p>{search ? copy("Try another search term.", "جرّب كلمة بحث أخرى.") : copy("Available therapy plans will appear here.", "ستظهر الخطط العلاجية المتاحة هنا.")}</p>
           </div>
         )}
       </section>

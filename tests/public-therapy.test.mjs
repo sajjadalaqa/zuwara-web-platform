@@ -30,7 +30,8 @@ test('availability gates anonymous visitors and returns signed-in visitors to th
  await assert.rejects(()=>api.default({params:Promise.resolve({id:'invalid'})}),/NOT_FOUND/);
  }
 });
-function pageHarness({publicAvailable=true,signedIn=false}={}){let privateCalls=0;const css=new Proxy({},{get:(_,name)=>name==='__esModule'?false:String(name)});const api=load('src/app/[locale]/therapy/page.tsx',{'@/lib/api/zuwara/slugs':slugs,'next/link':{default:({children,...props})=>React.createElement('a',props,children)},'next-intl/server':{getLocale:async()=> 'en'},'@/lib/auth/session':{readHeaderSession:async()=>({signedIn,sessionExpiresAt:Date.now()+60000})},'@/lib/api/zuwara/care':{careList:async()=>{privateCalls++;return {items:[plan],total:1,page:1,perPage:12,hasMore:false};}},'@/lib/therapy/public-plans':{publicTherapyPlans:async()=>{if(!publicAvailable)throw Error('404');return {items:[plan],total:1,page:1,perPage:12,hasMore:false};}},'./therapy.module.css':{default:css}});return {api,privateCalls:()=>privateCalls};}
+const therapyCatalog = load('src/lib/therapy/catalog.tsx', {'@/components/SafeImage': {SafeImage: () => null}, './catalog.module.css': {default: {}}});
+function pageHarness({publicAvailable=true,signedIn=false}={}){let privateCalls=0;const css=new Proxy({},{get:(_,name)=>name==='__esModule'?false:String(name)});const api=load('src/app/[locale]/therapy/page.tsx',{'@/lib/therapy/catalog':therapyCatalog,'@/lib/api/zuwara/slugs':slugs,'next/link':{default:({children,...props})=>React.createElement('a',props,children)},'next-intl/server':{getLocale:async()=> 'en'},'@/lib/auth/session':{readHeaderSession:async()=>({signedIn,sessionExpiresAt:Date.now()+60000})},'@/lib/api/zuwara/care':{careList:async()=>{privateCalls++;return {items:[plan],total:1,page:1,perPage:12,hasMore:false};}},'@/lib/therapy/public-plans':{publicTherapyPlans:async()=>{if(!publicAvailable)throw Error('404');return {items:[plan],total:1,page:1,perPage:12,hasMore:false};}},'./therapy.module.css':{default:css}});return {api,privateCalls:()=>privateCalls};}
 test('anonymous visitors can browse public plans and check availability without private API access',async()=>{const h=pageHarness();const html=renderToStaticMarkup(await h.api.default({searchParams:Promise.resolve({})}));assert.ok(html.includes('Sleep therapy'));assert.ok(html.includes('href="/therapy/4/availability"'));assert.ok(html.includes('href="/therapy/sleep-therapy-4"'));assert.ok(html.includes('Check availability'));assert.equal(h.privateCalls(),0);});
 test('missing public endpoint shows a graceful anonymous state and uses the existing catalog only for signed-in visitors',async()=>{for(const signedIn of [false,true]){const h=pageHarness({publicAvailable:false,signedIn});const html=renderToStaticMarkup(await h.api.default({searchParams:Promise.resolve({})}));assert.equal(h.privateCalls(),signedIn?1:0);assert.ok(html.includes(signedIn?'Sleep therapy':'Therapy plans are temporarily unavailable'));}});
 
@@ -102,4 +103,20 @@ test('public detail renders localized plan content and hands booking to existing
   const fallback = renderToStaticMarkup(await renderPlan());
   assert.ok(fallback.includes('href="/ar/therapy"'));
   assert.ok(!fallback.includes('/availability'));
+});
+
+test('therapy search finds bilingual matches beyond the first page', async () => {
+  const rows = [
+    { ...plan, id: 1, title: { en: 'Sleep therapy', ar: null } },
+    { ...plan, id: 2, title: { en: 'Family support', ar: 'دعم الأسرة' } },
+  ];
+  const pages = [];
+  const result = await therapyCatalog.searchTherapyPlans(async page => {
+    pages.push(page);
+    return { items: [rows[page - 1]], page, perPage: 1, total: rows.length, hasMore: page < rows.length };
+  }, 1, 'دَعْم');
+  assert.deepEqual(pages, [1, 2]);
+  assert.deepEqual(result.items.map(item => item.id), [2]);
+  assert.equal(result.total, 1);
+  assert.equal(result.hasMore, false);
 });
