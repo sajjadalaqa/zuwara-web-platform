@@ -4,7 +4,7 @@ import { d4hV2 } from "./v2";
 import { pagination } from "@/lib/api/pagination";
 import type { HeroSlide } from "@/data/hero-slides";
 
-type Slider = { id: number; title: string; type: string | null; type_id: number | null; status: number; description: string | null; service_name: string | null; slider_image: string | null };
+type Slider = { id: number; title: string; type: string | null; type_id: number | null; status: number; description: string | null; service_name: string | null; slider_image: string | null; web_image_url?: string | null };
 
 function destination(type: string | null, id: number | null): string | undefined {
   if (!Number.isSafeInteger(id) || Number(id) < 1) return undefined;
@@ -15,15 +15,16 @@ function destination(type: string | null, id: number | null): string | undefined
     default: return undefined;
   }
 }
-function imageUrl(value: string | null): string {
+function imageUrl(value: string | null | undefined): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
   try {
-    const url = new URL(value || "", process.env.D4H_V2_API_BASE_URL ?? "https://dashboardvisit.zuwara.sa/api/platform/v2");
+    const url = new URL(value.trim(), process.env.D4H_V2_API_BASE_URL ?? "https://dashboardvisit.zuwara.sa/api/platform/v2");
     const permitted = url.protocol === "https:" && !url.username && !url.password && !url.port && (
       (url.hostname === "dashboardvisit.zuwara.sa" && /^\/(storage|images)\//.test(url.pathname)) ||
       (url.hostname === "dashboard.zuwara.sa" && /^\/(storage|asset)\//.test(url.pathname))
     );
-    return permitted ? url.href : "/images/hero-1.jpg";
-  } catch { return "/images/hero-1.jpg"; }
+    return permitted ? url.href : null;
+  } catch { return null; }
 }
 
 /** Null means unavailable; an empty array means the API intentionally has no active banners. */
@@ -41,7 +42,7 @@ export async function getD4hSlides(locale: string): Promise<HeroSlide[] | null> 
         seen.add(row.id); added++;
         if (row.status !== 1) continue;
         const title = typeof row.title === "string" && row.title.trim() ? row.title.trim() : typeof row.service_name === "string" && row.service_name.trim() ? row.service_name.trim() : "Zuwara";
-        slides.push({ id: row.id, label: { en: title, ar: title }, alt: { en: title, ar: title }, image: imageUrl(row.slider_image), fit: "contain", href: destination(row.type, row.type_id), ratio: "8 / 3" });
+        slides.push({ id: row.id, label: { en: title, ar: title }, alt: { en: title, ar: title }, image: imageUrl(row.web_image_url) ?? imageUrl(row.slider_image) ?? "/images/hero-1.jpg", href: destination(row.type, row.type_id), ratio: "8 / 3" });
       }
       if (!paging.has_more) return slides;
       if (!added) throw new Error("Invalid slider pagination.");

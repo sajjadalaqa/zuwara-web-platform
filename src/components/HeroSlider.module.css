@@ -7,14 +7,14 @@
 
 /* ---------- Stage: fluid aspect ratio ---------- */
 
-  .stage {
+.stage {
   position: relative;
   display: block;
   overflow: hidden;
   width: 100%;
-  aspect-ratio: var(--ratio, 8 / 3);
+  aspect-ratio: 8 / 3;
   border: 0;
-  border-radius: 14px;
+  border-radius: 4.7% / 13%;
   background: transparent;
 }
 .slide {
@@ -29,7 +29,6 @@
 .active { opacity: 1; visibility: visible; pointer-events: auto; z-index: 1; }
 
 .img { width: 100%; height: 100%; object-fit: cover; }
-.imgMobile { display: none; }
 
 
 /* ---------- Controls ---------- */
@@ -70,13 +69,5 @@
   }
   .hero .searchArea :global(.discovery-form[data-journey="home-services"] > button) {
     grid-column: auto; margin: 3px 0 3px 4px;
-  }
-}
-
-@media (max-width: 900px) { .stage { border-radius: 20px; } }
-@media (max-width: 640px) {
-  .stage {
-    border-radius: 16px;
-    aspect-ratio: var(--ratio-mobile, var(--ratio, 1920 / 720));
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import type { HeroSlide } from "@/data/hero-slides";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -10,48 +11,10 @@ import styles from "./HeroSlider.module.css";
 
 const SLIDE_DURATION = 6000;
 
-type Slide = {
-  label: { en: string; ar: string };
-  href: string; // without locale prefix
-  image: string;
-  ratio: string; // desktop/tablet image: "width / height"
-  mobileImage?: string;
-  mobileRatio?: string; // phone image: "width / height" (falls back to ratio)
-  alt: { en: string; ar: string };
-  position?: string;
-};
-
-const slides: Slide[] = [
-  {
-    label: { en: "Welcome to Zuwara", ar: "مرحباً بك في زوارة" },
-    href: "/healthcare",
-    image: "/images/hero-1.jpg",
-    ratio: "9600 / 3600",
-    alt: {
-      en: "Welcome to Zuwara. Care for your health and your home.",
-      ar: "مرحباً بك في زوارة. نعتني بصحتك ومنزلك.",
-    },
-  },
-  {
-    label: { en: "Healthcare", ar: "الرعاية الصحية" },
-    href: "/healthcare/consultants",
-    image: "/images/hero-2.jpg",
-    ratio: "9600 / 3600",
-    alt: {
-      en: "Find the right healthcare consultant for you.",
-      ar: "اعثر على المستشار الصحي المناسب لك.",
-    },
-  },
-  {
-    label: { en: "Home services", ar: "الخدمات المنزلية" },
-    href: "/home-services",
-    image: "/images/hero-3.jpg",
-    ratio: "9600 / 3600",
-    alt: {
-      en: "Explore trusted home services in your area.",
-      ar: "استكشف الخدمات المنزلية الموثوقة في منطقتك.",
-    },
-  },
+// Crop the baked-in canvas on these existing uploads. New uploads use the normal 8:3 fit.
+const paddedBanners = [
+  { directory: "503", width: 1881, height: 836, top: 152, bottom: 678 },
+  { directory: "502", width: 1882, height: 836, top: 10, bottom: 824 },
 ];
 
 const copy = {
@@ -83,7 +46,7 @@ function subscribeToMotionPreference(callback: () => void) {
   return () => query.removeEventListener("change", callback);
 }
 
-export function HeroSlider() {
+export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const params = useParams<{ locale?: string }>();
   const isAr = params?.locale === "ar";
   const t = isAr ? copy.ar : copy.en;
@@ -91,6 +54,8 @@ export function HeroSlider() {
   const lang = isAr ? "ar" : "en";
 
   const [active, setActive] = useState(0);
+  const slideCount = slides.length;
+  const activeIndex = slideCount ? active % slideCount : 0;
   const reducedMotion = useSyncExternalStore(
     subscribeToMotionPreference,
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -98,12 +63,12 @@ export function HeroSlider() {
   );
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || slideCount < 2) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
       clearTimeout(timer);
       if (!document.hidden) {
-        timer = setTimeout(() => setActive((c) => (c + 1) % slides.length), SLIDE_DURATION);
+        timer = setTimeout(() => setActive((c) => (c + 1) % slideCount), SLIDE_DURATION);
       }
     };
     schedule();
@@ -112,77 +77,65 @@ export function HeroSlider() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", schedule);
     };
-  }, [active, reducedMotion]);
+  }, [active, reducedMotion, slideCount]);
 
   return (
     <section className={`${searchStyles.hero} ${styles.hero}`} aria-label={t.section}>
       <h1 className={styles.srOnly}>{t.srTitle}</h1>
       <div className="container">
-        <div role="region" aria-roledescription="carousel" aria-label={t.carousel}>
-          <div
-            className={styles.stage}
-            aria-live={reducedMotion ? "polite" : "off"}
-            style={
-              {
-                "--ratio": slides[active].ratio,
-                "--ratio-mobile": slides[active].mobileRatio ?? slides[active].ratio,
-              } as React.CSSProperties
-            }
-          >
-            {slides.map((slide, index) => (
-              <Link
-                key={slide.href}
-                href={`${prefix}${slide.href}`}
-                className={`${styles.slide} ${active === index ? styles.active : ""}`}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={`${index + 1} ${t.slideOf} ${slides.length}: ${slide.label[lang]}`}
-                aria-hidden={active !== index}
-                inert={active !== index}
-                tabIndex={active === index ? 0 : -1}
-              >
-                {/* Desktop / tablet image */}
+        {slideCount > 0 && <div role="region" aria-roledescription="carousel" aria-label={t.carousel}>
+          <div className={styles.stage} aria-live={reducedMotion ? "polite" : "off"}>
+            {slides.map((slide, index) => {
+              const current = activeIndex === index;
+              const key = slide.id ?? slide.image;
+              const props = {
+                className: `${styles.slide} ${current ? styles.active : ""}`,
+                role: "group" as const,
+                "aria-roledescription": "slide",
+                "aria-label": `${index + 1} ${t.slideOf} ${slides.length}: ${slide.label[lang]}`,
+                "aria-hidden": !current,
+                inert: !current,
+              };
+              const crop = paddedBanners.find(({ directory }) =>
+                slide.image.startsWith(`https://dashboardvisit.zuwara.sa/storage/${directory}/ChatGPT-Image-10-`)
+              );
+              const banner = (
                 <Image
                   src={slide.image}
                   alt={slide.alt[lang]}
                   fill
                   sizes="(max-width: 1288px) 100vw, 1240px"
                   preload={index === 0}
-                  className={`${styles.img} ${slide.mobileImage ? styles.imgDesktop : ""}`}
-                  style={{ objectPosition: slide.position ?? "center" }}
+                  className={styles.img}
+                  style={crop ? {
+                    objectFit: "fill",
+                    transformOrigin: "top left",
+                    transform: `translate(${-1400 / (crop.width - 28)}%, ${-crop.top / (crop.bottom - crop.top) * 100}%) scale(${crop.width / (crop.width - 28)}, ${crop.height / (crop.bottom - crop.top)})`,
+                  } : { objectPosition: slide.position ?? "center", objectFit: slide.fit ?? "cover" }}
                 />
-                {/* Optional mobile image */}
-                {slide.mobileImage && (
-                  <Image
-                    src={slide.mobileImage}
-                    alt={slide.alt[lang]}
-                    fill
-                    sizes="100vw"
-                    preload={index === 0}
-                    className={`${styles.img} ${styles.imgMobile}`}
-                    style={{ objectPosition: slide.position ?? "center" }}
-                  />
-                )}
-              </Link>
-            ))}
+              );
+              return slide.href
+                ? <Link key={key} href={`${prefix}${slide.href}`} tabIndex={current ? 0 : -1} {...props}>{banner}</Link>
+                : <div key={key} {...props}>{banner}</div>;
+            })}
           </div>
 
-          <div className={styles.controls}>
+          {slideCount > 1 && <div className={styles.controls}>
             <div className={styles.dots} aria-label={t.chooseSlide}>
               {slides.map((slide, index) => (
                 <button
-                  key={slide.href}
+                  key={slide.id ?? slide.image}
                   type="button"
                   aria-label={`${t.showSlide} ${index + 1}: ${slide.label[lang]}`}
-                  aria-current={active === index ? "true" : undefined}
+                  aria-current={activeIndex === index ? "true" : undefined}
                   onClick={() => setActive(index)}
                 >
                   <span />
                 </button>
               ))}
             </div>
-          </div>
-        </div>
+          </div>}
+        </div>}
 
         <div className={styles.searchArea}>
           <div className={styles.searchHeading}>

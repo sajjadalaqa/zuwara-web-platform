@@ -5,6 +5,8 @@ import { Link } from "@/i18n/navigation";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { HeroSlider } from "@/components/HeroSlider";
+import { defaultHeroSlides } from "@/data/hero-slides";
+import { getD4hSlides } from "@/lib/api/d4h/sliders";
 import { StatsCards } from "@/components/StatsCards";
 import { AboutSection } from "@/components/AboutSection";
 import { ServicesSection } from "@/components/ServicesSection";
@@ -80,7 +82,7 @@ const testimonials = [
 export default async function Home({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations("Home");
+  const [t, slides] = await Promise.all([getTranslations("Home"), getD4hSlides(locale)]);
 
   const allFaqs = faqIds.map((id) => ({
     id,
@@ -102,7 +104,7 @@ export default async function Home({ params }: Props) {
         }}
       />
 
-      <HeroSlider />
+      <HeroSlider slides={slides ?? defaultHeroSlides} />
       <StatsCards />
       <AboutSection />
       <ServicesSection />
