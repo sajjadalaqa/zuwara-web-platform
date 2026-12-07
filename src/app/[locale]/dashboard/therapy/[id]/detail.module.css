@@ -77,13 +77,35 @@
   color: #fff;
 }
 
+.sessionChoices button[data-recommended] {
+  position: relative;
+  overflow: hidden;
+  padding-inline-end: 26px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
 .hot {
-  border-radius: 99px;
-  padding: 1px 6px;
-  background: #a52149;
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: -13px;
+  width: 48px;
+  background: #af2452;
   color: #fff;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+  font-weight: 800;
+  transform: rotate(42deg);
+  pointer-events: none;
+}
+
+.page[dir="rtl"] .hot {
+  inset-inline-end: 3px;
+  width: auto;
+  padding-inline: 4px;
+  border-radius: 4px;
+  transform: rotate(-16deg);
 }
 
 .form .estimate {
@@ -302,8 +324,6 @@
 .editorActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sessionReview .editorActions .button { background: #602d8c; min-height: 40px; }
 .sessionReview .editorActions button { min-height: 40px; }
-.sessionReview a { justify-self: start; color: #602d8c; font-weight: 750; text-decoration: underline; }
-.patientPanel { scroll-margin-top: 118px; }
 
 .reviewHeader {
   display: flex;
@@ -418,3 +438,146 @@
   .progressFill { background: Highlight; forced-color-adjust: none; }
 }
 .sessionEditor .editorIntro { color: #624b70; font-size: 13px; }
+
+.page .hero {
+  border-color: #e1cdeb;
+  background: radial-gradient(ellipse at 86% 8%, #eee0fa, transparent 63%), linear-gradient(125deg, #fff, #f7effb);
+}
+
+.page .stats {
+  border-color: #ece0f4;
+  box-shadow: 0 10px 24px -22px #602d8c90;
+}
+
+.bookingCard .sectionHeading {
+  padding-block-end: 16px;
+  border-block-end: 1px solid #eadcf1;
+}
+
+.paymentChoice { min-height: 66px; }
+.paymentLabel { display: grid; gap: 3px; min-width: 0; }
+.walletBalance { color: #5f4670; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+
+.quoteCard {
+  margin-block-start: 28px;
+  border: 1px solid #e6d9ef;
+  border-radius: 23px;
+  background: #fff;
+  box-shadow: 0 14px 36px #46216614;
+}
+
+.quoteHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(18px, 3vw, 28px);
+  border-block-end: 1px solid #f0e7f4;
+  color: #352044;
+}
+
+.quoteHeader > svg {
+  box-sizing: content-box;
+  flex: none;
+  padding: 11px;
+  border-radius: 14px;
+  background: #f0e4fa;
+  color: #61318a;
+}
+
+.quoteHeader h3 { margin: 0; font-size: clamp(21px, 2.7vw, 28px); font-weight: 800; scroll-margin-top: 120px; }
+.quoteHeader h3:focus { outline: none; }
+
+.quoteBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 30px);
+  padding: clamp(16px, 3vw, 28px);
+}
+
+.quoteReceipt {
+  overflow: hidden;
+  border: 1px solid #e5d4ef;
+  border-radius: 17px;
+  background: #fff;
+}
+
+.quoteTotal {
+  display: grid;
+  gap: 7px;
+  padding: 18px 16px;
+  border-block-end: 1px solid #ead8f2;
+  background: radial-gradient(ellipse at 90% 0, #e9d2fa, transparent 75%), #f6edfc;
+  color: #482468;
+}
+
+.quoteTotal span { font-size: 13px; font-weight: 700; }
+.quoteTotal bdi {
+  font-size: clamp(24px, 3.2vw, 36px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.quoteBreakdown { display: grid; margin: 0; padding: 4px 16px; }
+.quoteBreakdown > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px; padding: 10px 0; color: #56366a; font-size: 14px; }
+.quoteBreakdown > div + div { border-block-start: 1px solid #f0e7f4; }
+.quoteBreakdown dd { margin: 0; font-weight: 750; }
+
+.quoteSchedule h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 16px; font-weight: 750; color: #432759; }
+.quoteSchedule h4 svg { color: #79449f; }
+.quoteSchedule ol { margin: 0; padding: 0; list-style: none; }
+.quoteSchedule li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-height: 49px;
+  padding: 8px 0;
+  padding-inline-start: 17px;
+  border-inline-start: 2px solid #e8d9f3;
+  color: #624a72;
+  font-size: 14px;
+}
+.quoteSchedule li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -5px;
+  top: 21px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #8d55b5;
+  box-sizing: content-box;
+}
+.quoteSchedule li strong { color: #432759; }
+.quoteSchedule li bdi { color: #684285; font-weight: 650; }
+
+.quoteMore { margin-block-start: 10px; }
+.quoteMore summary { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 8px 11px; color: #602d8c; background: #f6eefb; border-radius: 8px; font-size: 13px; font-weight: 750; cursor: pointer; list-style: none; }
+.quoteMore summary::-webkit-details-marker { display: none; }
+.quoteMore summary span { padding: 1px 7px; border-radius: 99px; background: #fff; }
+.quoteMore[open] summary { margin-block-end: 6px; }
+.quoteMore[open] summary svg { transform: rotate(180deg); }
+
+.quoteFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 14px clamp(14px, 3vw, 28px);
+  border-block-start: 1px solid #eee3f4;
+  border-radius: 0 0 22px 22px;
+  background: #fbf7fe;
+}
+.quoteFooter p { display: flex; align-items: center; gap: 6px; margin: 0; color: #694f7a; font-size: 13px; }
+.quoteFooter p svg { flex: none; }
+
+@media (max-width: 680px) {
+  .quoteBody { grid-template-columns: 1fr; }
+  .quoteFooter button { width: 100%; }
+}

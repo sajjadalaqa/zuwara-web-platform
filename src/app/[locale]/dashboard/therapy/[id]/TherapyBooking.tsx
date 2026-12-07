@@ -16,7 +16,7 @@ import {
 } from "../../_care/commands";
 import base from "../../_care/care.module.css";
 import detail from "./detail.module.css";
-import { ArrowUpRight, CalendarDays, Check, Clock3, CreditCard, UserRound, Video, Wallet } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, CreditCard, UserRound, Video, Wallet } from "lucide-react";
 const s={...base,...detail};
 type SessionTime = { date: string; time: string };
 function compactTime(value: string) {
@@ -33,11 +33,13 @@ export default function TherapyBooking({
   doctors,
   pending,
   dependents,
+  walletBalance = null,
 }: {
   plan: Plan;
   doctors: PlanDoctor[];
   pending: PendingIntent | null;
   dependents: number[];
+  walletBalance?: { balanceHalalas: number; currency: string } | null;
 }) {
   const uiText = useUiText();
   const ar = useLocale() === "ar",
@@ -76,12 +78,18 @@ export default function TherapyBooking({
   const [suggesting, setSuggesting] = useState(false);
   const [editing, setEditing] = useState<SessionTime | null>(null);
   const editorDate = useRef<HTMLInputElement>(null);
+  const quoteHeading = useRef<HTMLHeadingElement>(null);
   const [draftTime, setDraftTime] = useState("");
   const [patient, setPatient] = useState<number | null>(null);
   const [resume, setResume] = useState(pending);
   const token = quote?.token || resume?.token,
     locked = busy || uncertain;
+  const money = (halalas: number, currency: string) => new Intl.NumberFormat(ar ? "ar-SA" : "en-SA", { style: "currency", currency }).format(halalas / 100);
   const maxSessions = Math.min(plan.total_sessions || 20, 20);
+  const recommended = plan.recommended_session_count;
+  const firstCount = typeof recommended === "number" && Number.isInteger(recommended) && recommended >= 1 && recommended <= maxSessions
+    ? recommended
+    : 1;
   const sessionNumber = new Intl.NumberFormat(ar ? "ar-SA" : "en");
   const sessionDate = new Intl.DateTimeFormat(ar ? "ar-SA-u-ca-gregory" : "en-GB", { dateStyle: "medium", timeZone: "UTC" });
   const slotLimit = requestedCount ?? maxSessions;
@@ -140,6 +148,10 @@ export default function TherapyBooking({
   useEffect(() => {
     if (editing) editorDate.current?.focus();
   }, [editing]);
+
+  useEffect(() => {
+    if (quote) quoteHeading.current?.focus();
+  }, [quote]);
 
   function resetSchedule() {
     setSessions([]);
@@ -306,6 +318,24 @@ export default function TherapyBooking({
     </div>
   );
 
+  function renderQuoteSession(item: NonNullable<CareQuote["sessions"]>[number]) {
+    return (
+      <li key={item.session_number}>
+        <strong>{uiText("Session")} {sessionNumber.format(item.session_number)}</strong>
+        <span>{sessionDate.format(new Date(item.date + "T12:00:00Z"))}</span>
+        <bdi>{displayTime(item.time)} – {displayTime(item.end_time)}</bdi>
+      </li>
+    );
+  }
+
+  const confirmation = token ? (
+    <button type="button" className={s.button} disabled={busy || suggesting || Boolean(editing)} onClick={submit}>
+      {uncertain
+        ? (ar ? "إعادة محاولة الحجز الأصلي" : "Retry original booking")
+        : (ar ? "تأكيد حجز الباقة والدفع" : "Confirm package booking and payment")}
+    </button>
+  ) : null;
+
   if (resume && resume!.resourceId !== String(plan.id))
     return (
       <section className={s.card}>
@@ -360,16 +390,17 @@ export default function TherapyBooking({
         <div className={s.sessionPicker}>
           <span id="therapy-session-count">{uiText("Sessions")}</span>
           <div className={s.sessionChoices} role="group" aria-labelledby="therapy-session-count">
-            {Array.from({ length: maxSessions }, (_, index) => index + 1).map((count) => (
+            {Array.from({ length: maxSessions - firstCount + 1 }, (_, index) => index + firstCount).map((count) => (
               <button
                 type="button"
                 key={count}
                 disabled={locked || !doctor}
                 aria-pressed={requestedCount === count}
+                data-recommended={recommended === count || undefined}
                 onClick={() => changeRequestedCount(count)}
               >
                 <span>{uiText("Session")} {sessionNumber.format(count)}</span>
-                {plan.recommended_session_count === count && (
+                {recommended === count && (
                   <span className={s.hot}>{ar ? "موصى بها" : "Hot"}</span>
                 )}
               </button>
@@ -432,13 +463,10 @@ export default function TherapyBooking({
                 </ol>
               )}
               {editorOpen && !editing && editor}
-              {requestedCount !== null && sessions.length === requestedCount && !editing && !locked && (
-                <a href="#therapy-patient-details">{ar ? "متابعة إلى بيانات المريض" : "Continue to patient details"}</a>
-              )}
             </>
           )}
         </div>
-        <fieldset id="therapy-patient-details" className={s.patientPanel} disabled={locked}>
+        <fieldset className={s.patientPanel} disabled={locked}>
           <legend><UserRound size={17} aria-hidden="true" />{ar ? "بيانات المريض" : "Patient details"}</legend>
           <label>
             {uiText("Patient")}
@@ -488,7 +516,15 @@ export default function TherapyBooking({
                     }}
                   />
                   <Icon size={19} aria-hidden="true" />
-                  <span>{label}</span>
+                  <span className={s.paymentLabel}>
+                    {label}
+                    {value === "wallet" && (
+                      <small className={s.walletBalance}>
+                        {walletBalance ? <>{ar ? "الرصيد المتاح" : "Available balance"} <bdi>{money(walletBalance.balanceHalalas, walletBalance.currency)}</bdi></>
+                          : (ar ? "الرصيد غير متاح" : "Balance unavailable")}
+                      </small>
+                    )}
+                  </span>
                   <Check size={15} className={s.paymentCheck} aria-hidden="true" />
                 </label>
               ))}
@@ -504,33 +540,44 @@ export default function TherapyBooking({
           </button>
         </div>
       </div>
-      {quote ? (
-        <div className={s.notice}>
-          <p>
-            {uiText("Service:")}{" "}{(quote.service / 100).toFixed(2)} {quote.currency}
-          </p>
-          <p>
-            {uiText("Tax:")}{" "}{(quote.tax / 100).toFixed(2)} {quote.currency}
-          </p>
-          <p>
-            {uiText("Total:")}{" "}{(quote.payable / 100).toFixed(2)} {quote.currency}
-          </p>
-          {quote.sessions?.map((item) => (
-            <p key={item.session_number}>
-              {uiText("Session")}{" "}{item.session_number}: {item.date} <bdi>{displayTime(item.time)}{" \u2013 "}
-              {displayTime(item.end_time)}</bdi>
-            </p>
-          ))}
-          <p>{uiText("Slots are not reserved by this preview.")}</p>
-        </div>
-      ) : null}
-      {token ? (
-        <button className={s.button} disabled={busy || suggesting || Boolean(editing)} onClick={submit}>
-          {uncertain
-            ? "Retry original booking"
-            : "Confirm package booking and payment"}
-        </button>
-      ) : null}
+      {quote && (
+        <section className={s.quoteCard} aria-labelledby="therapy-quote-title">
+          <header className={s.quoteHeader}>
+            <CreditCard size={22} aria-hidden="true" />
+            <h3 id="therapy-quote-title" tabIndex={-1} ref={quoteHeading}>{ar ? "مراجعة سعر الباقة" : "Review package price"}</h3>
+          </header>
+          <div className={s.quoteBody}>
+            <div className={s.quoteReceipt}>
+              <div className={s.quoteTotal}>
+                <span>{ar ? "المبلغ الإجمالي" : "Total to pay"}</span>
+                <bdi>{money(quote.payable, quote.currency)}</bdi>
+              </div>
+              <dl className={s.quoteBreakdown}>
+                <div><dt>{ar ? "سعر الجلسات" : "Session charges"}</dt><dd><bdi>{money(quote.service, quote.currency)}</bdi></dd></div>
+                <div><dt>{ar ? "الضريبة" : "Tax"}</dt><dd><bdi>{money(quote.tax, quote.currency)}</bdi></dd></div>
+                <div><dt>{uiText("Payment")}</dt><dd>{method === "wallet" ? uiText("Wallet") : method === "myfatoorah" ? "MyFatoorah" : "Tamara"}</dd></div>
+              </dl>
+            </div>
+            {!!quote.sessions?.length && (
+              <div className={s.quoteSchedule}>
+                <h4><CalendarDays size={17} aria-hidden="true" />{ar ? "مواعيد الباقة" : "Package schedule"}</h4>
+                <ol>{quote.sessions.slice(0, 3).map(renderQuoteSession)}</ol>
+                {quote.sessions.length > 3 && (
+                  <details className={s.quoteMore}>
+                    <summary>{ar ? "الجلسات المتبقية" : "Remaining sessions"} <span>{sessionNumber.format(quote.sessions.length - 3)}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+                    <ol start={4}>{quote.sessions.slice(3).map(renderQuoteSession)}</ol>
+                  </details>
+                )}
+              </div>
+            )}
+          </div>
+          <footer className={s.quoteFooter}>
+            <p><Clock3 size={15} aria-hidden="true" />{uiText("Slots are not reserved by this preview.")}</p>
+            {confirmation}
+          </footer>
+        </section>
+      )}
+      {!quote && confirmation}
       {error ? (
         <p className={s.error} role="alert">
           {uiText(error)}
