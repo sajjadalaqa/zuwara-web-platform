@@ -213,7 +213,14 @@ export default function TherapyBooking({
         sessions,
       });
       if (result.ok) setQuote(result.quote);
-      else setError("Preview failed: " + result.error);
+      else if (result.error === "CONSULTATION_UNAVAILABLE") {
+        const message = ar
+          ? "هذا الاستشاري لا يقدّم جلسات علاج عن بُعد. اختر استشاريًا آخر."
+          : "This consultant does not offer online therapy. Choose another consultant.";
+        const consultant = ar ? "معرّف الاستشاري" : "Consultant ID";
+        const reference = ar ? "معرّف الطلب" : "Request ID";
+        setError(`${message} ${consultant} ${doctor}.${result.requestId ? ` ${reference} ${result.requestId}` : ""}`);
+      } else setError("Preview failed: " + result.error);
     } catch {
       setError(uiText("The price preview could not be loaded."));
     } finally {

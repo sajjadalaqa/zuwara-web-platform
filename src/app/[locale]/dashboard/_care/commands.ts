@@ -279,7 +279,9 @@ export async function previewTherapyAction(input: TherapyInput) {
       } satisfies CareQuote,
     };
   } catch (error) {
-    return failure(error);
+    const result = failure(error);
+    const requestId = error instanceof ZuwaraV2Error ? error.requestId : undefined;
+    return { ...result, requestId: requestId && /^[A-Za-z0-9._:-]{1,120}$/.test(requestId) ? requestId : undefined };
   }
 }
 export async function rescheduleSlotsAction(
