@@ -26,3 +26,23 @@
 .mark { display: grid; place-items: center; margin: auto; width: 64px; height: 64px; border-radius: 50%; background: #eee0fa; color: #6b3598; }
 @keyframes appear { from { opacity: 0; transform: translateY(12px) scale(.95); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .dialog[open] { animation: none; } }
+
+.appointmentHero .appointmentIcon { margin-bottom: 12px; background: #ffffff24; color: #fff; }
+.appointmentIcon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; background: #f0e3f8; color: #683697; }
+.appointmentList { display: grid; gap: 13px; }
+.appointmentHeading { display: flex; align-items: center; gap: 10px; }
+.appointmentHeading h2 { margin: 0; font-size: clamp(19px, 2.4vw, 24px); font-weight: 750; }
+.appointmentHeading span { padding: 3px 9px; border-radius: 999px; background: #efe0fa; color: #602d8c; font-size: 12px; font-weight: 750; }
+.appointmentGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr)); gap: 14px; }
+.appointmentCard { min-width: 0; border: 1px solid #e6d7ef; border-radius: 16px; background: #fff; box-shadow: 0 10px 25px -20px #602d8c80; }
+.appointmentTop, .appointmentBottom { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; }
+.appointmentTop > div { flex: 1; min-width: 100px; overflow-wrap: anywhere; }
+.appointmentTop h3 { margin: 0; color: #402653; font-size: 17px; font-weight: 750; }
+.reference { color: #6f567f; font-size: 12px; }
+.appointmentBottom { justify-content: space-between; border-block-start: 1px solid #eee3f4; border-radius: 0 0 16px 16px; background: #fcf9fe; }
+.appointmentBottom > span { display: flex; align-items: center; gap: 6px; color: #604673; font-size: 13px; }
+.appointmentBottom .action { font-size: 13px; }
+.appointmentBottom .action:hover { background: #4e2073; }
+.appointmentTop .status[data-status="1"], .appointmentTop .status[data-status="2"] { background: #e5f4ee; color: #216653; }
+.appointmentTop .status[data-status="7"] { background: #faeedb; color: #79491b; }
+.appointmentEmpty { text-align: center; padding: 28px; }

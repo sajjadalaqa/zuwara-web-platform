@@ -33,14 +33,16 @@ export default async function TherapyPage({ searchParams }: { searchParams: Prom
         <div className={s.heroCopy}>
           <h1>{copy("Therapy plans", "خطط العلاج")}</h1>
           <p>{copy("Find support for what you’re going through. Choose a plan, then book sessions with your consultant at a pace that works for you.", "اعثر على الدعم المناسب لما تمر به. اختر خطة علاجية ثم احجز جلساتك مع الاستشاري بالوتيرة التي تناسبك.")}</p>
-          {data.items.length > 0 && <a href="#therapy-plans" className={s.heroAction}>{uiText("Explore therapy plans")}<ArrowDown size={17} aria-hidden="true" /></a>}
+          <div className={s.heroActions}>
+            {data.items.length > 0 && <a href="#therapy-plans" className={s.heroAction}>{uiText("Explore therapy plans")}<ArrowDown size={17} aria-hidden="true" /></a>}
+            <Link className={`${s.heroAction} ${s.appointmentsAction}`} href={catalog + "/appointments"}>{copy("My therapy appointments", "مواعيد العلاج")}<ArrowUpRight size={16} aria-hidden="true" /></Link>
+          </div>
         </div>
       </header>
 
       <section id="therapy-plans" className={s.catalog} aria-labelledby="therapy-plans-title">
         <div className={s.intro}>
           <h2 id="therapy-plans-title">{copy("Available plans", "الخطط المتاحة")}</h2>
-          <Link className={s.action} href={catalog + "/appointments"}>{copy("My therapy appointments", "مواعيد العلاج")}<ArrowUpRight size={16} aria-hidden="true" /></Link>
           <span>{number.format(data.total)} {ar ? "خطة" : data.total === 1 ? "plan" : "plans"}</span>
         </div>
         <TherapySearch query={search} action={catalog} ar={ar} />
