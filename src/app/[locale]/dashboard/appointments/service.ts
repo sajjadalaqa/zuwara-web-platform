@@ -36,11 +36,20 @@ export async function cancelAppointment(id: string, key: string): Promise<Action
     return { ok: false, error: error.status === 404 ? "not_found" : error.status === 409 ? "not_cancellable" : "generic" };
   }
 }
+function optionalMoney(value: unknown): number | undefined {
+  if (typeof value !== "string" && typeof value !== "number") return undefined;
+  try { return decimalHalalas(String(value)) / 100; } catch { return undefined; }
+}
 export const getAppointment = cache(async (id: string, locale: string): Promise<AppointmentDetail | null> => {
   if (!/^[1-9]\d*$/.test(id)) return null;
   try {
     const [{ data }, { data: history }, { data: cancellation }] = await Promise.all([
-      patientApi<AppointmentResource>("/appointments/" + id),
+      patientApi<AppointmentResource>("/appointments/" + id).catch(async error => {
+        if (!(error instanceof ZuwaraV2Error) || (error.status !== 404 && error.status !== 422 && error.status < 500)) throw error;
+        const listed = (await allAppointments()).find(item => String(item.id) === id);
+        if (!listed) throw error;
+        return { data: listed };
+      }),
       patientApi<{ events: { action: string; new_status: number | null; created_at: string }[] }>("/appointments/" + id + "/timeline").catch(error => {
         if (!(error instanceof ZuwaraV2Error)) throw error;
         return { data: { events: [] } };
@@ -60,15 +69,16 @@ export const getAppointment = cache(async (id: string, locale: string): Promise<
     }
     if (!timeline.some(e => e.key === "booked") && Number.isFinite(Date.parse(row.created_at))) timeline.push({ key: "booked", at: row.created_at });
     timeline.sort((a,b) => a.at.localeCompare(b.at));
-    const subtotal = decimalHalalas(row.amount.subtotal) - decimalHalalas(row.amount.discount);
-    if (subtotal < 0) throw new Error("Invalid appointment amount.");
+    const discount = optionalMoney(row.amount.discount);
+    const subtotal = optionalMoney(row.amount.subtotal);
+    const fee = optionalMoney(row.amount.tax);
     let canJoin = false, videoUnavailable = false;
     if (row.consultation_type === "online") {
-      try { canJoin = (await patientApi<{ can_join: boolean }>("/appointments/" + id + "/video")).data.can_join === true; }
+      try { canJoin = (await patientApi<{ can_join: boolean }>("/appointments/" + id + "/video")).data?.can_join === true; }
       catch (error) { if (!(error instanceof ZuwaraV2Error)) throw error; videoUnavailable = true; }
     }
     return { ...view(row, locale), videoUnavailable, createdAt: row.created_at, notes: row.problem ?? undefined, cancellable: cancellation?.eligible === true,
       meetingUrl: canJoin ? (locale === "ar" ? "/ar" : "") + "/dashboard/appointments/" + id + "/video" : undefined,
-      timeline, payment: { method: "—", subtotal: decimalHalalas(row.amount.subtotal) / 100, discount: decimalHalalas(row.amount.discount) / 100, fee: decimalHalalas(row.amount.tax) / 100, total: halalas(row.amount.payable_halalas) / 100 } };
+      timeline, payment: { method: "—", subtotal: subtotal !== undefined && discount !== undefined && subtotal >= discount ? subtotal - discount : undefined, discount, fee, total: halalas(row.amount.payable_halalas) / 100 } };
   } catch (error) { if (error instanceof ZuwaraV2Error && error.status === 404) return null; throw error; }
 });

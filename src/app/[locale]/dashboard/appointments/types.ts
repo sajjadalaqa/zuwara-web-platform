@@ -45,9 +45,9 @@ export type AppointmentDetail = Appointment & {
   timeline: { key: TimelineKey; at: string }[]; // oldest first
   payment: {
     method: string;
-    subtotal: number;
+    subtotal?: number;
     discount?: number;
-    fee: number;
+    fee?: number;
     total: number;
     paidAt?: string;
   };

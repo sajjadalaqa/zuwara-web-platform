@@ -172,11 +172,11 @@ export default async function AppointmentDetailPage({
               <div className={s.sumRow}><span>{t.method}</span><b>{a.payment.method}</b></div>
               <div className={s.sumRow}>
                 <span>{t.subtotal}</span>
-                <b>{money(a.payment.subtotal, a.currency, locale)}</b>
+                <b>{a.payment.subtotal === undefined ? "—" : money(a.payment.subtotal, a.currency, locale)}</b>
               </div>
               <div className={s.sumRow}>
                 <span>{isAr ? "\u0627\u0644\u0636\u0631\u064a\u0628\u0629" : "Tax"}</span>
-                <b>{money(a.payment.fee, a.currency, locale)}</b>
+                <b>{a.payment.fee === undefined ? "—" : money(a.payment.fee, a.currency, locale)}</b>
               </div>
               {a.payment.discount !== undefined ? <div className={s.sumRow}><span>{isAr ? "\u0627\u0644\u062e\u0635\u0645" : uiText("Discount")}</span><b>{money(a.payment.discount, a.currency, locale)}</b></div> : null}
               <div className={`${s.sumRow} ${s.sumTotal}`}>
