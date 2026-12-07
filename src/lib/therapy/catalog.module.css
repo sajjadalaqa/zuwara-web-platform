@@ -24,13 +24,13 @@
   min-height: 36px;
   padding: 5px 14px;
   border-radius: 999px;
-  background: #f0e5f8;
-  color: #522476;
+  background: #602d8c;
+  color: #fff;
   font-size: 13px;
   font-weight: 750;
   cursor: pointer;
 }
-.search button:hover { background: #602d8c; color: #fff; }
+.search button:hover { background: #4e2073; }
 .image { position: relative; isolation: isolate; aspect-ratio: 16 / 9; overflow: hidden; background: #f4eafa; border-block-end: 1px solid #efe3f5; }
 .image img { object-fit: cover; }
 .image :global(.safe-image-fallback) { position: absolute; inset: 0; display: grid; place-items: center; color: #8656a4; }
