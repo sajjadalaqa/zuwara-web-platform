@@ -46,3 +46,6 @@
 .appointmentTop .status[data-status="1"], .appointmentTop .status[data-status="2"] { background: #e5f4ee; color: #216653; }
 .appointmentTop .status[data-status="7"] { background: #faeedb; color: #79491b; }
 .appointmentEmpty { text-align: center; padding: 28px; }
+
+.sessionDetail { scroll-margin-top: 125px; }
+.sessionDetail:target { border-color: #a474c6; }

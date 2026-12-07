@@ -41,14 +41,20 @@ export const getAppointment = cache(async (id: string, locale: string): Promise<
   try {
     const [{ data }, { data: history }, { data: cancellation }] = await Promise.all([
       patientApi<AppointmentResource>("/appointments/" + id),
-      patientApi<{ events: { action: string; new_status: number | null; created_at: string }[] }>("/appointments/" + id + "/timeline"),
-      patientApi<{ eligible: boolean }>("/appointments/" + id + "/cancellation"),
+      patientApi<{ events: { action: string; new_status: number | null; created_at: string }[] }>("/appointments/" + id + "/timeline").catch(error => {
+        if (!(error instanceof ZuwaraV2Error)) throw error;
+        return { data: { events: [] } };
+      }),
+      patientApi<{ eligible: boolean }>("/appointments/" + id + "/cancellation").catch(error => {
+        if (!(error instanceof ZuwaraV2Error)) throw error;
+        return { data: { eligible: false } };
+      }),
     ]);
     const row = validateAppointment(data);
     if (row.id !== Number(id)) throw new Error("Appointment mismatch.");
     const timeline: AppointmentDetail["timeline"] = [];
     const keys: Record<number, TimelineKey> = { 0: "booked", 1: "accepted", 2: "completed", 3: "declined", 4: "cancelled", 5: "reopened", 6: "reassigned", 7: "unpaid" };
-    for (const event of history.events) {
+    for (const event of Array.isArray(history?.events) ? history.events : []) {
       const key = event.new_status === null ? undefined : keys[event.new_status];
       if (key && Number.isFinite(Date.parse(event.created_at))) timeline.push({ key, at: event.created_at });
     }
@@ -61,7 +67,7 @@ export const getAppointment = cache(async (id: string, locale: string): Promise<
       try { canJoin = (await patientApi<{ can_join: boolean }>("/appointments/" + id + "/video")).data.can_join === true; }
       catch (error) { if (!(error instanceof ZuwaraV2Error)) throw error; videoUnavailable = true; }
     }
-    return { ...view(row, locale), videoUnavailable, createdAt: row.created_at, notes: row.problem ?? undefined, cancellable: cancellation.eligible,
+    return { ...view(row, locale), videoUnavailable, createdAt: row.created_at, notes: row.problem ?? undefined, cancellable: cancellation?.eligible === true,
       meetingUrl: canJoin ? (locale === "ar" ? "/ar" : "") + "/dashboard/appointments/" + id + "/video" : undefined,
       timeline, payment: { method: "—", subtotal: decimalHalalas(row.amount.subtotal) / 100, discount: decimalHalalas(row.amount.discount) / 100, fee: decimalHalalas(row.amount.tax) / 100, total: halalas(row.amount.payable_halalas) / 100 } };
   } catch (error) { if (error instanceof ZuwaraV2Error && error.status === 404) return null; throw error; }

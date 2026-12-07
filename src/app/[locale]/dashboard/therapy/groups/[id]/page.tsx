@@ -44,7 +44,7 @@ export default async function GroupPage({
       </header>
       <div className={styles.cards}>
         {data.sessions.map((session) => (
-          <article className={styles.card} key={session.id}>
+          <article id={"session-" + session.id} className={`${styles.card} ${styles.sessionDetail}`} key={session.id}>
             <h2>{session.appointment_number}</h2>
             <Facts
               rows={[

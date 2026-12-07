@@ -35,7 +35,9 @@ export default async function TherapyAppointmentsPage() {
             </div>
             <div className={s.appointmentBottom}>
               <span><Clock3 size={15} aria-hidden="true" /><bdi>{startsAt(item) ? when.format(new Date(startsAt(item))) : "—"}</bdi></span>
-              <Link className={s.action} href={prefix + "/appointments/" + item.id}>{uiText("Appointment details")}<ArrowUpRight size={15} aria-hidden="true" /></Link>
+              <Link className={s.action} href={item.session_group_id && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(item.session_group_id)
+                ? prefix + "/therapy/groups/" + item.session_group_id + "#session-" + item.id
+                : prefix + "/appointments/" + item.id}>{uiText("Appointment details")}<ArrowUpRight size={15} aria-hidden="true" /></Link>
             </div>
           </article>
         ))}
