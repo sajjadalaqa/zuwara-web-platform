@@ -31,8 +31,12 @@
 }
 
 .tabs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr));
+  display: flex;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cdb2e2 transparent;
   gap: 7px;
   padding: clamp(10px, 1.6vw, 18px);
   background: linear-gradient(160deg, #fff 45%, #faf5ff);
@@ -43,6 +47,8 @@
 
 .tab {
   display: flex;
+  flex: 1 0 auto;
+  white-space: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
