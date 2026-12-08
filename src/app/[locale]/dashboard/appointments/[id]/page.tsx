@@ -52,8 +52,8 @@ export default async function AppointmentDetailPage({
     { icon: Hash, label: t.reference, value: a.number },
     { icon: TypeIcon, label: t.type, value: base.types[a.type] },
     { icon: Timer, label: t.duration, value: `${a.durationMin ?? "—"} ${t.min}` },
-    ...(a.address ? [{ icon: MapPin, label: t.location, value: a.address }] : []),
-    ...(a.notes ? [{ icon: FileText, label: t.notes, value: a.notes }] : []),
+    ...(a.address ? [{ icon: MapPin, label: t.location, value: a.address, wide: true }] : []),
+    ...(a.notes ? [{ icon: FileText, label: t.notes, value: a.notes, wide: true }] : []),
   ];
 
   return (
@@ -78,21 +78,21 @@ export default async function AppointmentDetailPage({
               <Clock size={14} />
               {timeStr(a.startsAt, locale)} · {a.durationMin ?? "—"} {t.min}
             </p>
-          </div>
-        </div>
-
-        <div className={s.provider}>
-          <span className={s.avatar}>
-            {a.provider.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={a.provider.avatarUrl} alt="" />
-            ) : (
-              initial
-            )}
-          </span>
-          <div>
-            <h2>{a.provider.name}</h2>
-            <p>{a.provider.specialty}</p>
+            <div className={s.provider}>
+              <span className={s.avatar}>
+                {a.provider.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={a.provider.avatarUrl} alt="" />
+                ) : (
+                  initial
+                )}
+              </span>
+              <div>
+                <span className={s.providerLabel}>{a.type === "visit" ? (isAr ? "مقدم الخدمة" : "Service provider") : uiText("Consultant")}</span>
+                <h2>{a.provider.name}</h2>
+                <p>{a.provider.specialty}</p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -109,7 +109,7 @@ export default async function AppointmentDetailPage({
               {rows.map((r) => {
                 const Icon = r.icon;
                 return (
-                  <div key={r.label} className={s.row}>
+                  <div key={r.label} className={r.wide ? `${s.row} ${s.wideDetail}` : s.row}>
                     <span className={s.rowIcon}><Icon size={15} /></span>
                     <div className={s.rowText}>
                       <small>{r.label}</small>
@@ -188,6 +188,7 @@ export default async function AppointmentDetailPage({
 
           <section className={s.card}>
             <div className={s.cardHead}>
+              <span className={s.cardIcon}><CalendarPlus size={17} aria-hidden="true" /></span>
               <h2>{t.actions}</h2>
             </div>
             <div className={s.stack}>

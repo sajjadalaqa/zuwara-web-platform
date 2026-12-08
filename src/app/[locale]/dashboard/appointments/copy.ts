@@ -18,7 +18,7 @@ export const copy = {
       cancelled: "Cancelled",
       declined: "Declined", reopened: "Reopened", reassigned: "Reassigned", unpaid: "Unpaid",
     },
-    search: "Search by provider or number",
+    search: "Search by consultant or number",
     clear: "Clear search",
     types: { consultation: "Video consultation", visit: "Home visit", instant: "Instant" },
     payment: { unknown: "—", paid: "Paid", unpaid: "Unpaid", refunded: "Refunded" },

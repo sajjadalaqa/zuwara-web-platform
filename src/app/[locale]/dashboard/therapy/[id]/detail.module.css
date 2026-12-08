@@ -581,3 +581,58 @@
   .quoteBody { grid-template-columns: 1fr; }
   .quoteFooter button { width: 100%; }
 }
+
+.quoteCard { margin-block-start: 0; }
+.quoteHeader {
+  gap: 15px;
+  background: radial-gradient(ellipse at 90% 0, #eee0fa, transparent 75%), #fbf7fe;
+}
+.quoteHeader h1 {
+  margin: 0 0 4px;
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.quoteHeader span { display: block; color: #654b76; font-size: 14px; }
+
+.quoteTotal {
+  padding: 20px;
+  border: 0;
+  background: linear-gradient(125deg, #40205e, #743f97);
+  color: #fff;
+}
+.quoteTotal span { color: #f1e3fa; }
+.quoteBreakdown { padding-inline: 17px; }
+.quoteBreakdown dd { color: #39224b; }
+.quoteSchedule { min-width: 0; }
+.quoteSchedule h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: #432759;
+  font-size: 17px;
+  font-weight: 750;
+}
+.quoteSchedule h2 svg { color: #79449f; }
+.scheduleZone { margin-inline-start: auto; padding: 3px 9px; border-radius: 999px; background: #f1e6fa; color: #5b3677; font-size: 12px; }
+.quoteSchedule ol { display: grid; gap: 7px; }
+.quoteSchedule li {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1fr) auto;
+  gap: 7px 12px;
+  padding: 9px 11px;
+  border: 1px solid #eee3f4;
+  border-radius: 10px;
+  background: #fcf9fe;
+  font-size: 13px;
+}
+.quoteSchedule li::before { content: none; }
+.quoteSchedule li strong { font-weight: 750; }
+.quoteSchedule li bdi { white-space: nowrap; }
+.quoteFooter .button { min-height: 44px; }
+@media (max-width: 470px) {
+  .quoteSchedule li { grid-template-columns: minmax(0, 1fr) auto; }
+  .quoteSchedule li bdi { grid-column: 2; }
+}

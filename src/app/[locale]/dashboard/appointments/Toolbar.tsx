@@ -53,6 +53,7 @@ export default function Toolbar({
             key={st}
             href={build(st, value)}
             scroll={false}
+            aria-current={st === status ? "page" : undefined}
             className={`${s.tab} ${st === status ? s.tabActive : ""}`}
           >
             <span>{labels[st]}</span>

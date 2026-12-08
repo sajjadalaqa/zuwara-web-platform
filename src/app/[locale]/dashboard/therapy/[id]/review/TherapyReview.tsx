@@ -35,6 +35,9 @@ export default function TherapyReview({ id, ar }: { id: string; ar: boolean }) {
   const { quote, method } = review;
   const money = (value: number) => new Intl.NumberFormat(ar ? "ar-SA" : "en-SA", { style: "currency", currency: quote.currency }).format(value / 100);
 
+  const scheduleDate = new Intl.DateTimeFormat(ar ? "ar-SA-u-ca-gregory" : "en-GB", { dateStyle: "medium", timeZone: "UTC" });
+  const number = new Intl.NumberFormat(ar ? "ar-SA" : "en");
+
   async function confirm() {
     setBusy(true);
     setError("");
@@ -70,11 +73,11 @@ export default function TherapyReview({ id, ar }: { id: string; ar: boolean }) {
             </dl>
           </div>
           {!!quote.sessions?.length && <div className={s.quoteSchedule}>
-            <h4><CalendarDays size={17} aria-hidden="true" />{copy("Package schedule", "مواعيد الباقة")}</h4>
+            <h2><CalendarDays size={17} aria-hidden="true" />{copy("Package schedule", "مواعيد الباقة")}<span className={s.scheduleZone}>{copy("Riyadh time", "توقيت الرياض")}</span></h2>
             <ol>{quote.sessions.map((item) => (
               <li key={item.session_number}>
-                <strong>{copy("Session", "الجلسة")} {item.session_number}</strong>
-                <span>{item.date}</span>
+                <strong>{copy("Session", "الجلسة")} {number.format(item.session_number)}</strong>
+                <time dateTime={item.date}>{scheduleDate.format(new Date(item.date + "T12:00:00Z"))}</time>
                 <bdi>{item.time.replace(/^(\d{2})(\d{2})$/, "$1:$2")} – {item.end_time.replace(/^(\d{2})(\d{2})$/, "$1:$2")}</bdi>
               </li>
             ))}</ol>
