@@ -6,3 +6,17 @@
 .footer { background: #fdfaff; }
 .footer > a:hover { text-decoration: underline; }
 @media(max-width:650px){.header{padding:19px 17px;align-items:flex-start;gap:12px}.header h1{font-size:23px}.headerIcon{width:44px;height:44px}.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:16px;gap:12px}.filterIcon{display:none}.filters button{grid-column:1 / -1}.cardHead{padding:16px;align-items:flex-start}.body{padding:16px}.schedule{grid-template-columns:minmax(0,1fr);gap:9px}.arrow{transform:rotate(90deg);height:20px}.page[dir="rtl"] .arrow{transform:rotate(90deg)}.timeBox{padding:14px}.footer{padding:15px 16px}.details dl{grid-template-columns:minmax(100px,1fr) minmax(0,1.4fr);gap:10px}.nav a{padding:8px 11px;font-size:13px}.identity h2{font-size:14px}.status{font-size:11px;padding:5px 8px}}
+
+.schedule { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.timeBox { height: 100%; }
+.timeBox.requested { border-inline-start: 1px solid #d9bde9; box-shadow: inset 0 3px #a576c5; }
+.requestNotes { margin-block-start: 14px; padding: 10px 13px; border-radius: 11px; background: #f9f4fc; }
+.requestNotes .reason { margin: 0; }
+.requestNotes .reason + .reason { margin-block-start: 6px; }
+.details summary svg { display: inline; vertical-align: text-bottom; margin-inline: 5px 7px; }
+.details .paymentFacts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); margin: 0; }
+.paymentFacts > div { padding: 9px 11px; border-radius: 9px; background: #fff; }
+.paymentFacts dd { margin-block-start: 3px; font-weight: 750; }
+@media (max-width: 540px) {
+  .schedule { grid-template-columns: minmax(0, 1fr); }
+}

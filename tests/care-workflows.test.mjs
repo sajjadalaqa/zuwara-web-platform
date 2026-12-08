@@ -187,7 +187,7 @@ test("gateway rescheduling keeps the original intent for payment and submission 
     submits.push(options);
     return {
       data: paid
-        ? { request: { id: 123 } }
+        ? { request: { id: 123, status: "approved" } }
         : { requires_payment: true, checkout: { id: "checkout-1" } },
     };
   });
@@ -215,6 +215,7 @@ test("gateway rescheduling keeps the original intent for payment and submission 
       pending.token,
     );
     assert.equal(result.requestId, 123);
+    assert.equal(result.approved, true);
     assert.equal(submits[0].idempotencyKey, submits[1].idempotencyKey);
     assert.deepEqual(submits[0].body, submits[1].body);
     assert.equal(h.jar.size, 0);

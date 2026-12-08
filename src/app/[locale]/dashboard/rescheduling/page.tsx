@@ -3,15 +3,16 @@ import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { careList, type Reschedule } from "@/lib/api/zuwara/care";
 import {
-  Facts,
   currency,
   stamp,
 } from "../_care/ui";
 import Respond from "./Respond";
-import { CalendarClock, CalendarDays, Clock3, ArrowRight, ArrowUpRight, SlidersHorizontal, Info } from "lucide-react";
+import { fullDate, timeStr } from "../appointments/format";
+import { CalendarClock, CalendarDays, Clock3, ArrowUpRight, SlidersHorizontal, Wallet } from "lucide-react";
 import ui from "./rescheduling.module.css";
-function displayTime(value: string | null | undefined) {
-  return value ? value.replace(/^(\d{2})(\d{2})$/, "$1:$2") : "—";
+function scheduleStamp(date: string, time: string) {
+  const normalized = time?.match(/^(\d{2}):?(\d{2})(?::\d{2})?$/);
+  return date && normalized ? date + "T" + normalized[1] + ":" + normalized[2] + ":00+03:00" : "";
 }
 
 export default async function ReschedulingPage({
@@ -28,6 +29,7 @@ export default async function ReschedulingPage({
   const sp = await searchParams,
     ar = (await getLocale()) === "ar",
     prefix = ar ? "/ar" : "",
+    locale = ar ? "ar" : "en",
     query = new URLSearchParams();
   if (["pending", "approved", "rejected"].includes(sp.status || ""))
     query.set("status", sp.status!);
@@ -75,61 +77,36 @@ export default async function ReschedulingPage({
           <h2>
             {item.appointment_number || "Appointment " + item.appointment_id}
           </h2><p>{uiText("Request #")}{item.id} &middot; {item.kind}</p></div></div><span className={ui.status} data-status={item.status}>{item.status}</span></header><div className={ui.body}>
-<div className={ui.schedule}><div className={ui.timeBox}><span><CalendarDays size={15}/>{uiText("Previous appointment")}</span><strong>{item.previous.date || "\u2014"}</strong><p><Clock3 size={14}/>{displayTime(item.previous.time)}{item.previous.duration_minutes != null && <span>&middot; {item.previous.duration_minutes} {uiText("min")}</span>}</p></div><span className={ui.arrow}><ArrowRight size={22}/></span><div className={ui.timeBox+" "+ui.requested}><span><CalendarClock size={15}/>{uiText("Requested appointment")}</span><strong>{item.requested.date || "\u2014"}</strong><p><Clock3 size={14}/>{displayTime(item.requested.time)}{item.requested.duration_minutes != null && <span>&middot; {item.requested.duration_minutes} {uiText("min")}</span>}</p></div></div>
-{item.reason && <p className={ui.reason}><strong>{uiText("Reason:")}{" "}</strong>{item.reason}</p>}
-<details className={ui.details}><summary>{uiText("Request & payment details")}</summary><Facts
-            rows={[
-              [uiText("Request"), item.id],
-              [uiText("Kind"), item.kind],
-              [uiText("Status"), item.status],
-              [uiText("Requested by"), item.requested_by === "doctor" || item.requested_by === "consultant" ? uiText("consultant") : item.requested_by],
-              [uiText("Consultant reference"), item.doctor_id],
-              [uiText("Therapy group"), item.session_group_id],
-              [uiText("Previous date"), item.previous.date],
-              [uiText("Previous time"), item.previous.time],
-              [uiText("Previous duration"), item.previous.duration_minutes],
-              [uiText("Requested date"), item.requested.date],
-              [uiText("Requested time"), item.requested.time],
-              [uiText("Requested duration"), item.requested.duration_minutes],
-              [uiText("Duration change"), item.duration_change],
-              [uiText("Reason"), item.reason],
-              [uiText("Rejection reason"), item.reject_reason],
-              [
-                uiText("Extra paid"),
-                currency(
-                  item.payment.extra_paid_halalas,
-                  item.payment.currency,
-                  ar,
-                ),
-              ],
-              [
-                uiText("Credit used"),
-                currency(
-                  item.payment.credit_used_halalas,
-                  item.payment.currency,
-                  ar,
-                ),
-              ],
-              [
-                uiText("Upgrade required"),
-                currency(
-                  item.payment.required_upgrade_halalas,
-                  item.payment.currency,
-                  ar,
-                ),
-              ],
-              [uiText("Extra payment recorded"), item.payment.has_extra_payment],
-              [uiText("Payment method"), item.payment.method],
-              [
-                uiText("Automatic refund on rejection"),
-                item.payment.automatic_refund_on_rejection,
-              ],
-              [uiText("Created"), stamp(item.created_at, ar)],
-              [uiText("Updated"), stamp(item.updated_at, ar)],
-            ]}
-          />
-          </details><p className={ui.notice}><Info size={15}/>
-            {uiText("A downgrade or rejection does not automatically create a refund unless the backend explicitly confirms one.")}{" "}</p>
+<div className={ui.schedule}>
+  {[item.previous, item.requested].map((selection, index) => {
+    const requested = index === 1;
+    const Icon = requested ? CalendarClock : CalendarDays;
+    const scheduled = scheduleStamp(selection.date, selection.time);
+    return (
+      <div className={requested ? ui.timeBox + " " + ui.requested : ui.timeBox} key={index}>
+        <span><Icon size={17} aria-hidden="true" />{uiText(requested ? "Requested appointment" : "Previous appointment")}</span>
+        <strong>{fullDate(scheduled, locale)}</strong>
+        <p><Clock3 size={15} aria-hidden="true" />{timeStr(scheduled, locale)}{selection.duration_minutes != null && <span>&middot; {selection.duration_minutes} {uiText("min")}</span>}</p>
+      </div>
+    );
+  })}
+</div>
+{(item.reason || item.reject_reason) && (
+  <div className={ui.requestNotes}>
+    {item.reason && <p className={ui.reason}><strong>{uiText("Reason:")}{" "}</strong>{item.reason}</p>}
+    {item.reject_reason && <p className={ui.reason}><strong>{uiText("Rejection reason")}{" "}</strong>{item.reject_reason}</p>}
+  </div>
+)}
+{(item.payment.extra_paid_halalas > 0 || item.payment.credit_used_halalas > 0 || item.payment.required_upgrade_halalas > 0) && (
+  <details className={ui.details}>
+    <summary><Wallet size={16} aria-hidden="true" />{ar ? "ملخص الدفع" : "Payment summary"}</summary>
+    <dl className={ui.paymentFacts}>
+      {item.payment.extra_paid_halalas > 0 && <div><dt>{uiText("Extra paid")}</dt><dd>{currency(item.payment.extra_paid_halalas, item.payment.currency, ar)}</dd></div>}
+      {item.payment.credit_used_halalas > 0 && <div><dt>{uiText("Credit used")}</dt><dd>{currency(item.payment.credit_used_halalas, item.payment.currency, ar)}</dd></div>}
+      {item.payment.required_upgrade_halalas > 0 && <div><dt>{uiText("Upgrade required")}</dt><dd>{currency(item.payment.required_upgrade_halalas, item.payment.currency, ar)}</dd></div>}
+    </dl>
+  </details>
+)}
           {item.kind === "therapy" &&
           item.status === "pending" &&
           ["doctor", "consultant"].includes(item.requested_by) ? (

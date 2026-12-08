@@ -179,3 +179,65 @@
   .fields { grid-template-columns: minmax(0, 1fr); }
   .slots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 76px), 1fr)); }
 }
+
+.review {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-color: #ddc8ed;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 16px 30px -24px #50316c;
+}
+.reviewHeader {
+  padding: clamp(15px, 2.6vw, 27px);
+  border-bottom: 1px solid #e8daf1;
+  border-radius: 0;
+  background: radial-gradient(ellipse at top right, #ebdcf6, transparent 78%), #fbf7fe;
+  color: #38234b;
+}
+.reviewHeader h3 { font-size: clamp(18px, 2vw, 23px); }
+.reviewHeader p { color: #674f79; }
+.reviewCharge { padding: 8px 13px; border: 1px solid #ddc8ed; border-radius: 12px; background: #fff; }
+.reviewCharge span { display: block; color: #674f79; font-size: 12px; font-weight: 700; }
+.reviewCharge strong { color: #552878; }
+.reviewFacts { padding: 14px; }
+.reviewFacts > div { background: #faf6fd; }
+.reviewNote { margin: 0 14px 12px; }
+.review > .primary { margin: 0 14px 14px; }
+.confirmation {
+  position: fixed;
+  inset: 0;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: clamp(20px, 5vw, 30px);
+  border: 1px solid #decaed;
+  border-radius: 22px;
+  background: #fff;
+  color: #36204b;
+  text-align: center;
+  box-shadow: 0 24px 66px #27143f50;
+}
+.confirmation[open] { animation: reschedule-confirm .24s ease-out; }
+.confirmation::backdrop { background: #21143275; }
+.confirmationIcon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #def5e8;
+  color: #216445;
+}
+.page .confirmation h2 { font-size: 22px; line-height: 1.2; }
+.confirmation p { margin: 8px 0 16px; color: #624d74; font-size: 14px; }
+.confirmation .primary { width: 100%; }
+@keyframes reschedule-confirm {
+  from { opacity: 0; transform: translateY(11px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirmation[open] { animation: none; }
+}

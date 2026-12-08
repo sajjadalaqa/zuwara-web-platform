@@ -1,8 +1,8 @@
 "use client";
 import { useUiText } from "@/i18n/use-ui-text";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Clock3, CreditCard, Wallet } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowUpRight, CalendarDays, Check, Clock3, CreditCard, Wallet } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import {
@@ -61,7 +61,13 @@ export default function RescheduleForm({
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
   const [resume, setResume] = useState(pending);
-  const locked = busy || uncertain,
+  const [confirmation, setConfirmation] = useState<"approved" | "submitted" | null>(null);
+  const confirmationDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = confirmationDialog.current;
+    if (confirmation && dialog && !dialog.open) dialog.showModal();
+  }, [confirmation]);
+  const locked = busy || uncertain || Boolean(confirmation),
     token = quote?.token || resume?.token;
   useEffect(() => {
     if (!date) return;
@@ -132,8 +138,7 @@ export default function RescheduleForm({
         router.push("/dashboard/checkouts/" + result.checkout);
         return;
       }
-      router.push("/dashboard/rescheduling?appointment_id=" + id);
-      router.refresh();
+      setConfirmation("approved" in result && result.approved ? "approved" : "submitted");
     } catch {
       setUncertain(true);
       setError(
@@ -249,9 +254,12 @@ export default function RescheduleForm({
           <header className={s.reviewHeader}>
             <div>
               <h3>{ar ? "مراجعة إعادة الجدولة" : "Review your reschedule"}</h3>
-              <p>{ar ? "الرسوم الإضافية" : "Additional charge"}</p>
+              <p>{ar ? "راجع الموعد الجديد قبل إرسال الطلب." : "Check your new appointment time before confirming."}</p>
             </div>
-            <strong><bdi>{formatMoney(quote.payable, quote.currency)}</bdi></strong>
+            <div className={s.reviewCharge}>
+              <span>{ar ? "الرسوم الإضافية" : "Additional charge"}</span>
+              <strong><bdi>{formatMoney(quote.payable, quote.currency)}</bdi></strong>
+            </div>
           </header>
           <dl className={s.reviewFacts}>
             <div><dt>{uiText("New date")}</dt><dd>{requestedDate}</dd></div>
@@ -260,13 +268,28 @@ export default function RescheduleForm({
             {quote.payable > 0 && <div><dt>{uiText("Payment method")}</dt><dd>{methods.find(option => option.value === method)?.label}</dd></div>}
           </dl>
           <p className={s.reviewNote}>{ar ? "لا تحجز هذه المعاينة الموعد المقترح." : "This preview does not reserve the requested time."}</p>
-          <button type="button" className={s.primary} disabled={busy} onClick={submit}>
-            {uncertain ? uiText("Resume original request") : uiText("Confirm reschedule request and any required payment")}
+          <button type="button" className={s.primary} disabled={busy || Boolean(confirmation)} onClick={submit}>
+            {uncertain ? uiText("Resume original request") : quote.payable > 0 ? uiText("Confirm reschedule request and any required payment") : (ar ? "تأكيد طلب إعادة الجدولة" : "Confirm reschedule request")}
           </button>
         </section>
       )}
+      {confirmation && (
+        <dialog ref={confirmationDialog} className={s.confirmation} aria-labelledby="reschedule-confirmation-title"
+          onClose={() => router.push("/dashboard/rescheduling?appointment_id=" + id)}>
+          <div className={s.confirmationIcon}><Check size={29} aria-hidden="true" /></div>
+          <h2 id="reschedule-confirmation-title">{confirmation === "approved"
+            ? (ar ? "تمت إعادة جدولة موعدك" : "Your appointment has been rescheduled")
+            : (ar ? "تم إرسال طلب إعادة الجدولة" : "Reschedule request submitted")}</h2>
+          <p>{confirmation === "approved"
+            ? (ar ? "يمكنك مراجعة الموعد المحدّث في سجل الطلبات." : "You can review the updated appointment in your reschedule history.")
+            : (ar ? "يبقى موعدك الحالي كما هو حتى تتم الموافقة على الطلب." : "Your current appointment stays in place until the request is approved.")}</p>
+          <button type="button" className={s.primary} onClick={() => confirmationDialog.current?.close()}>
+            {ar ? "عرض الطلب" : "View request"}
+          </button>
+        </dialog>
+      )}
       {!quote && token && (
-        <button type="button" className={s.primary} disabled={busy} onClick={submit}>{uiText("Resume original request")}</button>
+        <button type="button" className={s.primary} disabled={busy || Boolean(confirmation)} onClick={submit}>{uiText("Resume original request")}</button>
       )}
     </div>
   );

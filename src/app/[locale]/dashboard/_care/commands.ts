@@ -437,7 +437,7 @@ export async function submitCareAction(kind: string, token: string) {
     if (kind !== "reschedule:" + id)
       throw new Error("Invalid reschedule intent.");
     const { data } = await patientApi<{
-      request?: { id: number };
+      request?: { id: number; status?: string };
       checkout?: { id: string };
       requires_payment?: boolean;
     }>("/appointments/" + id + "/reschedule-requests", {
@@ -459,7 +459,7 @@ export async function submitCareAction(kind: string, token: string) {
     }
     if (!data.request?.id) throw new Error("Request not confirmed.");
     (await cookies()).delete(cookieName(kind));
-    return { ok: true as const, requestId: data.request.id };
+    return { ok: true as const, requestId: data.request.id, approved: data.request.status === "approved" };
   } catch (error) {
     const result = failure(error);
     if (!result.uncertain && !saved?.checkoutId)
