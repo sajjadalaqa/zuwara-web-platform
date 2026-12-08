@@ -1,6 +1,7 @@
 "use client";
 import { useUiText } from "@/i18n/use-ui-text";
 import Link from "next/link";
+import { ArrowUpRight, CalendarDays, Clock3, CreditCard, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
@@ -12,23 +13,33 @@ import {
   type CareQuote,
   type PendingIntent,
 } from "../../../_care/commands";
-import s from "../../../_care/care.module.css";
+import { fullDate, number, timeStr } from "../../format";
+import s from "./reschedule.module.css";
+
+function slotTime(value: string, locale: string) {
+  const match = /^([01]\d|2[0-3]):?([0-5]\d)$/.exec(value);
+  return match ? timeStr("2000-01-01T" + match[1] + ":" + match[2] + ":00+03:00", locale) : value;
+}
+
 export default function RescheduleForm({
   id,
   doctor,
   plan,
   duration: initialDuration,
   pending,
+  walletBalance,
 }: {
   id: string;
   doctor: number;
   plan: number | null;
   duration: number;
   pending: PendingIntent | null;
+  walletBalance: { balanceHalalas: number; currency: string } | null;
 }) {
   const uiText = useUiText();
   const router = useRouter(),
-    ar = useLocale() === "ar",
+    locale = useLocale(),
+    ar = locale === "ar",
     prefix = ar ? "/ar" : "",
     today = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Riyadh",
@@ -53,6 +64,7 @@ export default function RescheduleForm({
   const locked = busy || uncertain,
     token = quote?.token || resume?.token;
   useEffect(() => {
+    if (!date) return;
     let active = true;
     rescheduleSlotsAction(Number(id), doctor, plan, duration, date)
       .then((result) => {
@@ -131,121 +143,131 @@ export default function RescheduleForm({
       setBusy(false);
     }
   }
+  const methods = [
+    { value: "wallet", label: uiText("Wallet"), icon: Wallet },
+    ...(!plan ? [
+      { value: "myfatoorah", label: "MyFatoorah", icon: CreditCard },
+      { value: "tamara", label: "Tamara", icon: CalendarDays },
+    ] as const : []),
+  ] as const;
+  const formatMoney = (halalas: number, currency: string) =>
+    new Intl.NumberFormat(locale, { style: "currency", currency }).format(halalas / 100);
+  const requestedDate = date ? fullDate(date + "T12:00:00+03:00", locale) : "—";
+
   return (
     <div className={s.form}>
-      {resume ? (
-        <p className={s.notice}>
-          {uiText("An earlier request is pending confirmation. Resume it using the same intent.")}{" "}{resume!.checkoutId ? (
-            <Link href={prefix + "/dashboard/checkouts/" + resume!.checkoutId}>
-              {" "}
-              {uiText("Open existing payment")}{" "}</Link>
-          ) : null}
+      {resume && (
+        <p className={s.message}>
+          {uiText("An earlier request is pending confirmation. Resume it using the same intent.")}{" "}
+          {resume.checkoutId && <Link href={prefix + "/dashboard/checkouts/" + resume.checkoutId}>{uiText("Open existing payment")}</Link>}
         </p>
-      ) : null}
-      <label>
-        {uiText("New date")}{" "}<input
-          type="date"
-          min={today}
-          value={date}
-          disabled={locked}
-          onChange={(e) => {
-            setLoading(true);
-            setDate(e.target.value);
+      )}
+
+      <div className={s.fields}>
+        <label><span><CalendarDays size={17} aria-hidden="true" />{uiText("New date")}</span>
+          <input type="date" min={today} value={date} disabled={locked} onChange={(event) => {
+            setLoading(Boolean(event.target.value));
+            setDate(event.target.value);
+            setSlots([]);
             setTime("");
             setQuote(null);
-          }}
-        />
-      </label>
-      <label>
-        {uiText("Duration")}{" "}<select
-          value={duration}
-          disabled={locked || Boolean(plan)}
-          onChange={(e) => {
-            setLoading(true);
-            setDuration(Number(e.target.value));
+            setError("");
+          }} />
+        </label>
+        <label><span><Clock3 size={17} aria-hidden="true" />{uiText("Duration")}</span>
+          <select value={duration} disabled={locked || Boolean(plan)} onChange={(event) => {
+            setLoading(Boolean(date));
+            setDuration(Number(event.target.value));
+            setSlots([]);
             setTime("");
             setQuote(null);
-          }}
-        >
-          {[15, 30, 45, 60].map((n) => (
-            <option key={n} value={n}>
-              {n} {uiText("minutes")}{" "}</option>
-          ))}
-        </select>
-      </label>
-      {loading ? (
-        <p>{uiText("Loading times?")}</p>
-      ) : (
-        <div className={s.slots}>
-          {slots.map((value) => (
-            <button
-              key={value}
-              type="button"
-              disabled={locked}
-              className={s.slot + (time === value ? " " + s.selected : "")}
-              onClick={() => {
+            setError("");
+          }}>
+            {[15, 30, 45, 60].map((minutes) => (
+              <option key={minutes} value={minutes}>{number(minutes, locale)} {uiText("minutes")}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <fieldset className={s.slotPanel} disabled={locked}>
+        <legend>{ar ? "الأوقات المتاحة" : "Available times"}</legend>
+        {!date || loading || !slots.length ? (
+          <p className={s.message} role="status">{!date ? (ar ? "اختر تاريخًا لعرض الأوقات المتاحة." : "Choose a date to see available times.") : loading ? (ar ? "جارٍ تحميل الأوقات…" : "Loading available times…") : uiText("No available times returned.")}</p>
+        ) : (
+          <div className={s.slots}>
+            {slots.map((value) => (
+              <button key={value} type="button" className={s.slot} aria-pressed={time === value} onClick={() => {
                 setTime(value);
                 setQuote(null);
-              }}
-            >
-              {value}
-            </button>
+                setError("");
+              }}>
+                <bdi>{slotTime(value, locale)}</bdi>
+              </button>
+            ))}
+          </div>
+        )}
+      </fieldset>
+
+      <label className={s.reason}><span>{uiText("Reason (up to 500 characters)")}</span>
+        <textarea maxLength={500} value={reason} disabled={locked} onChange={(event) => {
+          setReason(event.target.value);
+          setQuote(null);
+        }} />
+      </label>
+
+      <fieldset className={s.paymentPanel} disabled={locked}>
+        <legend>{uiText("Payment if an upgrade is required")}</legend>
+        <div className={s.paymentGrid}>
+          {methods.map(({ value, label, icon: Icon }) => (
+            <label key={value} className={s.paymentCard}>
+              <Icon size={21} aria-hidden="true" />
+              <span><strong>{label}</strong>
+                {value === "wallet" && (
+                  <small>{walletBalance ? (
+                    <>{ar ? "الرصيد المتاح" : "Available balance"} <bdi>{formatMoney(walletBalance.balanceHalalas, walletBalance.currency)}</bdi></>
+                  ) : (ar ? "الرصيد غير متاح" : "Balance unavailable")}</small>
+                )}
+              </span>
+              <input type="radio" name="reschedule-payment" value={value} checked={method === value} onChange={() => {
+                setMethod(value);
+                setQuote(null);
+              }} />
+            </label>
           ))}
-          {!slots.length ? <p>{uiText("No available times returned.")}</p> : null}
         </div>
+      </fieldset>
+
+      {error && <p className={s.error} role="alert">{uiText(error)}</p>}
+
+      <button type="button" className={s.primary} disabled={locked || loading || !slots.includes(time) || !reason.trim()} onClick={preview}>
+        {busy && !token ? (ar ? "جارٍ التحميل…" : "Loading…") : uiText("Preview change and charge")}<ArrowUpRight size={17} aria-hidden="true" />
+      </button>
+
+      {quote && (
+        <section className={s.review} aria-live="polite">
+          <header className={s.reviewHeader}>
+            <div>
+              <h3>{ar ? "مراجعة إعادة الجدولة" : "Review your reschedule"}</h3>
+              <p>{ar ? "الرسوم الإضافية" : "Additional charge"}</p>
+            </div>
+            <strong><bdi>{formatMoney(quote.payable, quote.currency)}</bdi></strong>
+          </header>
+          <dl className={s.reviewFacts}>
+            <div><dt>{uiText("New date")}</dt><dd>{requestedDate}</dd></div>
+            <div><dt>{uiText("Time")}</dt><dd><bdi>{slotTime(time, locale)}</bdi></dd></div>
+            <div><dt>{uiText("Duration")}</dt><dd>{number(duration, locale)} {uiText("minutes")}</dd></div>
+            {quote.payable > 0 && <div><dt>{uiText("Payment method")}</dt><dd>{methods.find(option => option.value === method)?.label}</dd></div>}
+          </dl>
+          <p className={s.reviewNote}>{ar ? "لا تحجز هذه المعاينة الموعد المقترح." : "This preview does not reserve the requested time."}</p>
+          <button type="button" className={s.primary} disabled={busy} onClick={submit}>
+            {uncertain ? uiText("Resume original request") : uiText("Confirm reschedule request and any required payment")}
+          </button>
+        </section>
       )}
-      <label>
-        {uiText("Reason (up to 500 characters)")}{" "}<textarea
-          maxLength={500}
-          value={reason}
-          disabled={locked}
-          onChange={(e) => {
-            setReason(e.target.value);
-            setQuote(null);
-          }}
-        />
-      </label>
-      <label>
-        {uiText("Payment if an upgrade is required")}{" "}<select
-          disabled={locked}
-          value={method}
-          onChange={(e) => {
-            setMethod(e.target.value as typeof method);
-            setQuote(null);
-          }}
-        >
-          <option value="wallet">{uiText("Wallet")}</option>
-          {!plan ? (
-            <>
-              <option value="myfatoorah">MyFatoorah</option>
-              <option value="tamara">Tamara</option>
-            </>
-          ) : null}
-        </select>
-      </label>
-      <button
-        className={s.button}
-        disabled={locked || !time || !reason.trim()}
-        onClick={preview}
-      >
-        {uiText("Preview change and charge")}{" "}</button>
-      {quote ? (
-        <p className={s.notice}>
-          {uiText("Additional charge:")}{" "}{(quote.payable / 100).toFixed(2)} {quote.currency}
-          {uiText(". No slot is reserved by this preview.")}{" "}</p>
-      ) : null}
-      {token ? (
-        <button className={s.button} disabled={busy} onClick={submit}>
-          {uncertain
-            ? "Resume original request"
-            : "Confirm reschedule request and any required payment"}
-        </button>
-      ) : null}
-      {error ? (
-        <p className={s.error} role="alert">
-          {uiText(error)}
-        </p>
-      ) : null}
+      {!quote && token && (
+        <button type="button" className={s.primary} disabled={busy} onClick={submit}>{uiText("Resume original request")}</button>
+      )}
     </div>
   );
 }

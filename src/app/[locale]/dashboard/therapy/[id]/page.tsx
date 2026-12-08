@@ -2,23 +2,14 @@ import { getUiText } from "@/i18n/server-ui-text";
 import { patientApi } from "@/lib/auth/session";
 import { getLocale } from "next-intl/server";
 import Link from "next/link";
-import { unstable_rethrow } from "next/navigation";
+import { loadWalletBalance } from "../../wallet/balance";
 import { ArrowLeft, ArrowUpRight, Brain, CalendarDays, Check, ChevronDown, Clock3, Flag, HeartHandshake, Sparkles, Target, Video } from "lucide-react";
 import { planDetails, planDoctors } from "@/lib/api/zuwara/care";
 import { bilingual, currency } from "../../_care/ui";
 import TherapyBooking from "./TherapyBooking";
 import { pendingCareIntent } from "../../_care/commands";
 import s from "./detail.module.css";
-async function loadWalletBalance() {
-  try {
-    const { data } = await patientApi<{ balance_halalas: number; currency: string }>("/wallet");
-    if (!data || !Number.isSafeInteger(data.balance_halalas) || data.balance_halalas < 0 || !/^[A-Z]{3}$/.test(data.currency)) return null;
-    return { balanceHalalas: data.balance_halalas, currency: data.currency };
-  } catch (error) {
-    unstable_rethrow(error);
-    return null;
-  }
-}
+
 
 export default async function PlanPage({params}:{params:Promise<{id:string}>}) {
  const uiText=await getUiText(),{id}=await params,ar=(await getLocale())==="ar",prefix=ar?"/ar":"";

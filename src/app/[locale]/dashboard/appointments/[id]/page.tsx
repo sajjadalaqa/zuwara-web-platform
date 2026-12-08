@@ -192,7 +192,9 @@ export default async function AppointmentDetailPage({
               <h2>{t.actions}</h2>
             </div>
             <div className={s.stack}>
-              {a.isTherapy && a.status === "pending" ? (
+              {(a.status === "accepted" || a.status === "pending") && Date.parse(a.startsAt) <= Date.now() ? (
+                <p className={s.actionNotice}>{isAr ? "انقضى وقت الموعد الأصلي. لا يمكن إعادة جدولة موعد مضى." : "The original appointment time has passed. Past appointments cannot be rescheduled."}</p>
+              ) : a.isTherapy && a.status === "pending" ? (
                 <p className={s.actionNotice}>{isAr ? "تتوفر إعادة الجدولة بعد قبول الاستشاري لهذه الجلسة." : "Rescheduling becomes available after the consultant accepts this session."}</p>
               ) : (a.status === "accepted" || (!a.isTherapy && a.status === "pending")) && (
                 <Link className={s.managementLink} href={prefix + "/dashboard/appointments/" + a.id + "/reschedule"}>

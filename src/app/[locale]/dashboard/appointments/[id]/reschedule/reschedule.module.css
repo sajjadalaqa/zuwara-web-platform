@@ -65,3 +65,117 @@
 }
 .notice svg { flex: none; color: #70439a; }
 .notice p { margin: 5px 0 0; color: #5d496e; font-size: 14px; line-height: 1.5; }
+
+.form { display: grid; gap: 17px; min-width: 0; }
+.fields, .paymentGrid, .reviewFacts { display: grid; gap: 10px; }
+.fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fields label, .reason { display: grid; gap: 7px; min-width: 0; }
+.fields label > span, .reason > span { display: flex; align-items: center; gap: 7px; color: #4d3362; font-size: 14px; font-weight: 750; }
+.fields label svg { color: #7b449e; }
+.fields :is(input, select), .reason textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 45px;
+  padding: 9px 12px;
+  border: 1px solid #dac5e8;
+  border-radius: 11px;
+  background: #fdfaff;
+  color: #281637;
+  font: inherit;
+}
+.reason textarea { min-height: 90px; resize: vertical; }
+.slotPanel, .paymentPanel {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #e5d5f0;
+  border-radius: 14px;
+  background: #faf6fd;
+}
+.form legend { padding-inline: 5px; color: #4d3362; font-size: 14px; font-weight: 800; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 94px), 1fr)); gap: 7px; }
+.slot {
+  min-height: 42px;
+  padding: 5px;
+  border: 1px solid #e5d3ee;
+  border-radius: 9px;
+  background: #fff;
+  color: #53346a;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.slot:hover:not(:disabled) { border-color: #a774c4; }
+.slot[aria-pressed="true"] { background: #62348b; border-color: #62348b; color: #fff; }
+.paymentGrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.paymentCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 63px;
+  padding: 11px;
+  border: 1px solid #e4d4ef;
+  border-radius: 11px;
+  background: #fff;
+  color: #503264;
+  cursor: pointer;
+}
+.paymentCard:has(input:checked) { background: #efe3f8; border-color: #a976c6; }
+.paymentCard svg { flex: none; }
+.paymentCard > span { min-width: 0; overflow-wrap: anywhere; }
+.paymentCard strong { font-size: 14px; }
+.paymentCard small { display: block; margin-block-start: 2px; color: #5c496b; font-size: 12px; }
+.paymentCard input { flex: none; margin-inline-start: auto; accent-color: #63348b; }
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 45px;
+  padding: 9px 15px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #482163, #78439d);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.form :is(button, input, select, textarea):focus-visible { outline: 2px solid #8753ac; outline-offset: 2px; }
+.form button:disabled { opacity: .55; cursor: not-allowed; }
+.form fieldset:disabled .paymentCard { opacity: .7; cursor: not-allowed; }
+.message, .error { margin: 0; padding: 10px 12px; border-radius: 9px; background: #f1e8f8; color: #533d66; font-size: 14px; }
+.message a { text-decoration: underline; font-weight: 700; }
+.error { border: 1px solid #efd0dc; background: #fff1f5; color: #8c214a; }
+.review {
+  display: grid;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid #dfc9ee;
+  border-radius: 16px;
+  background: #faf6fd;
+}
+.reviewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: clamp(14px, 2.2vw, 23px);
+  border-radius: 12px;
+  background: radial-gradient(ellipse at top right, #754497, transparent 75%), #38214e;
+  color: #fff;
+}
+.reviewHeader h3 { margin: 0; font-size: 17px; font-weight: 800; }
+.reviewHeader p { margin: 3px 0 0; color: #eee1f7; font-size: 13px; }
+.reviewHeader strong { font-size: clamp(23px, 3vw, 34px); font-variant-numeric: tabular-nums; }
+.reviewFacts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); margin: 0; }
+.reviewFacts > div { min-width: 0; padding: 10px; border: 1px solid #ecdef4; border-radius: 9px; background: #fff; }
+.reviewFacts dt, .reviewNote { color: #624d74; font-size: 13px; }
+.reviewFacts dd { margin: 3px 0 0; font-weight: 750; overflow-wrap: anywhere; }
+.reviewNote { margin: 0; }
+@media (max-width: 410px) {
+  .fields { grid-template-columns: minmax(0, 1fr); }
+  .slots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 76px), 1fr)); }
+}

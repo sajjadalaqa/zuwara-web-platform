@@ -7,6 +7,7 @@ import { numericId } from "@/lib/api/zuwara/care";
 import { pendingCareIntent } from "../../../_care/commands";
 import { fullDate, number, timeStr } from "../../format";
 import RescheduleForm from "./RescheduleForm";
+import { loadWalletBalance } from "../../../wallet/balance";
 import s from "./reschedule.module.css";
 
 export default async function ReschedulePage({
@@ -44,6 +45,9 @@ export default async function ReschedulePage({
   const plan = data.therapy?.plan_id || null;
   const eligible = !awaitingAcceptance && (Boolean(pending) || (isTherapy ? data.status.code === 1 : [0, 1].includes(data.status.code)));
   const scheduled = startsAt(data);
+  const appointmentPassed = Date.parse(scheduled) <= Date.now();
+  const canChooseTime = data.doctor && eligible && (pending || (!appointmentPassed && (!isTherapy || plan)));
+  const walletBalance = canChooseTime && !pending ? await loadWalletBalance() : null;
   const duration = data.scheduled.duration_minutes;
   const facts = [
     { icon: CalendarDays, label: uiText("Current date"), value: fullDate(scheduled, locale) },
@@ -78,18 +82,20 @@ export default async function ReschedulePage({
           ))}
         </dl>
       </section>
-      {data.doctor && eligible && (pending || !isTherapy || plan) ? (
+      {data.doctor && canChooseTime ? (
         <section className={s.panel}>
           <h2>{ar ? "اختر وقتًا جديدًا" : "Choose a new time"}</h2>
           <p className={s.note}>{ar ? "قد يتطلب الطلب دفع رسوم وموافقة الاستشاري." : "Your request may require payment and consultant approval."}</p>
-          <RescheduleForm id={id} doctor={data.doctor.id} plan={plan} duration={duration || 30} pending={pending} />
+          <RescheduleForm id={id} doctor={data.doctor.id} plan={plan} duration={duration || 30} pending={pending} walletBalance={walletBalance} />
         </section>
       ) : (
         <section className={s.notice}>
           <Info size={21} aria-hidden="true" />
           <div>
             <h2>{ar ? "إعادة الجدولة غير متاحة" : "Rescheduling unavailable"}</h2>
-            <p>{awaitingAcceptance
+            <p>{appointmentPassed
+              ? (ar ? "انقضى وقت الموعد الأصلي. لا يمكن إعادة جدولة موعد مضى." : "The original appointment time has passed. Past appointments cannot be rescheduled.")
+              : awaitingAcceptance
               ? (ar ? "تتوفر إعادة الجدولة بعد قبول الاستشاري لهذه الجلسة." : "Rescheduling becomes available after the consultant accepts this session.")
               : uiText(eligible && data.doctor && isTherapy && !plan ? "Availability could not be loaded." : "This appointment is not currently eligible for a patient reschedule request.")}</p>
           </div>
