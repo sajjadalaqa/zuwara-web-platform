@@ -44,7 +44,7 @@ export default async function ReschedulingPage({
   return (
     <div className={ui.page} dir={ar?"rtl":"ltr"}>
 <header className={ui.header}><span className={ui.headerIcon}><CalendarClock size={25}/></span><div><h1>{ar?"\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u062c\u062f\u0648\u0644\u0629":"Reschedule requests"}</h1><p>{ar?"\u064a\u0628\u0642\u0649 \u0645\u0648\u0639\u062f\u0643 \u0643\u0645\u0627 \u0647\u0648 \u062d\u062a\u0649 \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629 \u0639\u0644\u0649 \u0627\u0644\u0637\u0644\u0628.":"Keep track of time changes. Your appointment stays the same until a request is approved."}</p></div></header>
-<nav className={ui.nav} aria-label={uiText("Care journeys")}>{[[uiText("Therapy"),"therapy"],[uiText("Rescheduling"),"rescheduling"],["Follow-ups","follow-ups"],[uiText("Benefits"),"benefits"],[uiText("Home visits"),"home-visits"]].map(([label,path])=><Link key={path} href={prefix+"/dashboard/"+path} aria-current={path==="rescheduling"?"page":undefined}>{label}</Link>)}</nav>
+<nav data-care-journeys="" className={ui.nav} aria-label={uiText("Care journeys")}>{[[uiText("Therapy"),"therapy"],[uiText("Rescheduling"),"rescheduling"],["Follow-ups","follow-ups"],[uiText("Benefits"),"benefits"],[uiText("Home visits"),"home-visits"]].map(([label,path])=><Link key={path} href={prefix+"/dashboard/"+path} aria-current={path==="rescheduling"?"page":undefined}>{label}</Link>)}</nav>
       <form className={ui.filters}><span className={ui.filterIcon}><SlidersHorizontal size={19}/></span>
         <label>
           {uiText("Status")}{" "}<select name="status" defaultValue={sp.status || ""}>

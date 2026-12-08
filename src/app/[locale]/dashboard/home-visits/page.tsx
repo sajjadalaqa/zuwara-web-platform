@@ -60,7 +60,7 @@ export default async function HomeVisitsPage({
         </div>
         <HousePlus className={s.heroArt} size={190} strokeWidth={.65} aria-hidden="true"/>
       </header>
-      <nav className={s.nav} aria-label={t("Care journeys", "\u062e\u062f\u0645\u0627\u062a \u0627\u0644\u0631\u0639\u0627\u064a\u0629")}>
+      <nav data-care-journeys="" className={s.nav} aria-label={t("Care journeys", "\u062e\u062f\u0645\u0627\u062a \u0627\u0644\u0631\u0639\u0627\u064a\u0629")}>
         {journeys.map(([label, path]) => <Link key={path} href={prefix + "/dashboard/" + path} aria-current={path === "home-visits" ? "page" : undefined}>{path === "home-visits" && <HousePlus size={17}/>} {label}</Link>)}
       </nav>
       <section className={s.history} aria-labelledby="visits-heading">

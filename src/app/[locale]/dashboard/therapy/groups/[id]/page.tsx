@@ -52,37 +52,37 @@ export default async function GroupPage({
         </div>
       </header>
       <div className={`${styles.tableCard} ${styles.packageTable}`} tabIndex={0} role="region" aria-label={uiText("Sessions")}>
-        <table className={styles.historyTable} aria-label={uiText("Sessions")}>
-          <thead>
-            <tr>
-              <th scope="col">{uiText("Sessions")}</th>
-              <th scope="col">{uiText("Date")}</th>
-              <th scope="col">{uiText("Time")}</th>
-              <th scope="col">{uiText("Consultant")}</th>
-              <th scope="col">{uiText("Status")}</th>
-              <th scope="col">{copy("Details", "التفاصيل")}</th>
+        <table role="table" className={styles.historyTable} aria-label={uiText("Sessions")}>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">{uiText("Sessions")}</th>
+              <th role="columnheader" scope="col">{uiText("Date")}</th>
+              <th role="columnheader" scope="col">{uiText("Time")}</th>
+              <th role="columnheader" scope="col">{uiText("Consultant")}</th>
+              <th role="columnheader" scope="col">{uiText("Status")}</th>
+              <th role="columnheader" scope="col">{copy("Details", "التفاصيل")}</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {sessions.map((session, index) => {
               const date = startsAt(session);
               const appointmentUrl = prefix + "/dashboard/appointments/" + session.id;
               const panelId = "session-info-" + session.id;
               return (
                 <Fragment key={session.id}>
-                  <tr id={"session-" + session.id} className={styles.sessionDetail}>
-                    <th scope="row">
+                  <tr role="row" id={"session-" + session.id} className={styles.sessionDetail}>
+                    <th role="rowheader" scope="row">
                       {copy("Session", "الجلسة")} {number(session.therapy?.session_number ?? index + 1, locale)}
                       <bdi className={styles.reference}>{session.appointment_number}</bdi>
                     </th>
-                    <td>{fullDate(date, locale)}</td>
-                    <td>
+                    <td role="cell" data-label={uiText("Date")}>{fullDate(date, locale)}</td>
+                    <td role="cell" data-label={uiText("Time")}>
                       <bdi>{timeStr(date, locale)}</bdi>
                       {session.scheduled.duration_minutes != null && <small>{number(session.scheduled.duration_minutes, locale)} {uiText("min")}</small>}
                     </td>
-                    <td>{(ar ? session.doctor?.name_ar : null) || session.doctor?.name || "—"}</td>
-                    <td><span className={styles.status} data-status={session.status.code}>{uiText(session.status.key)}</span></td>
-                    <td>
+                    <td role="cell" data-label={uiText("Consultant")}>{(ar ? session.doctor?.name_ar : null) || session.doctor?.name || "—"}</td>
+                    <td role="cell"><span className={styles.status} data-status={session.status.code}>{uiText(session.status.key)}</span></td>
+                    <td role="cell">
                       <div className={styles.tableActions}>
                         <Link className={styles.action} href={appointmentUrl}>{uiText("Appointment details")}<ArrowUpRight size={15} aria-hidden="true" /></Link>
                         <SessionInformationButton panelId={panelId} label={copy("Session information", "معلومات الجلسة")} />
@@ -90,8 +90,8 @@ export default async function GroupPage({
                       </div>
                     </td>
                   </tr>
-                  <tr id={panelId} className={styles.sessionExtras}>
-                    <td colSpan={6}>
+                  <tr role="row" id={panelId} className={styles.sessionExtras}>
+                    <td role="cell" colSpan={6}>
                       <div className={styles.sessionFacts}>
                         <dl>
                           <div>
@@ -114,7 +114,7 @@ export default async function GroupPage({
                 </Fragment>
               );
             })}
-            {!sessions.length && <tr><td colSpan={6}>{copy("There are no sessions in this booking.", "لا توجد جلسات في هذا الحجز.")}</td></tr>}
+            {!sessions.length && <tr role="row"><td role="cell" colSpan={6}>{copy("There are no sessions in this booking.", "لا توجد جلسات في هذا الحجز.")}</td></tr>}
           </tbody>
         </table>
       </div>

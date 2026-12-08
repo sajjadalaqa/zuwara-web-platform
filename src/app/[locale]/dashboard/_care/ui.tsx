@@ -117,7 +117,7 @@ export async function CareLayout({
           {description ? <p>{description}</p> : null}
         </div>
       </header>
-      <nav className={s.nav}>
+      <nav data-care-journeys="" className={s.nav}>
         {links.map(([en, arabic, path]) => (
           <Link key={path} href={p + "/dashboard/" + path}>
             {ar ? arabic : en}

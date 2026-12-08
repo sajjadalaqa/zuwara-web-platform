@@ -1489,3 +1489,37 @@ body { font-size: 16px; line-height: 1.68; }
   box-shadow: 0 0 0 4px rgba(123, 63, 176, .14);
 }
 
+
+@media (max-width: 650px) {
+  nav[data-care-journeys] {
+    display: flex;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    scroll-padding-inline: 6px;
+    scrollbar-width: none;
+    gap: 5px;
+    width: 100%;
+    padding: 6px;
+    border: 1px solid #e4d5ee;
+    border-radius: 15px;
+    background: #fff;
+  }
+  nav[data-care-journeys]::-webkit-scrollbar { display: none; }
+  nav[data-care-journeys] > a {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding: 6px 12px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
+  }
+  nav[data-care-journeys] > a:not([aria-current]) { background: #f8f3fc; color: #583870; }
+  nav[data-care-journeys] > a[aria-current="page"] { background: #603388; color: #fff; }
+}

@@ -50,17 +50,17 @@ export default async function TherapyAppointmentsPage() {
             <span>{number.format(sortedBookings.length)}</span>
           </div>
           <div className={s.tableCard} tabIndex={0} role="region" aria-labelledby="therapy-bookings">
-            <table className={s.historyTable} aria-labelledby="therapy-bookings">
-              <thead>
-                <tr>
-                  <th scope="col">{copy("Booking", "الحجز")}</th>
-                  <th scope="col">{copy("First appointment", "الموعد الأول")}</th>
-                  <th scope="col">{uiText("Sessions")}</th>
-                  <th scope="col">{uiText("Status")}</th>
-                  <th scope="col">{copy("Details", "التفاصيل")}</th>
+            <table role="table" className={s.historyTable} aria-labelledby="therapy-bookings">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">{copy("Booking", "الحجز")}</th>
+                  <th role="columnheader" scope="col">{copy("First appointment", "الموعد الأول")}</th>
+                  <th role="columnheader" scope="col">{uiText("Sessions")}</th>
+                  <th role="columnheader" scope="col">{uiText("Status")}</th>
+                  <th role="columnheader" scope="col">{copy("Details", "التفاصيل")}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {sortedBookings.map(({ group, sessions }) => {
                   const { appointment, date } = sessions[0];
                   const packageTotal = group ? sessions.reduce((total, { appointment }) => {
@@ -72,8 +72,8 @@ export default async function TherapyAppointmentsPage() {
                     : null;
                   const consultant = (ar ? appointment.doctor?.name_ar : null) || appointment.doctor?.name;
                   return (
-                    <tr key={group ?? appointment.id}>
-                      <th scope="row">
+                    <tr role="row" key={group ?? appointment.id}>
+                      <th role="rowheader" scope="row">
                         <div className={s.bookingName}>
                           <span className={s.appointmentIcon}><Layers size={19} aria-hidden="true" /></span>
                           <div>
@@ -82,14 +82,14 @@ export default async function TherapyAppointmentsPage() {
                           </div>
                         </div>
                       </th>
-                      <td>{date ? <time dateTime={date}>{when.format(new Date(date))}</time> : "—"}</td>
-                      <td><span className={s.sessionCount}>{number.format(packageTotal)}</span></td>
-                      <td>
+                      <td role="cell" data-label={copy("First appointment", "الموعد الأول")}>{date ? <time dateTime={date}>{when.format(new Date(date))}</time> : "—"}</td>
+                      <td role="cell" data-label={uiText("Sessions")}><span className={s.sessionCount}>{number.format(packageTotal)}</span></td>
+                      <td role="cell">
                         <span className={s.status} data-status={status?.code}>
                           {status ? uiText(status.key) : copy("Mixed statuses", "حالات متعددة")}
                         </span>
                       </td>
-                      <td>
+                      <td role="cell">
                         <Link className={s.action} href={group ? prefix + "/therapy/groups/" + group : prefix + "/appointments/" + appointment.id}>
                           {group ? copy("See all sessions", "عرض جميع الجلسات") : uiText("Appointment details")}
                           <ArrowUpRight size={15} aria-hidden="true" />
