@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { patientApi } from "@/lib/auth/session";
 import { ZuwaraV2Error } from "@/lib/api/zuwara/v2";
-import { allAppointments, startsAt, validateAppointment, decimalHalalas, type AppointmentResource } from "@/lib/api/zuwara/appointments";
+import { allAppointments, startsAt, loadAppointment, decimalHalalas, type AppointmentResource } from "@/lib/api/zuwara/appointments";
 import { halalas } from "@/lib/api/pagination";
 import { STATUSES } from "./types";
 import type { ActionResult, Appointment, AppointmentDetail, AppointmentFilters, AppointmentsResult, StatusFilter, TimelineKey } from "./types";
@@ -43,13 +43,8 @@ function optionalMoney(value: unknown): number | undefined {
 export const getAppointment = cache(async (id: string, locale: string): Promise<AppointmentDetail | null> => {
   if (!/^[1-9]\d*$/.test(id)) return null;
   try {
-    const [{ data }, { data: history }, { data: cancellation }] = await Promise.all([
-      patientApi<AppointmentResource>("/appointments/" + id).catch(async error => {
-        if (!(error instanceof ZuwaraV2Error) || (error.status !== 404 && error.status !== 422 && error.status < 500)) throw error;
-        const listed = (await allAppointments()).find(item => String(item.id) === id);
-        if (!listed) throw error;
-        return { data: listed };
-      }),
+    const [row, { data: history }, { data: cancellation }] = await Promise.all([
+      loadAppointment(id),
       patientApi<{ events: { action: string; new_status: number | null; created_at: string }[] }>("/appointments/" + id + "/timeline").catch(error => {
         if (!(error instanceof ZuwaraV2Error)) throw error;
         return { data: { events: [] } };
@@ -59,8 +54,6 @@ export const getAppointment = cache(async (id: string, locale: string): Promise<
         return { data: { eligible: false } };
       }),
     ]);
-    const row = validateAppointment(data);
-    if (row.id !== Number(id)) throw new Error("Appointment mismatch.");
     const timeline: AppointmentDetail["timeline"] = [];
     const keys: Record<number, TimelineKey> = { 0: "booked", 1: "accepted", 2: "completed", 3: "declined", 4: "cancelled", 5: "reopened", 6: "reassigned", 7: "unpaid" };
     for (const event of Array.isArray(history?.events) ? history.events : []) {

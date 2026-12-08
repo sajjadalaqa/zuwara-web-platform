@@ -1,0 +1,67 @@
+.page { display: grid; gap: 16px; color: #281637; }
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  color: #60328a;
+  font-size: 14px;
+  font-weight: 750;
+}
+.back:hover { text-decoration: underline; }
+:global(html[dir="rtl"]) .back svg { transform: scaleX(-1); }
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: clamp(13px, 2vw, 22px);
+  padding: clamp(18px, 3vw, 34px);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 100% 0%, #764b96, transparent 70%), #352049;
+  color: #fff;
+  box-shadow: 0 16px 32px -24px #3e165e;
+}
+.heroIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 clamp(44px, 6vw, 58px);
+  aspect-ratio: 1;
+  border: 1px solid #ffffff4d;
+  border-radius: 15px;
+  background: #ffffff18;
+}
+.hero h1, .errorTitle { margin: 0; font-size: clamp(21px, 3vw, 32px); font-weight: 800; line-height: 1.2; }
+.hero p { margin: 7px 0 0; color: #f1e4fa; font-size: 14px; line-height: 1.5; }
+
+.panel {
+  padding: clamp(16px, 2.5vw, 25px);
+  border: 1px solid #e8d9f4;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 12px 28px -24px #593579;
+}
+.heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.page h2 { margin: 0; font-size: 17px; font-weight: 800; }
+.heading span { padding: 4px 10px; border-radius: 999px; background: #f4eafa; color: #613781; font-size: 12px; font-weight: 700; }
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 9px;
+  margin: 14px 0 0;
+}
+.facts > div { min-width: 0; padding: 12px; border: 1px solid #eee3f5; border-radius: 12px; background: #faf7fd; }
+.facts dt { display: flex; align-items: center; gap: 7px; color: #664e7a; font-size: 13px; }
+.facts dt svg { flex: none; color: #78439d; }
+.facts dd { margin: 6px 0 0; font-size: 15px; font-weight: 750; overflow-wrap: anywhere; }
+.note { margin: 8px 0 16px; color: #665475; font-size: 14px; }
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 16px;
+  border: 1px solid #e3d1f0;
+  border-radius: 15px;
+  background: #f3eafa;
+}
+.notice svg { flex: none; color: #70439a; }
+.notice p { margin: 5px 0 0; color: #5d496e; font-size: 14px; line-height: 1.5; }

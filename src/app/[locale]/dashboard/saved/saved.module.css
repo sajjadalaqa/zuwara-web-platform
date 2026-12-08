@@ -2,3 +2,99 @@
 
 .identity{grid-column:2;grid-row:2;min-width:0}.remove{grid-column:1 / -1}.addIntro{display:flex;align-items:flex-start;gap:13px}.addIcon{display:grid;place-items:center;width:42px;height:42px;flex:none;border:1px solid #e1c9ef;border-radius:13px;background:#fff;color:#834ba5}.add h2{font-size:16px;font-weight:700;margin:0;color:#49265e;line-height:1.5}.page .add form fieldset{grid-template-columns:minmax(0,1fr) auto;align-items:end}.referenceInput{display:flex;align-items:center;gap:8px;border:1px solid #dac4e8;background:white;border-radius:10px;padding-inline-start:12px;color:#9776ab;min-width:0}.referenceInput:focus-within{border-color:#9566b1;box-shadow:0 0 0 3px #ecdef5}.referenceInput svg{flex:none}.page .add label{font-size:13px;font-weight:600}.page .add input::placeholder{font-weight:400;color:#8d799a}.page .remove form fieldset>button{font-size:13px;padding-top:13px}.tabs{padding:0;background:transparent;border-bottom:1px solid #e8dcf0;border-radius:0;width:100%;gap:24px}.tabs a{padding:10px 1px 13px;border-radius:0;border-bottom:2px solid transparent}.tabs a[aria-current]{background:transparent;border-bottom-color:#8344a6;box-shadow:none}.empty{border-style:solid;background:radial-gradient(ellipse at top,#f3e9fa,transparent 65%),#fff}
 @media(max-width:1000px){.add{grid-template-columns:minmax(0,1fr);gap:20px}.add p{max-width:none}}@media(max-width:650px){.grid{grid-template-columns:minmax(0,1fr)}.card{padding:19px}.add{padding:20px}.page .add form fieldset{grid-template-columns:minmax(0,1fr)}.page .add form button{width:100%}.tabs a{flex:none}.tabs{gap:22px}.addIntro{gap:10px}}
+
+/* Saved consultants presentation */
+.header {
+  padding: clamp(21px, 3vw, 34px);
+  border: 1px solid #674087;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 90% 0%, #78539b, transparent 70%), #352047;
+  color: #fff;
+  box-shadow: 0 16px 30px -24px #3c195a;
+}
+.header h1 { font-size: clamp(24px, 3vw, 34px); font-weight: 800; }
+.header p { color: #f0e4f8; }
+.heart {
+  border-color: #ffffff50;
+  background: #ffffff1c;
+  color: #f6e4ff;
+}
+
+.tabs {
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #e4d4ee;
+  border-radius: 13px;
+  background: #fff;
+}
+.tabs a {
+  flex: 1;
+  padding: 8px 15px;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 650;
+}
+.tabs a:hover:not([aria-current]) { background: #f4ebfa; }
+.tabs a[aria-current] { background: #643588; color: #fff; }
+
+.add {
+  gap: clamp(14px, 2vw, 24px);
+  border-color: #ddc9ed;
+  background: radial-gradient(ellipse at 0 0, #f1e5fb, transparent 62%), #fff;
+  box-shadow: 0 12px 27px -24px #573178;
+}
+.addIcon { border-color: #dcc4ed; background: #efe1f8; color: #713892; }
+.add h2 { font-size: 17px; font-weight: 800; }
+.add p { color: #665174; }
+.page .add form {
+  padding: 13px;
+  border: 1px solid #ecdef5;
+  border-radius: 13px;
+  background: #faf6fd;
+}
+.referenceInput { border-color: #c9abd9; }
+.page .add input { padding: 10px 0; padding-inline-end: 12px; }
+.page .add input::placeholder { color: #6e5a7d; }
+.page .add form button:hover:not(:disabled) { background: #532474; }
+
+.sectionHead h2 { font-size: 19px; font-weight: 800; }
+.sectionHead a { font-size: 14px; font-weight: 700; color: #673587; }
+.sectionHead a:hover { text-decoration: underline; }
+
+.card {
+  grid-template-rows: auto 1fr auto auto;
+  padding: clamp(16px, 2vw, 22px);
+  border-color: #e4d3ee;
+  border-radius: 20px;
+  background: linear-gradient(155deg, #fcf8ff 0, #fff 65%);
+  box-shadow: 0 12px 24px -20px #5a2c7970;
+}
+.photo { border: 1px solid #e6d5f0; box-shadow: 0 7px 14px -10px #613b7d; }
+.savedMark {
+  align-self: start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f9eaf3;
+  color: #8a3b69;
+  font-weight: 750;
+}
+.card h3 { color: #351d49; font-size: 18px; font-weight: 800; }
+.reference { color: #695477; }
+.profile {
+  margin-block-start: 17px;
+  border-color: #683892;
+  background: #683892;
+  color: #fff;
+  font-weight: 750;
+}
+.profile:hover { background: #522572; border-color: #522572; }
+.page .remove form fieldset > button { color: #675472; }
+@media (max-width: 360px) {
+  .tabs { width: 100%; }
+  .tabs a { padding-inline: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+}

@@ -1,55 +1,97 @@
+import Link from "next/link";
+import { ArrowLeft, CalendarClock, CalendarDays, Clock, Hash, Info, Timer } from "lucide-react";
 import { getUiText } from "@/i18n/server-ui-text";
-import { patientApi } from "@/lib/auth/session";
+import { loadAppointment, startsAt, type AppointmentResource } from "@/lib/api/zuwara/appointments";
+import { ZuwaraV2Error } from "@/lib/api/zuwara/v2";
 import { numericId } from "@/lib/api/zuwara/care";
-import { CareLayout, Facts, s } from "../../../_care/ui";
 import { pendingCareIntent } from "../../../_care/commands";
+import { fullDate, number, timeStr } from "../../format";
 import RescheduleForm from "./RescheduleForm";
+import s from "./reschedule.module.css";
+
 export default async function ReschedulePage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string; locale: string }>;
 }) {
   const uiText = await getUiText();
-  const { id } = await params;
+  const { id, locale } = await params;
   numericId(id);
-  const { data } = await patientApi<{
-    id: number;
-    kind: string;
-    status: { code: number };
-    doctor: { id: number } | null;
-    scheduled: { date: string; time: string; duration_minutes: number | null };
-    therapy: { plan_id: number } | null;
-  }>("/appointments/" + id);
+  const ar = locale === "ar";
+  const appointments = (ar ? "/ar" : "") + "/dashboard/appointments";
+  const title = uiText("Request a different appointment time");
+
+  let data: AppointmentResource;
+  try {
+    data = await loadAppointment(id);
+  } catch (error) {
+    if (!(error instanceof ZuwaraV2Error)) throw error;
+    return (
+      <div className={s.page}>
+        <Link className={s.back} href={appointments}><ArrowLeft size={16} aria-hidden="true" />{uiText("Back to appointments")}</Link>
+        <h1 className={s.errorTitle}>{title}</h1>
+        <section className={s.panel}>
+          <p>{uiText("This service could not be loaded")}</p>
+          {error.requestId && <p>{uiText("Request ID")} <bdi>{error.requestId}</bdi></p>}
+        </section>
+      </div>
+    );
+  }
+
   const pending = await pendingCareIntent("reschedule:" + id);
+  const isTherapy = data.kind === "therapy";
+  const plan = data.therapy?.plan_id || null;
+  const eligible = Boolean(pending) || (isTherapy ? data.status.code === 1 : [0, 1].includes(data.status.code));
+  const scheduled = startsAt(data);
+  const duration = data.scheduled.duration_minutes;
+  const facts = [
+    { icon: CalendarDays, label: uiText("Current date"), value: fullDate(scheduled, locale) },
+    { icon: Clock, label: uiText("Current time"), value: timeStr(scheduled, locale) },
+    { icon: Timer, label: uiText("Current duration"), value: duration ? number(duration, locale) + (ar ? " دقيقة" : " min") : "—" },
+    { icon: Hash, label: uiText("Appointment"), value: data.appointment_number },
+  ];
+
   return (
-    <CareLayout title={uiText("Request a different appointment time")}>
-      <section className={s.card}>
-        <Facts
-          rows={[
-            [uiText("Appointment"), data.id],
-            [uiText("Current date"), data.scheduled.date],
-            [uiText("Current time"), data.scheduled.time],
-            [uiText("Current duration"), data.scheduled.duration_minutes],
-          ]}
-        />
-        <p className={s.notice}>
-          {uiText("The backend checks eligibility and upgrade pricing. A request can require payment and consultant approval. Your appointment stays at its existing time until approval.")}{" "}</p>
-        {data.doctor &&
-        (pending || data.kind === "therapy"
-          ? pending || data.status.code === 1
-          : pending || [0, 1].includes(data.status.code)) ? (
-          <RescheduleForm
-            id={id}
-            doctor={data.doctor!.id}
-            plan={data.therapy?.plan_id || null}
-            duration={data.scheduled.duration_minutes || 30}
-            pending={pending}
-          />
-        ) : (
-          <p>
-            {uiText("This appointment is not currently eligible for a patient reschedule request.")}{" "}</p>
-        )}
+    <div className={s.page}>
+      <Link className={s.back} href={appointments + "/" + id}>
+        <ArrowLeft size={16} aria-hidden="true" />{ar ? "العودة إلى تفاصيل الموعد" : "Back to appointment"}
+      </Link>
+      <header className={s.hero}>
+        <div className={s.heroIcon}><CalendarClock size={28} aria-hidden="true" /></div>
+        <div>
+          <h1>{title}</h1>
+          <p>{ar ? "يبقى موعدك الحالي كما هو حتى تتم الموافقة على الطلب." : "Your current appointment stays in place until the request is approved."}</p>
+        </div>
+      </header>
+      <section className={s.panel}>
+        <div className={s.heading}>
+          <h2>{ar ? "موعدك الحالي" : "Current appointment"}</h2>
+          {scheduled && <span>{ar ? "توقيت الرياض" : "Riyadh time"}</span>}
+        </div>
+        <dl className={s.facts}>
+          {facts.map(({ icon: Icon, label, value }) => (
+            <div key={label}>
+              <dt><Icon size={16} aria-hidden="true" />{label}</dt>
+              <dd><bdi>{value}</bdi></dd>
+            </div>
+          ))}
+        </dl>
       </section>
-    </CareLayout>
+      {data.doctor && eligible && (pending || !isTherapy || plan) ? (
+        <section className={s.panel}>
+          <h2>{ar ? "اختر وقتًا جديدًا" : "Choose a new time"}</h2>
+          <p className={s.note}>{ar ? "قد يتطلب الطلب دفع رسوم وموافقة الاستشاري." : "Your request may require payment and consultant approval."}</p>
+          <RescheduleForm id={id} doctor={data.doctor.id} plan={plan} duration={duration || 30} pending={pending} />
+        </section>
+      ) : (
+        <section className={s.notice}>
+          <Info size={21} aria-hidden="true" />
+          <div>
+            <h2>{ar ? "إعادة الجدولة غير متاحة" : "Rescheduling unavailable"}</h2>
+            <p>{uiText(eligible && data.doctor && isTherapy && !plan ? "Availability could not be loaded." : "This appointment is not currently eligible for a patient reschedule request.")}</p>
+          </div>
+        </section>
+      )}
+    </div>
   );
 }

@@ -1,10 +1,12 @@
 import "server-only";
 import { cache } from "react";
 import { patientApi } from "@/lib/auth/session";
+import { ZuwaraV2Error } from "./v2";
 import { halalas, pagination } from "@/lib/api/pagination";
 export type AppointmentResource = {
   id: number; appointment_number: string; kind: string; session_group_id?: string | null; status: { code: number; key: string };
   scheduled: { date: string; time: string; end_time: string; duration_minutes: number | null };
+  therapy?: { plan_id: number } | null;
   consultation_type: string; doctor: { id: number; name: string; name_ar: string | null; image_url: string | null } | null;
   amount: { subtotal: string; discount: string; tax: string; payable_halalas: number; currency: string };
   problem: string | null; created_at: string; updated_at: string;
@@ -39,6 +41,21 @@ export const allAppointments = cache(async (): Promise<AppointmentResource[]> =>
     if (!added) throw new Error("Invalid appointment pagination.");
   }
   throw new Error("Appointment pagination limit exceeded.");
+});
+
+export const loadAppointment = cache(async (id: string): Promise<AppointmentResource> => {
+  let row: AppointmentResource;
+  try {
+    row = (await patientApi<AppointmentResource>("/appointments/" + id)).data;
+  } catch (error) {
+    if (!(error instanceof ZuwaraV2Error) || (error.status !== 404 && error.status !== 422 && error.status < 500)) throw error;
+    const listed = (await allAppointments()).find(item => String(item.id) === id);
+    if (!listed) throw error;
+    row = listed;
+  }
+  const appointment = validateAppointment(row);
+  if (String(appointment.id) !== id) throw new Error("Appointment mismatch.");
+  return appointment;
 });
 
 export const upcomingAppointmentCount = cache(async () => {

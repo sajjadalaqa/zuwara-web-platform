@@ -10,6 +10,10 @@ import {
 import Respond from "./Respond";
 import { CalendarClock, CalendarDays, Clock3, ArrowRight, ArrowUpRight, SlidersHorizontal, Info } from "lucide-react";
 import ui from "./rescheduling.module.css";
+function displayTime(value: string | null | undefined) {
+  return value ? value.replace(/^(\d{2})(\d{2})$/, "$1:$2") : "—";
+}
+
 export default async function ReschedulingPage({
   searchParams,
 }: {
@@ -71,7 +75,7 @@ export default async function ReschedulingPage({
           <h2>
             {item.appointment_number || "Appointment " + item.appointment_id}
           </h2><p>{uiText("Request #")}{item.id} &middot; {item.kind}</p></div></div><span className={ui.status} data-status={item.status}>{item.status}</span></header><div className={ui.body}>
-<div className={ui.schedule}><div className={ui.timeBox}><span><CalendarDays size={15}/>{uiText("Previous appointment")}</span><strong>{item.previous.date || "\u2014"}</strong><p><Clock3 size={14}/>{item.previous.time || "\u2014"}{item.previous.duration_minutes != null && <span>&middot; {item.previous.duration_minutes} {uiText("min")}</span>}</p></div><span className={ui.arrow}><ArrowRight size={22}/></span><div className={ui.timeBox+" "+ui.requested}><span><CalendarClock size={15}/>{uiText("Requested appointment")}</span><strong>{item.requested.date || "\u2014"}</strong><p><Clock3 size={14}/>{item.requested.time || "\u2014"}{item.requested.duration_minutes != null && <span>&middot; {item.requested.duration_minutes} {uiText("min")}</span>}</p></div></div>
+<div className={ui.schedule}><div className={ui.timeBox}><span><CalendarDays size={15}/>{uiText("Previous appointment")}</span><strong>{item.previous.date || "\u2014"}</strong><p><Clock3 size={14}/>{displayTime(item.previous.time)}{item.previous.duration_minutes != null && <span>&middot; {item.previous.duration_minutes} {uiText("min")}</span>}</p></div><span className={ui.arrow}><ArrowRight size={22}/></span><div className={ui.timeBox+" "+ui.requested}><span><CalendarClock size={15}/>{uiText("Requested appointment")}</span><strong>{item.requested.date || "\u2014"}</strong><p><Clock3 size={14}/>{displayTime(item.requested.time)}{item.requested.duration_minutes != null && <span>&middot; {item.requested.duration_minutes} {uiText("min")}</span>}</p></div></div>
 {item.reason && <p className={ui.reason}><strong>{uiText("Reason:")}{" "}</strong>{item.reason}</p>}
 <details className={ui.details}><summary>{uiText("Request & payment details")}</summary><Facts
             rows={[
