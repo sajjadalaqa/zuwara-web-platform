@@ -108,7 +108,7 @@
   box-shadow: 0 12px 22px -14px rgba(91, 42, 140, 0.9); transition: transform 0.2s;
 }
 .acceptBtn:hover { transform: translateY(-1px); }
-.acceptedTag { padding: 5px 12px; border-radius: 99px; background: #e2f6ec; color: #16875a; font-size: 12px; font-weight: 800; }
+.acceptedTag { padding: 5px 12px; border-radius: 99px; background: var(--status-accepted-bg); color: var(--status-accepted-text); font-size: 12px; font-weight: 800; }
 
 .wait { display: grid; justify-items: center; gap: 6px; padding: 18px 10px; text-align: center; }
 .waitIcon {

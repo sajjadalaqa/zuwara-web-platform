@@ -1,10 +1,10 @@
 import { getUiText } from "@/i18n/server-ui-text";
 import Link from "next/link";
-import { CalendarPlus, CalendarX2, ChevronLeft, ChevronRight, Zap } from "lucide-react";
+import { ArrowUpRight, CalendarPlus, CalendarX2, ChevronLeft, ChevronRight, Layers, Zap } from "lucide-react";
 import AppointmentCard from "./AppointmentCard";
 import Toolbar from "./Toolbar";
 import { copy } from "./copy";
-import { number } from "./format";
+import { fullDate, number, timeStr } from "./format";
 import { getAppointments } from "./service";
 import { STATUSES, type StatusFilter } from "./types";
 import s from "./appointments.module.css";
@@ -93,8 +93,31 @@ export default async function AppointmentsPage({
           </p>
 
           <div className={s.list}>
-            {data.items.map((a) => (
-              <AppointmentCard key={a.id} a={a} t={t} locale={locale} prefix={prefix} />
+            {data.items.map((entry) => entry.kind === "appointment" ? (
+              <AppointmentCard key={entry.appointment.id} a={entry.appointment} t={t} locale={locale} prefix={prefix} />
+            ) : (
+              <article className={s.card} key={entry.groupId}>
+                <span className={s.date}><Layers size={22} aria-hidden="true" /></span>
+                <div className={s.body}>
+                  <div className={s.top}>
+                    <div className={s.whoText}>
+                      <h3>{isAr ? "باقة علاجية" : "Therapy package"}</h3>
+                      <p>{entry.first.provider.name}</p>
+                    </div>
+                    <span className={s.packageCount}>
+                      {number(entry.sessionCount, locale)} {isAr ? "جلسات" : entry.sessionCount === 1 ? "session" : "sessions"}
+                    </span>
+                  </div>
+                  <div className={s.meta}>
+                    <span>{isAr ? "الموعد الأول" : "First appointment"} · {fullDate(entry.first.startsAt, locale)} · {timeStr(entry.first.startsAt, locale)}</span>
+                  </div>
+                  <div className={`${s.bottom} ${s.packageBottom}`}>
+                    <Link className={`${s.btn} ${s.packageAction}`} href={`${prefix}/dashboard/therapy/groups/${entry.groupId}`}>
+                      {isAr ? "عرض جميع الجلسات" : "See all sessions"}<ArrowUpRight size={14} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              </article>
             ))}
           </div>
 

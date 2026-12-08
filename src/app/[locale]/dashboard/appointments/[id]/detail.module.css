@@ -80,18 +80,20 @@
   align-items: center;
   gap: 7px;
   padding: 5px 12px;
-  border: 1px solid #b2e1da;
-  background: #e2f8f4;
-  color: #165b54;
+  border: 1px solid #efca32;
+  background: var(--status-pending-bg);
+  color: var(--status-pending-text);
 }
 .stPending::before {
   content: "";
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #278378;
+  background: currentColor;
 }
-.stAccepted { background: var(--p-100); color: var(--p-700); }
+.stAccepted { background: var(--status-accepted-bg); color: var(--status-accepted-text); }
+.stScheduled { background: var(--p-100); color: var(--p-700); }
+.stUnpaid { background: #fff4dc; color: #795100; }
 .stCompleted { background: #e2f6ec; color: #16875a; }
 .stCancelled { background: #eeeaf3; color: #6b6480; }
 .stDeclined { background: #fde8ed; color: #c93150; }
@@ -248,6 +250,15 @@
 }
 .managementLink:hover { background: #f0e3fa; border-color: #d7bae9; }
 .managementLink svg { flex: none; }
+.actionNotice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--p-50);
+  color: #503660;
+  font-size: 13px;
+  line-height: 1.5;
+}
 
 .cardHead { padding-block-end: 10px; border-block-end: 1px solid #f0e7f6; }
 .cardHead h2 { font-size: 18px; }

@@ -84,7 +84,7 @@
 .minus { color: var(--ink); }
 .dead { color: #9a90b3; text-decoration: line-through; }
 .chip { padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 800; }
-.stPending { background: #fff4dc; color: #a56a00; }
+.stPending { background: var(--status-pending-bg); color: var(--status-pending-text); }
 .stFailed { background: #fde8ed; color: #c93150; }
 
 /* ---------- Empty + pager ---------- */

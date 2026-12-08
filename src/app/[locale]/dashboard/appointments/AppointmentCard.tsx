@@ -8,7 +8,7 @@ import s from "./appointments.module.css";
 
 const typeIcon = { consultation: Video, visit: Home, instant: Zap } as const;
 
-const statusTone = { reopened: s.stAccepted, reassigned: s.stAccepted, unpaid: s.stPending,
+const statusTone = { reopened: s.stScheduled, reassigned: s.stScheduled, unpaid: s.stUnpaid,
   pending: s.stPending,
   accepted: s.stAccepted,
   completed: s.stCompleted,

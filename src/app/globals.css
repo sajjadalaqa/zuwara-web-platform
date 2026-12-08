@@ -14,6 +14,10 @@
   --muted: #94a3b8;
   --success: #2e8e63;
   --warning: #d97706;
+  --status-pending-bg: #ffea00;
+  --status-pending-text: #523700;
+  --status-accepted-bg: #d3f2df;
+  --status-accepted-text: #175739;
   --error: #be1f39;
   --white: #ffffff;
   --font-display: var(--font-manrope), "Segoe UI", sans-serif;

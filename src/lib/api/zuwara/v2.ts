@@ -13,7 +13,7 @@ export type V2Envelope<T> = {
   };
 };
 export class ZuwaraV2Error extends Error {
-  constructor(public status: number, public code = "API_UNAVAILABLE", public requestId?: string, public validationFields: string[] = [], public consultationTypeHint?: string) {
+  constructor(public status: number, public code = "API_UNAVAILABLE", public requestId?: string, public validationFields: string[] = [], public consultationTypeHint?: string, public responseMessage?: string) {
     super(`Zuwara request failed: ${code}`);
     this.name = "ZuwaraV2Error";
   }
@@ -59,7 +59,7 @@ export async function zuwaraV2<T>(path: string, options: {
     }
     collectFields(payload?.error);
     collectFields(payload?.errors);
-    throw new ZuwaraV2Error(response.status, payload?.error?.code ?? "API_UNAVAILABLE", payload?.meta?.request_id, [...fields], consultationTypeHint);
+    throw new ZuwaraV2Error(response.status, payload?.error?.code ?? "API_UNAVAILABLE", payload?.meta?.request_id, [...fields], consultationTypeHint, typeof payload?.error?.message === "string" ? payload.error.message : undefined);
   }
   return payload as V2Envelope<T>;
 }

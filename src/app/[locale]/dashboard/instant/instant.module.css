@@ -24,7 +24,7 @@
 .sectionHead h2,.card > h2 { color:var(--p-900); font-size:17px; font-weight:800; line-height:1.5; }
 .sectionHead p { margin-top:3px; color:var(--muted); font-size:12px; line-height:1.6; }
 .stepBadge,.statusBadge { margin-inline-start:auto; flex-shrink:0; background:var(--p-50); border:1px solid var(--line); padding:5px 10px; border-radius:99px; font-size:10px; color:var(--p-700); font-weight:700; }
-.statusBadge[data-status="accepted"] { color:#16875a; background:#e2f6ec; border-color:#c8ebda; }
+.statusBadge[data-status="accepted"] { color:var(--status-accepted-text); background:var(--status-accepted-bg); border-color:#c8ebda; }
 .overline { font-size:10px; letter-spacing:.09em; color:var(--muted); font-weight:700; }
 .steps { display:flex; gap:16px; padding:14px 18px; margin:0; list-style:none; background:var(--p-50); border:1px solid var(--line); border-radius:13px; }
 .steps li { flex:1; display:flex; align-items:center; gap:8px; color:var(--muted); font-size:11px; font-weight:600; }

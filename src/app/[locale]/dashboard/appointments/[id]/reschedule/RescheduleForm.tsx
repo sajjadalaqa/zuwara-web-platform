@@ -86,7 +86,10 @@ export default function RescheduleForm({
         payment_method: method,
       });
       if (result.ok) setQuote(result.quote);
-      else setError("Preview rejected: " + result.error);
+      else if (result.error === "RESCHEDULE_NOT_ALLOWED") {
+        setError(("message" in result && result.message) ||
+          (ar ? "لا يمكن طلب إعادة جدولة هذه الجلسة." : "This therapy session cannot request rescheduling."));
+      } else setError("Preview rejected: " + result.error);
     } catch {
       setError(uiText("Preview could not be loaded."));
     } finally {

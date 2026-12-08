@@ -6,11 +6,25 @@ import { halalas, pagination } from "@/lib/api/pagination";
 export type AppointmentResource = {
   id: number; appointment_number: string; kind: string; session_group_id?: string | null; status: { code: number; key: string };
   scheduled: { date: string; time: string; end_time: string; duration_minutes: number | null };
-  therapy?: { plan_id: number } | null;
+  therapy?: {
+    plan_id: number;
+    session_group_id?: string | null;
+    session_number?: number | null;
+    total_sessions?: number | null;
+  } | null;
   consultation_type: string; doctor: { id: number; name: string; name_ar: string | null; image_url: string | null } | null;
   amount: { subtotal: string; discount: string; tax: string; payable_halalas: number; currency: string };
   problem: string | null; created_at: string; updated_at: string;
 };
+export function isTherapyAppointment(row: AppointmentResource): boolean {
+  return /^therapy(?:[_-]|$)/i.test(row.kind) || Boolean(row.therapy || row.session_group_id);
+}
+
+export function therapyGroupId(appointment: AppointmentResource): string | null {
+  const value = appointment.therapy?.session_group_id ?? appointment.session_group_id;
+  return value && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value.toLowerCase() : null;
+}
+
 export function decimalHalalas(value: string): number {
   if (typeof value !== "string" || !/^\d+(?:\.\d{1,2})?$/.test(value)) throw new Error("Invalid decimal amount.");
   const [whole, fraction = ""] = value.split(".");
@@ -31,10 +45,12 @@ export function validateAppointment(row: AppointmentResource) {
 
   startsAt(row); halalas(row.amount.payable_halalas); return row;
 }
-export const allAppointments = cache(async (): Promise<AppointmentResource[]> => {
+export const allAppointments = cache(async (kind?: "therapy"): Promise<AppointmentResource[]> => {
   const rows: AppointmentResource[] = [], seen = new Set<number>();
   for (let page = 1; page <= 100; page++) {
-    const payload = await patientApi<AppointmentResource[]>("/appointments?per_page=50&page=" + page);
+    const query = new URLSearchParams({ per_page: "50", page: String(page) });
+    if (kind) query.set("kind", kind);
+    const payload = await patientApi<AppointmentResource[]>("/appointments?" + query);
     const p = pagination(payload); let added = 0;
     for (const item of payload.data) { const row = validateAppointment(item); if (!seen.has(row.id)) { seen.add(row.id); rows.push(row); added++; } }
     if (!p.has_more) return rows;

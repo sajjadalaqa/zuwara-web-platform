@@ -159,8 +159,10 @@
 .whoText p { margin: 1px 0 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .chip { flex-shrink: 0; padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 800; }
-.stPending { background: #e2f8f4; color: #165b54; }
-.stAccepted { background: var(--p-100); color: var(--p-700); }
+.stPending { background: var(--status-pending-bg); color: var(--status-pending-text); }
+.stAccepted { background: var(--status-accepted-bg); color: var(--status-accepted-text); }
+.stScheduled { background: var(--p-100); color: var(--p-700); }
+.stUnpaid { background: #fff4dc; color: #795100; }
 .stCompleted { background: #e2f6ec; color: #16875a; }
 .stCancelled { background: #eeeaf3; color: #6b6480; }
 .stDeclined { background: #fde8ed; color: #c93150; }
@@ -303,3 +305,16 @@
   .pageInfo { font-size: 12px; }
 }
 
+
+.packageCount {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--p-100);
+  color: var(--p-700);
+  font-size: 12px;
+  font-weight: 800;
+}
+.packageBottom { justify-content: flex-end; }
+.packageAction { gap: 6px; background: var(--p-700); color: #fff; }
+.packageAction:hover { background: var(--p-900); }

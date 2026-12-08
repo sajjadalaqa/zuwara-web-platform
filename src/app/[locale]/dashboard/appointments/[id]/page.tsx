@@ -16,7 +16,7 @@ import s from "./detail.module.css";
 
 const typeIcon = { consultation: Video, visit: Home, instant: Zap } as const;
 
-const statusTone = { reopened: s.stAccepted, reassigned: s.stAccepted, unpaid: s.stPending,
+const statusTone = { reopened: s.stScheduled, reassigned: s.stScheduled, unpaid: s.stUnpaid,
   pending: s.stPending,
   accepted: s.stAccepted,
   completed: s.stCompleted,
@@ -192,7 +192,13 @@ export default async function AppointmentDetailPage({
               <h2>{t.actions}</h2>
             </div>
             <div className={s.stack}>
-              <Link className={s.managementLink} href={prefix+"/dashboard/appointments/"+a.id+"/reschedule"}><CalendarPlus size={15} aria-hidden="true" />{uiText("Request reschedule")}</Link>
+              {a.isTherapy && a.status === "pending" ? (
+                <p className={s.actionNotice}>{isAr ? "تتوفر إعادة الجدولة بعد قبول الاستشاري لهذه الجلسة." : "Rescheduling becomes available after the consultant accepts this session."}</p>
+              ) : (a.status === "accepted" || (!a.isTherapy && a.status === "pending")) && (
+                <Link className={s.managementLink} href={prefix + "/dashboard/appointments/" + a.id + "/reschedule"}>
+                  <CalendarPlus size={15} aria-hidden="true" />{uiText("Request reschedule")}
+                </Link>
+              )}
               <Link className={s.managementLink} href={prefix+"/dashboard/rescheduling?appointment_id="+a.id}><CalendarPlus size={15} aria-hidden="true" />{uiText("Reschedule history")}</Link>
               <Link className={s.managementLink} href={prefix+"/dashboard/appointments/"+a.id+"/review"}><CalendarPlus size={15} aria-hidden="true" />{uiText("Follow-up and reopen status")}</Link>
               {a.status === "unpaid" && <Link className={s.actPrimary} href={prefix + "/dashboard/appointments/" + id + "/pay"}>{isAr ? "متابعة الدفع" : "Continue payment"}</Link>}

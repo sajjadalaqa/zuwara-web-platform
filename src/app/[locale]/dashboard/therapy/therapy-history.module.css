@@ -27,25 +27,134 @@
 @keyframes appear { from { opacity: 0; transform: translateY(12px) scale(.95); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .dialog[open] { animation: none; } }
 
+.appointmentHero .action { margin-block-start: 16px; }
 .appointmentHero .appointmentIcon { margin-bottom: 12px; background: #ffffff24; color: #fff; }
 .appointmentIcon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; background: #f0e3f8; color: #683697; }
 .appointmentList { display: grid; gap: 13px; }
 .appointmentHeading { display: flex; align-items: center; gap: 10px; }
 .appointmentHeading h2 { margin: 0; font-size: clamp(19px, 2.4vw, 24px); font-weight: 750; }
 .appointmentHeading span { padding: 3px 9px; border-radius: 999px; background: #efe0fa; color: #602d8c; font-size: 12px; font-weight: 750; }
-.appointmentGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr)); gap: 14px; }
-.appointmentCard { min-width: 0; border: 1px solid #e6d7ef; border-radius: 16px; background: #fff; box-shadow: 0 10px 25px -20px #602d8c80; }
-.appointmentTop, .appointmentBottom { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; }
-.appointmentTop > div { flex: 1; min-width: 100px; overflow-wrap: anywhere; }
-.appointmentTop h3 { margin: 0; color: #402653; font-size: 17px; font-weight: 750; }
 .reference { color: #6f567f; font-size: 12px; }
-.appointmentBottom { justify-content: space-between; border-block-start: 1px solid #eee3f4; border-radius: 0 0 16px 16px; background: #fcf9fe; }
-.appointmentBottom > span { display: flex; align-items: center; gap: 6px; color: #604673; font-size: 13px; }
-.appointmentBottom .action { font-size: 13px; }
-.appointmentBottom .action:hover { background: #4e2073; }
-.appointmentTop .status[data-status="1"], .appointmentTop .status[data-status="2"] { background: #e5f4ee; color: #216653; }
-.appointmentTop .status[data-status="7"] { background: #faeedb; color: #79491b; }
 .appointmentEmpty { text-align: center; padding: 28px; }
 
 .sessionDetail { scroll-margin-top: 125px; }
 .sessionDetail:target { border-color: #a474c6; }
+
+.tableCard {
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid #e2d1ee;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 12px 28px -23px #542878;
+}
+.historyTable { width: 100%; min-width: 590px; border-collapse: collapse; text-align: start; font-size: 14px; }
+.historyTable th, .historyTable td { padding: 14px clamp(12px, 1.6vw, 21px); text-align: start; }
+.historyTable thead { background: #f1e7f8; color: #563372; }
+.historyTable thead th { font-size: 13px; font-weight: 800; }
+.historyTable tbody tr + tr { border-block-start: 1px solid #eee4f5; }
+.historyTable tbody tr:hover, .historyTable tbody tr:target { background: #faf4fe; }
+.historyTable tbody th { color: #422753; font-weight: 750; }
+.historyTable :is(.reference, small) { display: block; margin-block-start: 4px; color: #695577; font-size: 12px; font-weight: 500; }
+.bookingName { display: flex; align-items: center; gap: 10px; }
+.sessionCount { display: inline-grid; min-width: 32px; min-height: 28px; place-items: center; padding-inline: 8px; border-radius: 9px; background: #eee3f8; color: #573075; font-weight: 800; }
+.historyTable .action { font-size: 13px; }
+.historyTable .action:hover { background: #4e2073; }
+.historyTable .status[data-status="1"] { background: var(--status-accepted-bg); color: var(--status-accepted-text); }
+.historyTable .status[data-status="2"] { background: #e5f4ee; color: #216653; }
+.historyTable .status[data-status="7"] { background: #faeedb; color: #79491b; }
+.tableActions { display: grid; gap: 8px; justify-items: start; }
+.paymentAction { color: #602d8c; font-weight: 700; text-decoration: underline; }
+.tableCard:focus-visible, .historyTable a:focus-visible { outline: 2px solid #8655ac; outline-offset: 2px; }
+
+/* Therapy package detail */
+.packagePage { gap: 16px; min-width: 0; }
+.packageBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-self: start;
+  font-size: 14px;
+  font-weight: 700;
+  color: #623485;
+}
+.packageBack:hover { text-decoration: underline; }
+.packagePage[dir="rtl"] .packageBack svg { transform: scaleX(-1); }
+.packageHero {
+  justify-content: flex-start;
+  gap: clamp(12px, 2vw, 22px);
+  padding: clamp(18px, 3vw, 32px);
+  background: radial-gradient(ellipse at top right, #754997, transparent 70%), #342047;
+  box-shadow: 0 16px 30px -24px #3d2059;
+}
+.packageHero .appointmentIcon { background: #ffffff20; color: #fff; border: 1px solid #ffffff40; }
+.packageHero h1 { font-size: clamp(24px, 3vw, 36px); line-height: 1.2; }
+.packageHero p { font-size: 15px; }
+.packageTable { border-color: #ddc9eb; }
+.packageTable .historyTable { min-width: 730px; font-size: 15px; }
+.packageTable .historyTable :is(.reference, small) { font-size: 13px; }
+.packageTable .historyTable .action { font-size: 14px; }
+.packageTable thead th { color: #4d3066; font-size: 15px; }
+.packageTable .sessionDetail > :is(th, td) { padding-block: 16px 10px; }
+.packageTable .status { font-size: 13px; white-space: nowrap; }
+.historyTable .status[data-status="0"] { background: var(--status-pending-bg); color: var(--status-pending-text); }
+.packageTable .status:is([data-status="3"], [data-status="4"]) { background: #fae8ee; color: #8a2c53; }
+.packageTable tbody .sessionExtras { border-block-start: 0; }
+.packageTable .sessionExtras > td { padding-block: 0 12px; }
+.packageTable .sessionExtras:hover { background: #fff; }
+.sessionFacts {
+  padding: clamp(12px, 1.6vw, 20px);
+  border: 1px solid #e3d1ef;
+  border-inline-start: 3px solid #9666b7;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #f2e8fa, #fcf9fe);
+}
+.sessionFacts dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.sessionFacts dl > div {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #e9dcf2;
+  border-radius: 11px;
+  background: #fff;
+}
+.sessionFacts dt { display: flex; align-items: center; gap: 7px; color: #634978; font-size: 13px; font-weight: 650; }
+.sessionFacts dt svg { flex: none; color: #783f9c; }
+.sessionFacts dd { margin: 7px 0 0; color: #3d2351; font-size: 16px; font-weight: 750; overflow-wrap: anywhere; }
+.sessionFacts .sessionPayable { background: #ede0f8; border-color: #dfc7ed; }
+.sessionFacts .sessionPayable dd { font-size: 18px; font-variant-numeric: tabular-nums; }
+.sessionFacts .sessionNotes { grid-column: 1 / -1; }
+.sessionFacts .sessionNotes dd { font-size: 14px; font-weight: 500; line-height: 1.55; white-space: pre-wrap; }
+.packageBack:focus-visible, .sessionToggle:focus-visible { outline: 2px solid #8655ac; outline-offset: 2px; }
+
+.packageTable .sessionDetail > :is(th, td) { padding-block: 14px; }
+.packageTable .sessionExtras { display: none; }
+.packageTable .sessionDetail:has(.sessionToggle[aria-expanded="true"]) + .sessionExtras { display: table-row; }
+.sessionToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border: 1px solid #e7d7f1;
+  border-radius: 8px;
+  background: #faf6fd;
+  color: #602d8c;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sessionToggle:hover, .sessionToggle[aria-expanded="true"] { background: #eee2f8; border-color: #d9bfe9; }
+.sessionToggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.bookingList .historyTable { min-width: 670px; font-size: 15px; }
+.bookingList .historyTable thead th { font-size: 14px; }
+.bookingList .historyTable .reference { font-size: 13px; }
+.bookingList .historyTable .status { font-size: 13px; white-space: nowrap; text-transform: capitalize; }
+.bookingList .historyTable .action { font-size: 14px; }
+@media (min-width: 1024px) {
+  .bookingList { margin-inline: -12px; }
+}

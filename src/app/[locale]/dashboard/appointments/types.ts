@@ -24,8 +24,12 @@ export type AppointmentFilters = {
   page: number;
 };
 
+export type AppointmentListEntry =
+  | { kind: "appointment"; appointment: Appointment }
+  | { kind: "therapy-package"; groupId: string; first: Appointment; sessionCount: number };
+
 export type AppointmentsResult = {
-  items: Appointment[];
+  items: AppointmentListEntry[];
   total: number;
   page: number;
   pageSize: number;
@@ -37,6 +41,7 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 export type TimelineKey = "booked" | "accepted" | "completed" | "cancelled" | "declined" | "reopened" | "reassigned" | "unpaid";
 
 export type AppointmentDetail = Appointment & {
+  isTherapy: boolean;
   cancellable?: boolean;
   videoUnavailable?: boolean;
   createdAt: string; // ISO 8601

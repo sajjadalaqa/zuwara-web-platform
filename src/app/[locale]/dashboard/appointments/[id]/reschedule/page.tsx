@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, CalendarClock, CalendarDays, Clock, Hash, Info, Timer } from "lucide-react";
 import { getUiText } from "@/i18n/server-ui-text";
-import { loadAppointment, startsAt, type AppointmentResource } from "@/lib/api/zuwara/appointments";
+import { isTherapyAppointment, loadAppointment, startsAt, type AppointmentResource } from "@/lib/api/zuwara/appointments";
 import { ZuwaraV2Error } from "@/lib/api/zuwara/v2";
 import { numericId } from "@/lib/api/zuwara/care";
 import { pendingCareIntent } from "../../../_care/commands";
@@ -39,9 +39,10 @@ export default async function ReschedulePage({
   }
 
   const pending = await pendingCareIntent("reschedule:" + id);
-  const isTherapy = data.kind === "therapy";
+  const isTherapy = isTherapyAppointment(data);
+  const awaitingAcceptance = isTherapy && data.status.code === 0;
   const plan = data.therapy?.plan_id || null;
-  const eligible = Boolean(pending) || (isTherapy ? data.status.code === 1 : [0, 1].includes(data.status.code));
+  const eligible = !awaitingAcceptance && (Boolean(pending) || (isTherapy ? data.status.code === 1 : [0, 1].includes(data.status.code)));
   const scheduled = startsAt(data);
   const duration = data.scheduled.duration_minutes;
   const facts = [
@@ -88,7 +89,9 @@ export default async function ReschedulePage({
           <Info size={21} aria-hidden="true" />
           <div>
             <h2>{ar ? "إعادة الجدولة غير متاحة" : "Rescheduling unavailable"}</h2>
-            <p>{uiText(eligible && data.doctor && isTherapy && !plan ? "Availability could not be loaded." : "This appointment is not currently eligible for a patient reschedule request.")}</p>
+            <p>{awaitingAcceptance
+              ? (ar ? "تتوفر إعادة الجدولة بعد قبول الاستشاري لهذه الجلسة." : "Rescheduling becomes available after the consultant accepts this session.")
+              : uiText(eligible && data.doctor && isTherapy && !plan ? "Availability could not be loaded." : "This appointment is not currently eligible for a patient reschedule request.")}</p>
           </div>
         </section>
       )}
