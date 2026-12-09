@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { getD4hPackages, getD4hCategories, getD4hServices, getD4hSubcategories } from "@/lib/api/d4h/catalog";
 import type { D4hCategory } from "@/lib/api/d4h/types";
-import { ArrowRight, Grid2X2, Layers3, Stethoscope, ListFilter } from "lucide-react";
+import { ArrowLeft, ArrowRight, Grid2X2, Layers3, Stethoscope, ListFilter } from "lucide-react";
 import { SafeImage } from "@/components/SafeImage";
 import ServiceExplorer from "./ServiceExplorer";
-import styles from "@/components/discovery/Discovery.module.css";
+import styles from "./ServiceCatalog.module.css";
 
 export default async function CategoryServices({ category, locale, subcategoryId }: { category: D4hCategory; locale: string; subcategoryId?: string }) {
   const ar = locale === "ar";
@@ -15,11 +15,10 @@ export default async function CategoryServices({ category, locale, subcategoryId
   const [serviceRows,packages]=await Promise.all([getD4hServices(category.id,locale,subcategoryId?Number(subcategoryId):undefined,!!category.special),category.special?getD4hPackages(category.id,locale,subcategoryId?Number(subcategoryId):undefined):Promise.resolve([])]);
   const services=[...serviceRows.map(s=>({...s,special:!!category.special,itemType:"service" as const})),...packages.map(p=>({...p,special:true,itemType:"package" as const,price:{final:p.catalog_price??"0",currency:p.currency??"SAR"}}))];
   return <div className={styles.page}><div className="container">
-    <Link href="/home-services" className={styles.back}><ArrowRight size={15} aria-hidden="true" />{t("All categories", "جميع الفئات")}</Link>
+    <Link href="/home-services" className={styles.back}><ArrowLeft size={16} aria-hidden="true" />{t("All categories", "جميع الفئات")}</Link>
     <header className={styles.hero}><div className={styles.heroLayout}>
       <span className={styles.heroIcon}>{category.imageUrl ? <SafeImage src={category.imageUrl} alt="" width={44} height={44} fallbackIcon="home" /> : <Stethoscope size={32} aria-hidden="true" />}</span>
       <div className={styles.heroCopy}><span className={styles.eyebrow}>{t("Home services", "الخدمات المنزلية")}</span><h1 className={styles.title}>{category.name}</h1><p className={styles.intro}>{t("Choose a service, review the details, and find your provider.", "اختر خدمة وراجع التفاصيل وابحث عن مقدم الخدمة")}</p></div>
-      <div className={styles.headerMetric}><strong>{category.serviceCount}</strong><span>{t("Services", "الخدمات")}</span></div>
     </div></header>
     <div className={styles.workspace}>
       <aside className={styles.sidebar}>
