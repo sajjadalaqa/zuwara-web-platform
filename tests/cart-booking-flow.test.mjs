@@ -16,6 +16,7 @@ const css=new Proxy({},{get:(_,name)=>name==='__esModule'?false:String(name)});
 const ClockTimeField=load('src/components/cart/ClockTimeField.tsx',{'@/lib/cart/scheduling':scheduling,'@/lib/cart/scheduling-copy':scheduleCopy,'./BookingExperience.module.css':{default:css}}).default;
 function harness(path,props,mocks){let index=0,effects=[];const hooks=[];const same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,i)=>Object.is(v,b[i]));const react={...React,
  useState(initial){const i=index++;hooks[i]??={value:typeof initial==='function'?initial():initial};return [hooks[i].value,value=>{hooks[i].value=typeof value==='function'?value(hooks[i].value):value;}];},
+ useTransition(){return [false,run=>void run()];},
  useRef(initial){const i=index++;hooks[i]??={value:{current:initial}};return hooks[i].value;},
  useMemo(fn,deps){const i=index++;if(!same(hooks[i]?.deps,deps))hooks[i]={value:fn(),deps};return hooks[i].value;},
  useEffect(fn,deps){const i=index++;if(!same(hooks[i]?.deps,deps)){hooks[i]?.cleanup?.();hooks[i]={deps};effects.push(()=>hooks[i].cleanup=fn());}}
@@ -47,7 +48,7 @@ test('current location visibly selects a pin and fills an editable address label
  const prior=Object.getOwnPropertyDescriptor(globalThis,'navigator');
  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{geolocation:{getCurrentPosition:success=>success({coords:{latitude:24.75,longitude:46.7}})}}});
  const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',disabled:false,onSaved:()=>{},onBusyChange:()=>{}},{'@/app/[locale]/cart/actions':{lookupCartAddressAction:async()=>({ok:true,value:[{label:'King Fahd Road, Riyadh'}]})},'@/lib/cart/booking-copy':booking,'@/lib/cart/availability-errors':availabilityErrors,'@/lib/cart/copy':copy,'./Cart.module.css':css});
- try{let tree=h.render();assert.equal(button(tree,'Find address').props.disabled,true);await button(tree,'Use Current Location').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.750000');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.700000');assert.equal(button(tree,'Save address').props.disabled,false);assert.ok(renderToStaticMarkup(tree).includes('Location captured'));assert.equal(nodes(tree,n=>n.props.name==='address')[0].props.value,'King Fahd Road, Riyadh');button(tree,'Choose from map').props.onClick();tree=h.render();const map=nodes(tree,n=>n.type==='button'&&n.props['aria-label']==='Click the map to select your visit location.')[0];map.props.onClick({clientX:256,clientY:160,currentTarget:{getBoundingClientRect:()=>({left:0,top:0,width:512,height:320})}});tree=h.render();assert.equal(button(tree,'Save address').props.disabled,false);button(tree,'Close').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.750000');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.700000');}finally{h.dispose();if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator;}
+ try{let tree=h.render();assert.equal(button(tree,'Find address').props.disabled,true);await button(tree,'Use Current Location').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.750000');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.700000');assert.equal(button(tree,'Save address').props.disabled,false);assert.ok(renderToStaticMarkup(tree).includes('Location captured'));assert.equal(nodes(tree,n=>n.props.name==='address')[0].props.value,'King Fahd Road, Riyadh');button(tree,'Choose from map').props.onClick();tree=h.render();const map=nodes(tree,n=>n.type==='button'&&n.props['aria-label']==='Click the map to select your visit location.')[0];map.props.onClick({clientX:256,clientY:160,currentTarget:{getBoundingClientRect:()=>({left:0,top:0,width:512,height:320})}});await flush();tree=h.render();assert.equal(button(tree,'Save address').props.disabled,false);button(tree,'Close').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.750000');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.700000');}finally{h.dispose();if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator;}
 });
 
 
@@ -142,7 +143,7 @@ test("typed addresses can be matched and saved with the selected coordinates",as
   tree=h.render();
   assert.equal(button(tree,'Save address').props.disabled,false);
   await submit(tree,Object.fromEntries(nodes(tree,n=>n.props.name).map(n=>[n.props.name,n.props.value])));
-  assert.deepEqual(calls,['Building 22 Riyadh',{address:'Building 22, Riyadh',lat:'24.750000',long:'46.700000'}]);
+  assert.deepEqual(calls,['Building 22 Riyadh',{address:'Building 22 Riyadh',lat:'24.750000',long:'46.700000'}]);
   assert.deepEqual(saved,{id:12,label:'Building 22, Riyadh'});
  }finally{globalThis.FormData=OriginalFormData;h.dispose();}
 });
@@ -191,7 +192,7 @@ test('a legacy saved pin displays the resolved street address in checkout',async
  }finally{h.dispose();restore();}
 });
 
-test("map saves the selected pin in one action or keeps it while the user supplies a street address",async()=>{
+test("map populates the selected location and combines it with typed delivery details",async()=>{
  const restore=setup();
  const OriginalFormData=globalThis.FormData;
  globalThis.FormData=class extends Map{constructor(values){super(Object.entries(values));}};
@@ -210,18 +211,19 @@ test("map saves the selected pin in one action or keeps it while the user suppli
     let tree=h.render();
     assert.equal(button(tree,'Save address').props.disabled,true);
     nodes(tree,n=>n.props['aria-label']===booking.bookingCopy('en').pin)[0].props.onKeyDown({key:'Enter',preventDefault(){}});
+    await flush();
     tree=h.render();
     assert.equal(button(tree,'Save address').props.disabled,false);
     assert.equal(nodes(tree,n=>n.props.name==='lat').length,0);
-    await submit(tree);
+    const address=nodes(tree,n=>n.props.name==='address')[0];
+    assert.equal(address.props.value,lookupWorks?'King Fahd Road, Riyadh':'');
     if(!lookupWorks){
-     assert.equal(saved,undefined);
-     tree=h.render();
      assert.match(renderToStaticMarkup(tree),/Enter the street and building address/);
-     nodes(tree,n=>n.props.name==='address')[0].props.onChange({target:{value:'Building 22, Riyadh'}});
-     await submit(h.render());
+     address.props.onChange({target:{value:'Riyadh'}});
     }
-    assert.deepEqual(saved,{lat:'24.713600',long:'46.675300',address:lookupWorks?'King Fahd Road, Riyadh':'Building 22, Riyadh'});
+    nodes(h.render(),n=>n.props.name==='addressDetails')[0].props.onChange({target:{value:'Building 22, Apartment 4'}});
+    await submit(h.render());
+    assert.deepEqual(saved,{lat:'24.713600',long:'46.675300',address:lookupWorks?'Building 22, Apartment 4, King Fahd Road, Riyadh':'Building 22, Apartment 4, Riyadh'});
    }finally{h.dispose();}
   }
  }finally{globalThis.FormData=OriginalFormData;restore();}
@@ -264,4 +266,33 @@ test("private address lookup uses the linked D4H bearer and the raw search and r
   if(priorGeocoder===undefined)delete process.env.VISIT_GEOCODER_URL;else process.env.VISIT_GEOCODER_URL=priorGeocoder;
   if(priorBase===undefined)delete process.env.D4H_V2_API_BASE_URL;else process.env.D4H_V2_API_BASE_URL=priorBase;
  }
+});
+
+test("home visit payment opens a success dialog only after verification and refreshes on close",async()=>{
+ let verified=false, opened=0, refreshed=0, attempts=0;
+ const h=harness("src/app/[locale]/dashboard/home-visits/[id]/PayVisit.tsx",{group:"group-id",reference:178,ar:false},{
+  "next/navigation":{useRouter:()=>({refresh(){refreshed++;}})},
+  "@/app/[locale]/provider/[id]/book/booking-api":{payHomeAction:async()=>{attempts++;return {ok:true,paid:verified};}},
+  "./visit-detail.module.css":{default:css},
+ });
+ try{
+  const tree=h.render();
+  const dialog=nodes(tree,n=>n.type==="dialog")[0];
+  dialog.props.ref.current={showModal(){opened++;},close(){dialog.props.onClose();}};
+  const pay=button(tree,"Pay from wallet");
+  pay.props.onClick();
+  pay.props.onClick();
+  await flush();
+  assert.equal(attempts,1);
+  assert.equal(opened,0);
+  assert.match(renderToStaticMarkup(h.render()),/Payment is still unconfirmed/);
+  verified=true;
+  button(h.render(),"Pay from wallet").props.onClick();
+  await flush();
+  assert.equal(opened,1);
+  assert.equal(refreshed,0);
+  assert.equal(button(h.render(),"Paid").props.disabled,true);
+  button(h.render(),"Done").props.onClick();
+  assert.equal(refreshed,1);
+ }finally{h.dispose();}
 });

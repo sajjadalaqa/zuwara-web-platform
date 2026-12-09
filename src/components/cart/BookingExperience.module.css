@@ -242,12 +242,6 @@
 .receiptHeader h1,.receiptHeader p { margin:0; }
 .receiptHeader h1 { font-size:clamp(19px,3vw,25px); line-height:1.35; }
 .receiptHeader[data-paid] .sectionIcon { background:#e6f5ed; color:#266848; border-color:#d5eddf; }
-.receiptMeta { display:grid; gap:11px; margin:0; padding:15px; border:1px solid var(--border); border-radius:13px; background:#faf7fd; }
-.receiptMeta > div { display:flex; gap:8px 12px; align-items:baseline; justify-content:space-between; flex-wrap:wrap; }
-.receiptMeta dt { font-size:.82rem; color:var(--muted); }
-.receiptMeta dd { min-width:0; margin:0; overflow-wrap:anywhere; }
-.receiptMeta bdi { font-size:.78rem; }
-.receiptMeta .amount { font-size:1.15rem; line-height:1.2; }
 .receiptActions { display:flex; flex-wrap:wrap; gap:8px; }
 .receiptActions > * { flex:1 1 auto; }
 .timeDialog { color:#31223e; box-shadow:0 20px 72px #24143b55; border-radius:20px; }
@@ -392,4 +386,116 @@
   .clockPicker[data-dialog-clock] .clockReadout button { width:min(35%,90px); padding:7px 4px; }
   .clockPicker[data-dialog-clock] .clockHint { margin-block:5px 0; }
   .clockPicker[data-dialog-clock] .clockMode { margin-block-start:0; min-height:32px; }
+}
+
+
+.paymentReceipt {
+  max-width: 900px;
+  margin-inline: auto;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 20px 48px -32px #3b235f88;
+}
+.paymentReceiptHeader {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  overflow: hidden;
+  padding: clamp(20px, 4vw, 33px);
+  background: linear-gradient(112deg, #35194b, #5e2f83 72%, #75469c);
+  color: #fff;
+}
+.paymentReceiptHeader::after {
+  position: absolute;
+  content: "";
+  z-index: -1;
+  inset-inline-end: -4%;
+  inset-block-start: -155%;
+  width: clamp(200px, 40vw, 425px);
+  aspect-ratio: 1;
+  border: 1px solid #ffffff45;
+  border-radius: 50%;
+  box-shadow: 0 0 0 28px #ffffff15, 0 0 0 64px #ffffff12;
+  pointer-events: none;
+}
+.paymentReceiptIcon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex: none;
+  border: 1px solid #ffffff59;
+  border-radius: 16px;
+  background: #ffffff1c;
+}
+.paymentReceiptHeader h1 {
+  margin: 5px 0 0;
+  color: inherit;
+  font-size: clamp(23px, 4vw, 34px);
+  font-weight: 730;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.paymentReceiptStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #e8daf7;
+  color: #522b79;
+  font-size: .76rem;
+  font-weight: 680;
+}
+.paymentReceiptStatus::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.paymentReceiptGrid {
+  display: grid;
+  grid-template-columns: minmax(220px,.85fr) minmax(0,1.3fr);
+  align-items: start;
+  gap: clamp(14px, 3vw, 25px);
+  padding: clamp(15px, 3vw, 26px);
+}
+.paymentReceiptSummary {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #e9dff0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #faf7fd;
+}
+.paymentReceiptTotal {
+  padding: 17px 16px;
+  background: linear-gradient(120deg,#f0e5f8,#f8f1fc);
+}
+.paymentReceiptRef { padding: 14px 16px; border-top: 1px solid #e9dff0; }
+.paymentReceiptSummary dt { color: #675775; font-size: .81rem; }
+.paymentReceiptSummary dd { margin: 5px 0 0; overflow-wrap: anywhere; }
+.paymentReceiptTotal dd { color: #502674; font-size: clamp(24px, 4vw, 33px); line-height: 1.2; font-weight: 750; letter-spacing: -.025em; }
+.paymentReceiptRef dd { font: .78rem/1.55 ui-monospace, monospace; color: #51405e; }
+.paymentReceiptMain { display: grid; gap: 12px; min-width: 0; }
+.paymentReceiptMain > .sectionCard { padding: clamp(14px, 2vw, 19px); border-radius: 16px; }
+.paymentReceiptMain .sectionHeading { margin-bottom: 12px; }
+.paymentReceiptMain > .alert { margin: 0; }
+.paymentReceiptActions { display: grid; gap: 8px; }
+.paymentReceiptActions > .primary { min-height: 49px; }
+.paymentReceiptActions > .secondary { min-height: 42px; }
+.paymentReceiptArrow:dir(rtl) { transform: scaleX(-1); }
+.paymentReceipt[data-paid] .paymentReceiptHeader {
+  background: linear-gradient(112deg, #244534, #2d674c 70%, #408365);
+}
+.paymentReceipt[data-paid] .paymentReceiptTotal { background: linear-gradient(112deg, #e8f6ee, #f5fbf7); }
+.paymentReceipt[data-paid] .paymentReceiptTotal dd { color: #285d44; }
+.paymentReceipt[data-paid] .paymentReceiptGrid { grid-template-columns: minmax(0,1fr); }
+
+@media (max-width: 640px) {
+  .paymentReceipt { border-radius: 18px; }
+  .paymentReceiptHeader { gap: 11px; }
+  .paymentReceiptIcon { width: 45px; height: 45px; border-radius: 12px; }
+  .paymentReceiptIcon svg { width: 23px; height: 23px; }
+  .paymentReceiptGrid { grid-template-columns: minmax(0,1fr); }
 }

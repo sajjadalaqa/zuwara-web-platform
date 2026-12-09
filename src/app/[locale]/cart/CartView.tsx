@@ -135,9 +135,41 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
   return <div className={styles.page+(step==="details"?" "+styles.checkoutPage:"")}><div className="container">
     {!group&&!recovery&&<header className={styles.hero}><div><h1>{step==="details"?b.book:t.cart}</h1><p>{step==="details"?t.oneVisit:u.intro}</p></div><div className={styles.heroArt} aria-hidden="true">{step==="details"?<HeartPulse/>:<ShoppingCart/>}</div></header>}
     {!!cart.items.length&&!group&&!recovery&&<ol className={styles.progress} aria-label={b.book}>{steps.map(({label,icon:Icon},index)=><li key={label} aria-current={activeStep===index?"step":undefined} data-complete={index<activeStep||undefined}><span aria-hidden="true">{index<activeStep?<CircleCheck size={17}/>:<Icon size={17}/>}</span>{label}</li>)}</ol>}
-    {error&&<div className={styles.alert} role="alert">{error}</div>}
+    {!group&&error&&<div className={styles.alert} role="alert">{error}</div>}
     {recovery&&!group&&<section className={styles.panel+" "+styles.receiptPanel}><div className={styles.receiptHeader}><span className={styles.sectionIcon}><ClipboardCheck size={23}/></span><div><h1>{t.resume}</h1><p className={styles.note}>{t.resumeNote}</p></div></div><div className={styles.receiptActions}><button type="button" className={styles.primary} disabled={busy} onClick={()=>void resume()}>{busy?t.loading:t.resume}<ArrowRight size={17}/></button><Link href="/dashboard/home-visits" className={styles.secondary}>{t.history}</Link></div></section>}
-    {group&&<section className={styles.panel+" "+styles.receiptPanel}><div className={styles.receiptHeader} data-paid={group.paid||undefined}><span className={styles.sectionIcon}>{group.paid?<CircleCheck size={25}/>:<CalendarDays size={24}/>}</span><h1>{group.paid?t.paid:t.reserved}</h1></div><dl className={styles.receiptMeta}><div><dt>{t.reference}</dt><dd><bdi>{group.id}</bdi></dd></div><div><dt>{b.total}</dt><dd className={styles.amount}>{amount(group.amountHalalas)}</dd></div></dl>{!group.paid&&paymentCard(group.amountHalalas)}<div className={styles.receiptActions}>{!group.paid&&<button type="button" className={styles.primary} disabled={busy} onClick={()=>void pay()}><Wallet size={17}/>{busy?t.loading:t.pay}</button>}<Link href="/dashboard/home-visits" className={styles.secondary}>{t.history}</Link></div></section>}
+    {group&&<section className={styles.paymentReceipt} aria-labelledby="cart-receipt-title" data-paid={group.paid||undefined}>
+      <header className={styles.paymentReceiptHeader}>
+        <span className={styles.paymentReceiptIcon} aria-hidden="true">{group.paid?<CircleCheck size={30}/>:<CalendarDays size={28}/>}</span>
+        <div>
+          {!group.paid&&<span className={styles.paymentReceiptStatus}>{ar?"بانتظار الدفع":"Awaiting payment"}</span>}
+          <h1 id="cart-receipt-title">{group.paid?t.paid:(ar?"تم حجز زيارتك":"Your visit is booked")}</h1>
+        </div>
+      </header>
+      <div className={styles.paymentReceiptGrid}>
+        <dl className={styles.paymentReceiptSummary}>
+          <div className={styles.paymentReceiptTotal}>
+            <dt>{group.paid?(ar?"المبلغ المدفوع":"Amount paid"):(ar?"المبلغ المستحق":"Amount due")}</dt>
+            <dd><bdi>{amount(group.amountHalalas)}</bdi></dd>
+          </div>
+          <div className={styles.paymentReceiptRef}>
+            <dt>{t.reference}</dt>
+            <dd><bdi>{group.id}</bdi></dd>
+          </div>
+        </dl>
+        <div className={styles.paymentReceiptMain}>
+          {!group.paid&&paymentCard(group.amountHalalas)}
+          {error&&<div className={styles.alert} role="alert">{error}</div>}
+          <div className={styles.paymentReceiptActions}>
+            {!group.paid&&<button type="button" className={styles.primary} disabled={busy} onClick={()=>void pay()}>
+              <Wallet size={17} aria-hidden="true"/>{busy?t.loading:(ar?"الدفع من المحفظة":"Pay from wallet")}
+            </button>}
+            <Link href="/dashboard/home-visits" className={group.paid?styles.primary:styles.secondary}>
+              {t.history}<ArrowRight size={16} className={styles.paymentReceiptArrow} aria-hidden="true"/>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>}
     {!cart.items.length&&!group&&!recovery&&<div className={styles.empty}><ShoppingCart size={38}/><h2>{t.empty}</h2><p>{t.emptyText}</p><Link href="/home-services" className={styles.primary}>{t.browse}</Link></div>}
     {!!cart.items.length&&!group&&!recovery&&step==="provider"&&<>
       <div className={styles.layout}><section className={styles.selection}><div className={styles.selectionHeading}><h2>{labels.selected}</h2><span className={styles.serviceCount}>{cart.items.length}</span></div><div className={styles.items}>{cart.items.map(item=><article className={styles.item} key={itemKey(item)}><div className={styles.itemInfo}><span className={styles.itemIcon} aria-hidden="true"><BriefcaseMedical size={23}/></span><div className={styles.itemText}><h2>{ar?item.nameAr||item.name:item.name}</h2><p className={styles.unitPrice}>{item.unitHalalas===null?t.unknownPrice:amount(item.unitHalalas)}</p></div></div><div className={styles.itemActions}><div className={styles.quantity}><button type="button" disabled={locked} onClick={()=>edit(item,item.quantity-1)} aria-label={t.quantity+" -1"}><Minus size={14}/></button><output>{item.quantity}</output><button type="button" disabled={locked||item.quantity>=QUANTITY_LIMIT} onClick={()=>edit(item,item.quantity+1)} aria-label={t.quantity+" +1"}><Plus size={14}/></button></div><button type="button" disabled={locked} onClick={()=>edit(item,0)} className={styles.remove} aria-label={t.remove+": "+item.name}><Trash2 size={16}/></button></div><div className={styles.itemFooter}><span>{labels.line}</span><strong>{item.unitHalalas===null?t.unknownPrice:amount(item.unitHalalas*item.quantity)}</strong></div></article>)}</div>
@@ -183,6 +215,10 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
       <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><FileText size={21}/></span><h2>{b.notes}</h2><span className={styles.optional}>{u.optional}</span></div><label className={styles.field}><textarea aria-label={b.notes} disabled={busy||!!quote} maxLength={2000} value={notes} placeholder={b.notesPlaceholder} onChange={e=>setNotes(e.target.value)}/></label></section>
       <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><CalendarDays size={21}/></span><div><h2>{b.dateSlot}</h2><p>{u.scheduleHint}</p></div></div><button type="button" className={styles.dateTimeButton} disabled={busy||addressSaving||addingAddress||!!quote||!addressId||needsLocation} onClick={()=>setPicker(true)}><span>{time?<><span>{b.date} <strong>{displayDate}</strong></span><span>{ui.time} <strong>{displayTime}</strong></span></>:b.chooseDateTime}</span>{time?<Pencil size={18} aria-label={ui.editTime}/>:<CalendarDays size={20}/>}</button><p className={styles.note}>{!addressId?b.addressFirst:needsLocation?ui.addressLocation:selectedVisit?schedulingCopy(locale).timezone+": "+selectedVisit.timezone:schedulingCopy(locale).timezonePending}</p></section>
       {quoted&&<section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><FileText size={21}/></span><h2>{b.prices}</h2></div><dl className={styles.priceDetails}>{priceLines.map((line,index)=><div key={index}><dt>{line.name} &times; {line.quantity}</dt><dd>{amount(line.subtotalHalalas)}</dd></div>)}{!!priceLines.length&&<><div><dt>{b.subtotal}</dt><dd>{amount(priceLines.reduce((sum,line)=>sum+line.subtotalHalalas,0))}</dd></div><div><dt>{b.tax}</dt><dd>{amount(priceLines.reduce((sum,line)=>sum+line.taxHalalas,0))}</dd></div></>}<div><dt>{b.total}</dt><dd>{amount(quoted.amountHalalas)}</dd></div></dl></section>}
+      {quote&&addressLabel&&<section className={styles.sectionCard}>
+        <div className={styles.sectionHeading}><span className={styles.sectionIcon}><MapPin size={20}/></span><h2>{b.address}</h2></div>
+        <div className={styles.activeAddress}><strong>{addressLabel}</strong></div>
+      </section>}
       {paymentCard(quoted?.amountHalalas)}
       <div className={styles.checkoutActions}>
         <div className={styles.actionTotal}><span>{quoted?b.total:t.estimate}</span><strong>{quoted?amount(quoted.amountHalalas):estimate===null?"—":amount(estimate)}</strong></div>

@@ -19,7 +19,15 @@ const unproject=(x:number,y:number,z:number):Point=>{const scale=256*2**z;return
 export default function VisitAddressForm({locale,disabled,editing,initialMode="text",onSaved,onBusyChange}:{locale:string;disabled:boolean;editing?:HomeAddress;initialMode?:"text"|"map"|"current";onSaved:(address:HomeAddress)=>void;onBusyChange:(busy:boolean)=>void}){
  const t=bookingCopy(locale),u=experienceCopy(locale),[lat,setLat]=useState(editing?.legacyPin?.lat.toFixed(6)??""),[long,setLong]=useState(editing?.legacyPin?.long.toFixed(6)??""),[map,setMap]=useState(initialMode==="map"),[center,setCenter]=useState<Point>(editing?.legacyPin??{lat:24.7136,long:46.6753}),[zoom,setZoom]=useState(13),[busy,setBusy]=useState(false),[locating,setLocating]=useState(false),[error,setError]=useState("");
  const [address,setAddress]=useState(editing&&!legacyPinLabel(editing.label)?editing.label:""),[accuracy,setAccuracy]=useState<number|null>(null);
+ const [details,setDetails]=useState("");
  const ar=locale==="ar";
+ const labels=ar?{
+  address:"عنوان الزيارة",mapAddress:"الموقع المحدد",details:"تفاصيل المنزل والشارع",detailsHint:"رقم المنزل، الشارع، المبنى أو الشقة (اختياري)",
+  lookup:"جاري البحث عن عنوان الموقع…",
+ }:{
+  address:"Visit address",mapAddress:"Selected location",details:"House and street details",detailsHint:"House number, street, building, or apartment (optional)",
+  lookup:"Looking up the selected location…",
+ };
  const copy=ar?{
    find:"ابحث عن العنوان",results:"اختر العنوان المطابق",noMatches:"لم نجد عنواناً مطابقاً. أضف اسم الشارع والحي أو حدد الموقع على الخريطة.",
    lookupFailed:"تعذر البحث عن العنوان. حدد الموقع على الخريطة واكتب عنوان الزيارة.",
@@ -31,6 +39,7 @@ export default function VisitAddressForm({locale,disabled,editing,initialMode="t
    namePin:"Enter the street and building address for this location.",refine:"Set the pin on the building to confirm the visit location.",
    savedUnconfirmed:"The saved address could not be confirmed. Reload your addresses before saving again.",
  };
+ const tooLong=ar?"اختصر عنوان الزيارة وتفاصيله إلى ١٠٠٠ حرف.":"Shorten the address and details to 1,000 characters.";
  const [matches,setMatches]=useState<Match[]>([]),[searching,setSearching]=useState(false),[needsPin,setNeedsPin]=useState(false);
  const [saveUnconfirmed,setSaveUnconfirmed]=useState(false);
  const locationRequest=useRef(0),manualLabel=useRef(false),addressInput=useRef<HTMLTextAreaElement>(null),startedLocation=useRef(false);
@@ -42,27 +51,36 @@ export default function VisitAddressForm({locale,disabled,editing,initialMode="t
   setLat(p.lat.toFixed(6));setLong(p.long.toFixed(6));setMatches([]);setNeedsPin(false);setAccuracy(null);setError("");
  }
  async function lookup(query:string|Point){
+  const search=typeof query==="string";
+  const typedAddress=manualLabel.current?address.trim():"";
   setSearching(true);setError("");setMatches([]);onBusyChange(true);
+  if(!search&&!typedAddress)setAddress("");
   try{
    const result=await lookupCartAddressAction(query);
-   if(!result.ok){if(typeof query!=="string"&&!manualLabel.current)setAddress("");setError(typeof query==="string"?copy.lookupFailed:copy.namePin);return;}
-   if(typeof query==="string"){
+   if(search){
+    if(!result.ok){setError(copy.lookupFailed);return;}
     setMatches(result.value);
     if(!result.value.length)setError(copy.noMatches);
-   }else if(result.value[0]&&!result.value[0].needsPin){
-    if(!manualLabel.current)setAddress(result.value[0].label);
-   }else if(!manualLabel.current){setAddress("");setError(copy.namePin);}
-  }catch{if(typeof query!=="string"&&!manualLabel.current)setAddress("");setError(typeof query==="string"?copy.lookupFailed:copy.namePin);}
+    return;
+   }
+   const match=result.ok?result.value[0]:undefined;
+   if(match&&!legacyPinLabel(match.label)){
+    if(typedAddress&&typedAddress!==match.label)setDetails(current=>current?[current,typedAddress].join(", "):typedAddress);
+    setAddress(match.label);
+    manualLabel.current=false;
+   }else if(!typedAddress)setError(copy.namePin);
+  }catch{if(search||!typedAddress)setError(search?copy.lookupFailed:copy.namePin);}
   finally{setSearching(false);onBusyChange(false);}
  }
- function placePin(point:Point){
+ async function placePin(point:Point){
   choose(point);
-  if(!manualLabel.current)setAddress("");
+  await lookup(point);
  }
  async function submit(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();
   if(disabled||busy||locating||searching||saveUnconfirmed||needsPin)return;
   const label=address.trim();
+  const extra=details.trim();
   if(legacyPinLabel(label)){setError(copy.namePin);addressInput.current?.focus();return;}
   if(!valid){if(!map&&label)await lookup(label);return;}
 
@@ -71,20 +89,15 @@ export default function VisitAddressForm({locale,disabled,editing,initialMode="t
   fd.set("long",long);
   setBusy(true);onBusyChange(true);setError("");
   try{
-   let saveLabel=label;
-   if(!saveLabel&&map){
-    const match=await lookupCartAddressAction({lat:Number(lat),long:Number(long)}).then(result=>result.ok?result.value[0]:undefined,()=>undefined);
-    if(match&&!match.needsPin&&!legacyPinLabel(match.label)){
-     saveLabel=match.label;
-     setAddress(saveLabel);
-    }
-   }
-   if(!saveLabel){
+   if(!label){
     setError(copy.namePin);
     requestAnimationFrame(()=>addressInput.current?.focus());
     return;
    }
-   fd.set("address",saveLabel);
+   const fullAddress=extra&&extra!==label?extra+", "+label:label;
+   if(fullAddress.length>1000){setError(tooLong);return;}
+   fd.set("address",fullAddress);
+   fd.delete("addressDetails");
    const result=await saveCartAddressAction(fd,editing?.id);
    if(!result.ok){
     if(result.code==="ADDRESS_ID_MISSING"){setSaveUnconfirmed(true);setError(copy.savedUnconfirmed);}
@@ -97,24 +110,26 @@ export default function VisitAddressForm({locale,disabled,editing,initialMode="t
  }
  function move(dx:number,dy:number){setCenter(unproject(pixel.x+dx,pixel.y+dy,zoom));}
  async function locate(){const request=++locationRequest.current;setLocating(true);setError("");onBusyChange(true);try{const point=await locateVisit(navigator.geolocation,typeof window==="undefined"||window.isSecureContext!==false);if(request!==locationRequest.current)return;choose(point);setAccuracy(point.accuracy);setCenter(point);setMap(false);await lookup(point);}catch(error){if(request!==locationRequest.current)return;const code=error instanceof VisitLocationError?error.code:"unavailable";setError(code==="denied"?u.permissionDenied:code==="timeout"?u.locationTimeout:code==="insecure"?u.locationInsecure:u.locationUnavailable);}finally{if(request===locationRequest.current){setLocating(false);onBusyChange(false);}}}
- const addressField=<label className={s.field}>{u.locationDetails}<textarea ref={addressInput} name="address" maxLength={1000} value={address} onChange={event=>{manualLabel.current=!!event.target.value.trim();setAddress(event.target.value);setMatches([]);setError("");}} placeholder={u.addressPlaceholder}/></label>;
+ const addressField=<label className={s.field}>{valid&&!needsPin?labels.mapAddress:labels.address}<textarea ref={addressInput} name="address" maxLength={Math.max(0,1000-details.trim().length-(details.trim()?2:0))} value={address} onChange={event=>{manualLabel.current=!!event.target.value.trim();setAddress(event.target.value);setMatches([]);setError("");}} placeholder={u.addressPlaceholder}/></label>;
+ const detailsField=<label className={s.field}>{labels.details}<input name="addressDetails" value={details} onChange={event=>setDetails(event.target.value)} placeholder={labels.detailsHint} maxLength={Math.max(0, Math.min(300,998-address.trim().length))}/></label>;
  const submitButton=<button type="submit" className={s.primary} disabled={needsPin||saveUnconfirmed||busy||locating||searching||(map?!valid:!address.trim())}>{busy||searching?"...":map||valid?t.save:copy.find}</button>;
  return <form className={s.addressForm} noValidate onSubmit={submit}><fieldset disabled={disabled||busy||locating||searching}>
  {!map&&addressField}
+ {!map&&valid&&!needsPin&&detailsField}
  {matches.length>0&&<div className={s.addressResults} role="group" aria-label={copy.results}>
  <strong>{copy.results}</strong>
  {matches.map((match,index)=><button key={index} type="button" className={s.secondary} onClick={()=>{
-  choose(match);manualLabel.current=false;setAddress(match.label);setCenter(match);setZoom(17);
+  choose(match);setCenter(match);setZoom(17);
   if(match.needsPin){setNeedsPin(true);setMap(true);setError(copy.refine);}
  }}>{match.label}</button>)}
  </div>}
  <div className={s.addressActions}><button type="button" className={s.secondary} onClick={()=>setMap(!map)}><MapPin size={18}/>{map?t.close:t.map}</button><button type="button" className={s.secondary} disabled={locating} ref={node=>{if(node&&initialMode==="current"&&!startedLocation.current){startedLocation.current=true;requestAnimationFrame(()=>{if(node.isConnected)node.click();});}}} onClick={locate}>{locating?<LoaderCircle size={18} className={s.spinning}/>:<Navigation size={18}/>}<span>{locating?u.findingLocation:t.location}</span></button></div>
- {!map&&error&&<p role="alert" className={s.alert}>{error}</p>}{!map&&valid&&!needsPin&&<div className={s.locationStatus} role="status"><CheckCircle2 size={19}/><div><strong>{u.locationFound}</strong><p>{u.locationReady}</p><code dir="ltr">{lat}, {long}{accuracy!==null?" | "+u.accuracy+": "+Math.round(accuracy)+" m":""}</code></div></div>}{(locating||searching)&&<p role="status" className={s.note}>{u.findingLocation}</p>}<p className={s.note}>{ar?"ابحث عن عنوان الشارع أو حدد موقع المبنى على الخريطة.":"Search for a street address, or place the pin on the building."}</p>
+ {!map&&error&&<p role="alert" className={s.alert}>{error}</p>}{!map&&valid&&!needsPin&&<div className={s.locationStatus} role="status"><CheckCircle2 size={19}/><div><strong>{u.locationFound}</strong><p>{u.locationReady}</p><code dir="ltr">{lat}, {long}{accuracy!==null?" | "+u.accuracy+": "+Math.round(accuracy)+" m":""}</code></div></div>}{(locating||searching)&&<p role="status" className={s.note}>{locating?u.findingLocation:labels.lookup}</p>}<p className={s.note}>{ar?"ابحث عن عنوان الشارع أو حدد موقع المبنى على الخريطة.":"Search for a street address, or place the pin on the building."}</p>
  {map&&<div className={s.mapPicker}><div className={s.mapToolbar}><p>{u.pinHint}</p><div className={s.mapControls}><button type="button" aria-label="Zoom in" onClick={()=>setZoom(z=>Math.min(18,z+1))}><Plus/></button><button type="button" aria-label="Zoom out" onClick={()=>setZoom(z=>Math.max(3,z-1))}><Minus/></button><button type="button" aria-label="Move north" onClick={()=>move(0,-160)}><ArrowUp/></button><button type="button" aria-label="Move south" onClick={()=>move(0,160)}><ArrowDown/></button><button type="button" aria-label="Move west" onClick={()=>move(-160,0)}><ArrowLeft/></button><button type="button" aria-label="Move east" onClick={()=>move(160,0)}><ArrowRight/></button></div></div>
- <button type="button" className={s.mapCanvas} aria-label={t.pin} onClick={event=>{const rect=event.currentTarget.getBoundingClientRect();placePin(unproject(pixel.x+event.clientX-rect.left-rect.width/2,pixel.y+event.clientY-rect.top-rect.height/2,zoom));}} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();placePin(center);}}}>
+ <button type="button" className={s.mapCanvas} aria-label={t.pin} onClick={event=>{const rect=event.currentTarget.getBoundingClientRect();void placePin(unproject(pixel.x+event.clientX-rect.left-rect.width/2,pixel.y+event.clientY-rect.top-rect.height/2,zoom));}} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();void placePin(center);}}}>
  {Array.from({length:15},(_,i)=>{const x=tileX+i%5-2,y=tileY+Math.floor(i/5)-1;if(y<0||y>=2**zoom)return null;return <img key={zoom+"/"+x+"/"+y} src={"https://tile.openstreetmap.org/"+zoom+"/"+((x%2**zoom+2**zoom)%2**zoom)+"/"+y+".png"} alt="" draggable={false} width={256} height={256} style={{left:"calc(50% + "+(x*256-pixel.x)+"px)",top:"calc(50% + "+(y*256-pixel.y)+"px)"}}/>;})}
  {pin&&<span className={s.mapPin} style={{left:"calc(50% + "+(pin.x-pixel.x)+"px)",top:"calc(50% + "+(pin.y-pixel.y)+"px)"}}><MapPin size={32} fill="white"/></span>}</button><div className={s.mapFooter}><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">&copy; OpenStreetMap contributors</a></div>
- {valid&&!needsPin&&addressField}
+ {valid&&!needsPin&&<>{addressField}{detailsField}</>}
  {error&&<p role="alert" className={s.alert}>{error}</p>}
  {submitButton}</div>}
  {!map&&<details className={s.coordinateDetails}><summary>{t.coordinates}</summary><div className={s.form}><label className={s.field}>{locale==="ar"?"\u062e\u0637 \u0627\u0644\u0639\u0631\u0636":"Latitude"}<input name="lat" type="number" step="any" min="-90" max="90" value={lat} onChange={event=>{setLat(event.target.value);setNeedsPin(false);}}/></label><label className={s.field}>{locale==="ar"?"\u062e\u0637 \u0627\u0644\u0637\u0648\u0644":"Longitude"}<input name="long" type="number" step="any" min="-180" max="180" value={long} onChange={event=>{setLong(event.target.value);setNeedsPin(false);}}/></label></div></details>}
