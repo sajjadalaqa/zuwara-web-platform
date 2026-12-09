@@ -1,0 +1,71 @@
+.section {
+  --profile-ink: #3d254d;
+  --profile-muted: #675275;
+  --profile-line: #eadcf1;
+  min-width: 0;
+}
+.about {
+  padding: 15px 17px;
+  border: 1px solid var(--profile-line);
+  border-inline-start: 3px solid #a06dbd;
+  border-radius: 11px;
+  background: linear-gradient(115deg,#f9f2fd,#fdfaff);
+}
+.about p { margin: 0; color: var(--profile-ink); font-size: .94rem; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
+
+.locations,.services,.expertise { list-style: none; padding: 0; margin: 0; }
+.locations { display: grid; gap: 9px; }
+.locations li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--profile-line);
+  border-radius: 12px;
+  background: #fdfaff;
+}
+.locationIcon,.serviceIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 10px;
+  color: #723d96;
+  background: #f1e7f8;
+}
+.locationIcon { width: 43px; height: 43px; }
+.locations li > div { min-width: 0; padding-block: 2px; }
+.locations h3 { color: var(--profile-ink); margin: 0; font-size: .94rem; line-height: 1.5; font-weight: 690; overflow-wrap: anywhere; }
+.locations p { margin: 3px 0 0; color: var(--profile-muted); font-size: .85rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+
+.services { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(190px,100%),1fr)); gap: 8px; }
+.services li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--profile-line);
+  border-radius: 11px;
+  background: #fff;
+}
+.serviceIcon { width: 29px; height: 29px; border-radius: 8px; }
+.services strong,.expertise strong { min-width: 0; color: var(--profile-ink); font-size: .89rem; font-weight: 640; overflow-wrap: anywhere; }
+.expertise { display: flex; flex-wrap: wrap; gap: 8px; }
+.expertise li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 37px;
+  padding: 6px 12px;
+  border: 1px solid #e7d7f0;
+  border-radius: 999px;
+  background: #f7effb;
+}
+.expertiseDot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #915ab4; }
+@media (max-width: 480px) {
+  .about { padding: 12px; }
+  .locations li { padding: 10px; }
+  .locationIcon { width: 37px; height: 37px; }
+}

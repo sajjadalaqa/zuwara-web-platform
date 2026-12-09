@@ -1,8 +1,10 @@
 import { healthcareText } from "@/i18n/healthcare-text";
 import { useLocale } from "next-intl";
 import { getUiText } from "@/i18n/server-ui-text";
-import { UserRound, Stethoscope, MapPin, GraduationCap, BadgeCheck, Zap, ArrowUpRight } from "lucide-react";
+import { UserRound, Stethoscope, MapPin, GraduationCap, BadgeCheck, Zap, ArrowUpRight, MessageSquare, Phone, Video, Building2, Clock3, IdCard, HeartPulse, Target, Check } from "lucide-react";
 import bookingStyles from "./profile-booking.module.css";
+import optionsStyles from "./consultation-options.module.css";
+import profileStyles from "./profile-content.module.css";
 import SaveProvider from "@/components/SaveProvider";
 import BookingSignInSuccess from "@/components/healthcare/BookingSignInSuccess";
 import { readSession } from "@/lib/auth/session";
@@ -27,9 +29,25 @@ function duration(value: string | undefined) { const parsed = Number(value); ret
 function safeDate(value: string | undefined) { return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : riyadhToday(); }
 function money(value: string | null, currency: string) { return value !== null && value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 ? `${Number(value).toFixed(2)} ${currency}` : "Price in app"; }
 
-function ProfileList({ title, items }: { title: string; items: ZuwaraProfileItem[] }) {
+const consultationIcons = new Map<string, typeof Stethoscope>([["chat", MessageSquare], ["audio", Phone], ["video", Video], ["clinic", Building2]]);
+
+function ProfileList({ title, items, variant }: { title: string; items: ZuwaraProfileItem[]; variant?: "services" | "expertise" }) {
   const displayLocale = useLocale();
   if (!items.length) return null;
+  if (variant) {
+    const HeadingIcon = variant === "services" ? HeartPulse : Target;
+    return (
+      <section className={"profile-detail-section " + profileStyles.section}>
+        <h2><span className="profile-section-icon"><HeadingIcon size={22} aria-hidden="true" /></span>{title}</h2>
+        <ul className={variant === "services" ? profileStyles.services : profileStyles.expertise}>
+          {items.map(item => <li key={item.id}>
+            {variant === "services" ? <span className={profileStyles.serviceIcon}><Check size={16} aria-hidden="true" /></span> : <span className={profileStyles.expertiseDot} aria-hidden="true" />}
+            <strong dir="auto">{healthcareText(item, "title", displayLocale)}</strong>
+          </li>)}
+        </ul>
+      </section>
+    );
+  }
   return <section className="profile-detail-section"><h2><span className="profile-section-icon"><BadgeCheck size={22}/></span>{title}</h2><div className="profile-detail-list">{items.map((item) => <div key={item.id}><Icon name="check" size={17}/><div><strong>{healthcareText(item, "title", displayLocale)}</strong></div></div>)}</div></section>;
 }
 
@@ -95,11 +113,59 @@ export default async function DoctorProfilePage({ params, searchParams }: Props)
 
     <section className="content-section doctor-profile-content"><div className="container doctor-profile-grid">
       <main>
-        {about || profile.aboutAr ? <section className="profile-detail-section"><h2><span className="profile-section-icon"><UserRound size={22}/></span>{uiText("About the consultant")}</h2>{about ? <p style={{whiteSpace:"pre-line"}}>{about}</p> : null}</section> : null}
-        <section className="profile-detail-section"><h2><span className="profile-section-icon"><Stethoscope size={22}/></span>{uiText("Consultation options")}</h2><div className="doctor-result-tags">{profile.consultationTypes.map(type => <span key={type}>{uiText(type)}</span>)}{profile.acceptsInstant ? <span>{uiText("Instant consultations available")}</span> : null}</div><dl className="profile-facts"><dt>{uiText("Consultant number")}</dt><dd>{profile.doctorNumber}</dd>{durations.map(item => <div key={item.minutes}><dt>{item.minutes} {uiText("minutes")}</dt><dd>{money(item.price, profile.currency)}</dd></div>)}</dl></section>
-        {profile.serviceLocations?.length ? <section className="profile-detail-section"><h2><span className="profile-section-icon"><MapPin size={22}/></span>{uiText("Service locations")}</h2>{profile.serviceLocations.map(location => <div key={location.id} className="profile-location"><h3>{healthcareText(location, "title", displayLocale)}</h3>{healthcareText(location, "address", displayLocale) ? <p style={{whiteSpace:"pre-line"}}>{healthcareText(location, "address", displayLocale)}</p> : null}</div>)}</section> : null}
-        <ProfileList title={uiText("Services")} items={profile.services}/>
-        <ProfileList title={uiText("Areas of expertise")} items={profile.expertise}/>
+        {about || profile.aboutAr ? <section className={"profile-detail-section " + profileStyles.section}>
+          <h2><span className="profile-section-icon"><UserRound size={22} aria-hidden="true" /></span>{uiText("About the consultant")}</h2>
+          {about && <div className={profileStyles.about}><p dir="auto">{about}</p></div>}
+        </section> : null}
+        <section className={"profile-detail-section "+optionsStyles.section} aria-labelledby="consultation-options-title">
+          <div className={optionsStyles.heading}>
+            <h2 id="consultation-options-title"><span className="profile-section-icon"><Stethoscope size={22} aria-hidden="true"/></span>{uiText("Consultation options")}</h2>
+            {profile.acceptsInstant&&<span className={optionsStyles.instant}><Zap size={15} aria-hidden="true"/>{uiText("Instant consultations available")}</span>}
+          </div>
+          {profile.consultationTypes.length>0&&<div className={optionsStyles.group}>
+            <h3>{isAr?"طرق الاستشارة":"Consultation formats"}</h3>
+            <ul className={optionsStyles.formats}>
+              {profile.consultationTypes.map(type=>{
+                const FormatIcon=consultationIcons.get(type.trim().toLowerCase())??Stethoscope;
+                return <li key={type}><span className={optionsStyles.formatIcon}><FormatIcon size={17} aria-hidden="true"/></span>{uiText(type)}</li>;
+              })}
+            </ul>
+          </div>}
+          {durations.length>0&&<div className={optionsStyles.group}>
+            <h3>{isAr?"المدة والسعر":"Duration and price"}</h3>
+            <dl className={optionsStyles.rates}>
+              {durations.map(item=>{
+                const price=money(item.price,profile.currency);
+                return <div key={item.minutes}>
+                  <dt><Clock3 size={15} aria-hidden="true"/>{item.minutes} {uiText("minutes")}</dt>
+                  <dd>{price==="Price in app"?uiText(price):<bdi>{price}</bdi>}</dd>
+                </div>;
+              })}
+            </dl>
+          </div>}
+          {profile.doctorNumber&&<dl className={optionsStyles.reference}>
+            <dt><IdCard size={15} aria-hidden="true"/>{uiText("Consultant number")}</dt>
+            <dd><bdi>{profile.doctorNumber}</bdi></dd>
+          </dl>}
+        </section>
+        {profile.serviceLocations?.length ? <section className={"profile-detail-section " + profileStyles.section}>
+          <h2><span className="profile-section-icon"><MapPin size={22} aria-hidden="true" /></span>{uiText("Service locations")}</h2>
+          <ul className={profileStyles.locations}>
+            {profile.serviceLocations.map(location => {
+              const locationName = healthcareText(location, "title", displayLocale);
+              const locationAddress = healthcareText(location, "address", displayLocale);
+              return <li key={location.id}>
+                <span className={profileStyles.locationIcon}><Building2 size={22} aria-hidden="true" /></span>
+                <div>
+                  <h3 dir="auto">{locationName}</h3>
+                  {locationAddress && <p dir="auto">{locationAddress}</p>}
+                </div>
+              </li>;
+            })}
+          </ul>
+        </section> : null}
+        <ProfileList variant="services" title={uiText("Services")} items={profile.services}/>
+        <ProfileList variant="expertise" title={uiText("Areas of expertise")} items={profile.expertise}/>
         <ProfileList title={uiText("Professional experience")} items={profile.experience}/>
         <ProfileList title={uiText("Awards and recognition")} items={profile.awards}/>
         {(healthcareText(profile, "degrees", displayLocale) || profile.degreeAr || profile.languagesSpoken) ? <section className="profile-detail-section"><h2><span className="profile-section-icon"><GraduationCap size={22}/></span>{uiText("Credentials and languages")}</h2><dl className="profile-facts">{healthcareText(profile, "degrees", displayLocale) ? <><dt>{uiText("Degrees")}</dt><dd>{healthcareText(profile, "degrees", displayLocale)}</dd></> : null}{profile.languagesSpoken ? <><dt>{uiText("Languages")}</dt><dd>{profile.languagesSpoken}</dd></> : null}</dl></section> : null}
