@@ -20,10 +20,83 @@ export async function payCartAction(receipt:string){return action(locale=>payCar
 
 export async function resumeCartAction(receipt:string){return action(()=>resumeCart(receipt));}
 
-export async function saveCartAddressAction(fd:FormData){return action(async()=>{
- const {addressBody}=await import("@/lib/api/patient-dashboard");
- const {d4hPatientApi}=await import("@/lib/api/d4h/patient");
- const {homeAddresses}=await import("@/lib/api/d4h/bookings");
- await d4hPatientApi("/patients/addresses",{method:"POST",body:addressBody(fd)});
- return homeAddresses();
-});}
+export async function lookupCartAddressAction(query: string | { lat: number; long: number }) {
+  return action(async locale => {
+    const { readD4hSession, requireSession } = await import("@/lib/auth/session");
+    await requireSession();
+    const patient = await readD4hSession();
+    if (!patient) throw new CartError("D4H_SESSION_UNAVAILABLE");
+
+    const base = process.env.VISIT_GEOCODER_URL;
+    if (!base) throw new CartError("GEOCODER_UNAVAILABLE");
+    const url = new URL(base);
+    const api = new URL(process.env.D4H_V2_API_BASE_URL ?? "https://dashboardvisit.zuwara.sa/api/platform/v2");
+    if (url.protocol !== "https:" || url.origin !== api.origin || url.username || url.password || url.search || url.hash) {
+      throw new CartError("GEOCODER_UNAVAILABLE");
+    }
+
+    const search = typeof query === "string";
+    url.pathname = url.pathname.replace(/\/$/, "") + (search ? "/search" : "/reverse");
+    url.searchParams.set("format", "json");
+    if (search) {
+      const text = query.trim();
+      if (text.length < 3 || text.length > 1000) throw new CartError("INVALID_ADDRESS");
+      url.searchParams.set("q", text);
+      url.searchParams.set("language", locale === "ar" ? "ar" : "en");
+    } else {
+      if (!query || !Number.isFinite(query.lat) || !Number.isFinite(query.long) || Math.abs(query.lat) > 90 || Math.abs(query.long) > 180) {
+        throw new CartError("INVALID_ADDRESS");
+      }
+      url.searchParams.set("lat", String(query.lat));
+      url.searchParams.set("lon", String(query.long));
+    }
+    const response = await fetch(url, {
+      headers: { Accept: "application/json", Authorization: `Bearer ${patient.access_token}` },
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new CartError("GEOCODER_UNAVAILABLE");
+    const data: unknown = await response.json();
+    if ((search && !Array.isArray(data)) || (!search && (!data || typeof data !== "object" || Array.isArray(data)))) {
+      throw new CartError("GEOCODER_UNAVAILABLE");
+    }
+    const rows: unknown[] = Array.isArray(data) ? data : [data];
+    return rows.slice(0, 5).flatMap(value => {
+      if (!value || typeof value !== "object") return [];
+      const row = value as Record<string, unknown>;
+      const label = row.display_name ?? row.formatted_address ?? row.label ?? row.address;
+      if (typeof label !== "string" || !label.trim()) return [];
+      const point = search ? { lat: coordinate(row.lat ?? row.latitude), long: coordinate(row.lon ?? row.lng ?? row.longitude) } : { lat: query.lat, long: query.long };
+      if (!Number.isFinite(point.lat) || !Number.isFinite(point.long) || Math.abs(point.lat) > 90 || Math.abs(point.long) > 180) return [];
+      return [{ label: label.trim().slice(0, 1000), ...point, needsPin: row.needs_pin === true || coordinate(row.place_rank) < 26 }];
+    });
+  });
+}
+
+function coordinate(value: unknown) {
+  return typeof value === "number" || (typeof value === "string" && value.trim()) ? Number(value) : NaN;
+}
+
+export async function saveCartAddressAction(fd: FormData, addressId?: number) {
+  return action(async locale => {
+    const { addressBody } = await import("@/lib/api/patient-dashboard");
+    const { d4hPatientApi } = await import("@/lib/api/d4h/patient");
+    if (addressId !== undefined && (!Number.isSafeInteger(addressId) || addressId < 1)) throw new CartError("INVALID_ADDRESS");
+    let body: ReturnType<typeof addressBody>;
+    try { body = addressBody(fd); } catch { throw new CartError("INVALID_ADDRESS"); }
+    const { legacyPinLabel } = await import("@/lib/cart/address-location");
+    if (legacyPinLabel(body.address)) throw new CartError("INVALID_ADDRESS");
+    const response = await d4hPatientApi<{ id?: number }>("/patients/addresses" + (addressId ? "/" + addressId : ""), {
+      method: addressId ? "PATCH" : "POST",
+      body,
+      locale,
+    });
+    const id = addressId ?? response.data?.id;
+    if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) throw new CartError("ADDRESS_ID_MISSING");
+    return { id, label: body.address, locationState: "coordinates-present" as const };
+  });
+}
+
+export async function cartWalletBalanceAction() {
+  const { loadWalletBalance } = await import("../dashboard/wallet/balance");
+  return action(() => loadWalletBalance());
+}

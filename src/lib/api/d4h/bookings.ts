@@ -6,11 +6,11 @@ import { d4hV2 } from "./v2";
 import { d4hPatientApi } from "./patient";
 import { requireSession } from "@/lib/auth/session";
 import { seal, unseal } from "@/lib/auth/seal";
-import {addressLocationState,type AddressLocationState} from "@/lib/cart/address-location";
+import {addressLocationState,legacyPinLabel,type AddressLocationState} from "@/lib/cart/address-location";
 import { visitMinutes } from "@/lib/cart/model";
 import { pagination, halalas } from "@/lib/api/pagination";
 export type HomeService = { id: number; name: string; nameAr?: string; minutes: number };
-export type HomeAddress = { id: number; label: string; zoneId?: number; locationState?:AddressLocationState };
+export type HomeAddress = { id: number; label: string; zoneId?: number; locationState?:AddressLocationState; legacyPin?:{lat:number;long:number} };
 export type HomeInput = { providerId: number; serviceId: number; addressId: number; date: string; time: string; notes: string };
 type Body = { provider_id: number; address_id: number; zone_id?: number; date: string; time: string; services: { service_id: number; quantity: number }[]; description: string };
 export type HomeGroup = { id: string; amountHalalas: number; paid: boolean };
@@ -38,7 +38,10 @@ export async function homeAddresses(): Promise<HomeAddress[]> {
   return data.map(row=>{
     if (!Number.isSafeInteger(row.id) || row.id<1) throw new Error("Invalid saved address.");
     const zoneId=typeof row.zone_id==="string"&&/^[1-9]\d*$/.test(row.zone_id)?Number(row.zone_id):row.zone_id;
-    return { locationState:addressLocationState(row),id:row.id,label:typeof row.address==="string"&&row.address.trim()?row.address:"Saved address #"+row.id,
+    const label=typeof row.address==="string"&&row.address.trim()?row.address.trim():"Saved address #"+row.id;
+    const locationState=addressLocationState(row);
+    return {locationState,id:row.id,label,
+      ...(locationState==="coordinates-present"&&legacyPinLabel(label)?{legacyPin:{lat:Number(row.latitude??row.lat),long:Number(row.longitude??row.long)}}:{}),
       ...(Number.isSafeInteger(zoneId)&&Number(zoneId)>0?{zoneId:Number(zoneId)}:{}) };
   });
 }

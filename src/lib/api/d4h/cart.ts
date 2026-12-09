@@ -59,8 +59,9 @@ export async function cartSlots(value:unknown,providerId:number,date:string,loca
   if(!id(addressId))throw new CartError("INVALID_ADDRESS");
   onStage?.("address");
   const address=(await homeAddresses()).find(a=>a.id===addressId);if(!address)throw new CartError("INVALID_ADDRESS");
-  onStage?.("selection",{providerId,addressId:address.id,zoneId:address.zoneId??null,locationState:address.locationState??"coordinates-not-returned"});
-  const {data:quote}=await d4hPatientApi<{duration_minutes:number;total_halalas:number;currency:string;lines?:unknown;zone_id?:number}>("/bookings/selection-preview",{method:"POST",locale,body:{provider_id:providerId,address_id:address.id,...bookingSelection(lines)}});
+  const selectionPreview={provider_id:providerId,address_id:address.id,...bookingSelection(lines)};
+  onStage?.("selection",{providerId,addressId:address.id,zoneId:address.zoneId??null,locationState:address.locationState??"coordinates-not-returned",selectionPreview});
+  const {data:quote}=await d4hPatientApi<{duration_minutes:number;total_halalas:number;currency:string;lines?:unknown;zone_id?:number}>("/bookings/selection-preview",{method:"POST",locale,body:selectionPreview});
   const minutes=quote?.duration_minutes;
   if(!Number.isSafeInteger(minutes)||minutes<1||minutes>480)throw new CartError("INVALID_RESPONSE","quote.duration_minutes");
   if(quote.currency!=="SAR")throw new CartError("INVALID_RESPONSE","quote.currency");

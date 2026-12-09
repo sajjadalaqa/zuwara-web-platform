@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ShoppingCart, Trash2, Plus, Minus, CheckCircle2, LayoutGrid, ArrowRight, MapPin, LockKeyhole, CalendarDays, BriefcaseMedical, Building2, ChevronDown, Clock3, FileText, HeartPulse, ArrowLeft } from "lucide-react";
+import { ShoppingCart, Trash2, Plus, Minus, CheckCircle2, LayoutGrid, ArrowRight, MapPin, LockKeyhole, CalendarDays, BriefcaseMedical, Building2, Wallet, Clock3, FileText, HeartPulse, ArrowLeft, Navigation, Pencil, RotateCw, ChevronDown, CircleCheck, ClipboardCheck } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useServiceCart, useCartReady, setCartQuantity, completeCart } from "@/components/cart/store";
 import BookingTimePicker from "@/components/cart/BookingTimePicker";
 import VisitAddressForm from "@/components/cart/VisitAddressForm";
+import {legacyPinLabel} from "@/lib/cart/address-location";
 import {schedulingCopy} from "@/lib/cart/scheduling-copy";
 import { experienceCopy } from "@/lib/cart/experience-copy";
 import premium from "@/components/cart/BookingExperience.module.css";
@@ -12,7 +13,7 @@ import { bookingCopy } from "@/lib/cart/booking-copy";
 import { cartCopy, cartError } from "@/lib/cart/copy";
 import { itemKey, cartSelection, selectionKey, todayInRiyadh, readCart, CART_KEY, QUANTITY_LIMIT, type CartItem, type CartSelection } from "@/lib/cart/model";
 import type { CartOptions, CartQuote, CartGroup, CartAvailability } from "@/lib/api/d4h/cart";
-import { prepareCartAction, previewCartAction, createCartAction, payCartAction, resumeCartAction } from "./actions";
+import { prepareCartAction, previewCartAction, createCartAction, payCartAction, resumeCartAction, cartWalletBalanceAction, lookupCartAddressAction } from "./actions";
 import baseStyles from "@/components/cart/Cart.module.css";
 const styles={...baseStyles,...premium};
 
@@ -24,7 +25,7 @@ function readRecovery(identity:string|null):Recovery|null {
 function saveRecovery(value:Recovery){try{const existing=readRecovery(value.identity);if(existing&&existing.token!==value.token)return false;localStorage.setItem(recoveryKey(value.identity),JSON.stringify(value));return true;}catch{return false;}}
 function clearRecovery(identity:string){try{localStorage.removeItem(recoveryKey(identity));}catch{}}
 
-export default function CartView({locale,identity}:{locale:string;identity:string|null}) {
+export default function CartView({locale,identity,walletBalance=null}:{locale:string;identity:string|null;walletBalance?:{balanceHalalas:number;currency:string}|null}) {
   const cart=useServiceCart(),ready=useCartReady(),t=cartCopy(locale),ar=locale==="ar";
   const [busy,setBusy]=useState(false),operation=useRef(false);
   const [error,setError]=useState("");
@@ -33,6 +34,20 @@ export default function CartView({locale,identity}:{locale:string;identity:strin
   const [selectedVisit,setSelectedVisit]=useState<CartAvailability|null>(null);
   const [step,setStep]=useState<"provider"|"details">("provider"),[picker,setPicker]=useState(false),[addingAddress,setAddingAddress]=useState(false),[addressSaving,setAddressSaving]=useState(false);
   const b=bookingCopy(locale),u=experienceCopy(locale);
+  const [editingAddress,setEditingAddress]=useState(false),[wallet,setWallet]=useState(walletBalance),[walletLoading,setWalletLoading]=useState(false);
+  const [addressSource,setAddressSource]=useState<"text"|"map"|"current">("text"),[addressList,setAddressList]=useState(false);
+  const [resolvedPins,setResolvedPins]=useState<Record<number,string|null>>({});
+  const ui=ar?{
+    locate:"تحديد موقع العنوان",changeAddress:"تعديل عنوان الزيارة",addressLocation:"أكِّد عنوان الزيارة قبل اختيار الوقت.",
+    payment:"طريقة الدفع",wallet:"المحفظة",balance:"الرصيد المتاح",balanceError:"تعذر عرض الرصيد",refresh:"تحديث الرصيد",topUp:"شحن المحفظة",
+    short:"اشحن محفظتك لتغطية إجمالي الحجز.",openWallet:"إدارة المحفظة",payHint:"يُطلب الدفع بعد تأكيد الحجز.",
+    time:"الوقت",addressNeeded:"أضف عنوان الشارع",lookingUp:"جاري البحث عن العنوان…",switchAddress:"تغيير العنوان",editTime:"تعديل التاريخ والوقت",
+  }:{
+    locate:"Set address location",changeAddress:"Edit visit address",addressLocation:"Confirm the visit address before choosing a time.",
+    payment:"Payment method",wallet:"Wallet",balance:"Available balance",balanceError:"Balance unavailable",refresh:"Refresh balance",topUp:"Top up wallet",
+    short:"Top up your wallet to cover the booking total.",openWallet:"Manage wallet",payHint:"Payment is requested after you confirm the booking.",
+    time:"Time",addressNeeded:"Add a street address",lookingUp:"Looking up street address…",switchAddress:"Change address",editTime:"Edit date and time",
+  };
   const [quote,setQuote]=useState<CartQuote|null>(null),[recovery,setRecovery]=useState<Recovery|null>(null),[group,setGroup]=useState<CartGroup|null>(null);
   useEffect(()=>{const frame=requestAnimationFrame(()=>setRecovery(readRecovery(identity)));return()=>cancelAnimationFrame(frame);},[identity]);
   const lines=useMemo(()=>cart.items.length?cartSelection(cart.items):[],[cart.items]),key=selectionKey(lines);
@@ -40,8 +55,8 @@ export default function CartView({locale,identity}:{locale:string;identity:strin
   const amount=(n:number)=>new Intl.NumberFormat(locale,{style:"currency",currency:"SAR"}).format(n/100);
   const estimate=cart.items.every(i=>i.unitHalalas!==null)?cart.items.reduce((sum,i)=>sum+i.unitHalalas!*i.quantity,0):null;
   async function work(run:()=>Promise<void>){if(operation.current)return;operation.current=true;setBusy(true);setError("");try{if(identity&&navigator.locks){await navigator.locks.request("zuwara.service-checkout."+identity,run);}else await run();}catch{setError(t.CHECKOUT_UNAVAILABLE);}finally{operation.current=false;setBusy(false);}}
-  function edit(item:CartItem,quantity:number){if(locked)return;if(!setCartQuantity(item,quantity)){setError(t.storage);return;}setOptions(null);setStep("provider");resetTimes();setError("");}
-  function resetTimes(){setSelectedVisit(null);setTime("");setQuote(null);setPicker(false);}
+  function edit(item:CartItem,quantity:number){if(locked)return;if(!setCartQuantity(item,quantity)){setError(t.storage);return;}setOptions(null);setAddingAddress(false);setEditingAddress(false);setStep("provider");resetTimes();setError("");}
+  function resetTimes(){setError("");setSelectedVisit(null);setTime("");setQuote(null);setPicker(false);}
   function settled(value:CartGroup,saved:Recovery){setGroup(value);if(value.paid){if(completeCart(value.id,saved.lines)){clearRecovery(saved.identity);setRecovery(null);}else setError(t.storage);}}
   async function prepare(){await work(async()=>{if(!identity)return;const saved=readRecovery(identity);if(saved){setRecovery(saved);return;}const result=await prepareCartAction(lines);if(!result.ok){setError(cartError(result.code,locale));return;}setOptions(result.value);setOptionsKey(key);setProviderId(0);setStep("provider");setAddressId(result.value.addresses[0]?.id??0);setDate(todayInRiyadh());resetTimes();});}
   async function preview(){await work(async()=>{if(stale){setError(t.changed);return;}const result=await previewCartAction({lines,providerId,addressId,date,time,notes});if(!result.ok){setError(cartError(result.code,locale));return;}setQuote(result.value);});}
@@ -69,33 +84,115 @@ export default function CartView({locale,identity}:{locale:string;identity:strin
   const labels=ar?{selected:"الخدمات المختارة",summary:"ملخص الطلب",unit:"سعر الوحدة",line:"الإجمالي التقديري للخدمة",units:"وحدات",saved:"محفوظة في سلتك"}:{selected:"Your selected services",summary:"Order summary",unit:"Unit price",line:"Estimated line total",units:"units",saved:"Saved in your cart"};
   const login="/login-page?consultantReturn=%2Fcart&bookingFlow=cart";
   const provider=options?.providers.find(p=>p.id===providerId),quoted=quote??selectedVisit,priceLines=quoted?.priceLines??[];
+  const selectedAddress=options?.addresses.find(a=>a.id===addressId);
+  const pin=selectedAddress?.legacyPin;
+  const resolvedPin=resolvedPins[addressId];
+  useEffect(()=>{
+    if(step!=="details"||!pin||resolvedPin!==undefined)return;
+    let active=true;
+    lookupCartAddressAction(pin).then(result=>{
+      if(active)setResolvedPins(current=>({...current,[addressId]:result.ok&&!result.value[0]?.needsPin?result.value[0]?.label??null:null}));
+    }).catch(()=>{if(active)setResolvedPins(current=>({...current,[addressId]:null}));});
+    return ()=>{active=false;};
+  },[step,pin,resolvedPin,addressId]);
+  const lookupPending=!!pin&&resolvedPin===undefined;
+  const legacy=!!selectedAddress&&legacyPinLabel(selectedAddress.label);
+  const addressLabel=legacy?resolvedPin??(lookupPending?ui.lookingUp:ui.addressNeeded):selectedAddress?.label;
+  const needsLocation=selectedAddress?.locationState==="coordinates-missing"||selectedAddress?.locationState==="coordinates-invalid"||(legacy&&!resolvedPin);
+  const displayDate=time?new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z")):"";
+  const displayTime=time?new Intl.DateTimeFormat(locale,{hour:"numeric",minute:"2-digit",timeZone:"UTC"}).format(new Date(date+"T"+time+":00Z")):"";
+  const addressLocked=busy||addressSaving||!!quote;
+  function editAddress(existing:boolean,source:"text"|"map"|"current"="text"){resetTimes();setAddressList(false);setAddressSource(source);setEditingAddress(existing);setAddingAddress(true);}
+  function chooseProvider(id:number){setProviderId(id);resetTimes();}
+  function providerChoices(disabled:boolean){return <fieldset className={styles.choiceList} disabled={disabled}>
+    <legend>{u.chooseProvider}</legend>
+    {options?.providers.map(p=><label key={p.id} className={styles.choiceRow}>
+      <input type="radio" name="cart-provider" checked={p.id===providerId} onChange={()=>chooseProvider(p.id)}/>
+      <span className={styles.choiceIcon} aria-hidden="true"><Building2 size={20}/></span><span><strong>{p.name}</strong>{p.rating!==undefined&&<small>{p.rating.toFixed(1)} / 5</small>}</span>
+    </label>)}
+  </fieldset>;}
+  async function refreshWallet(){
+    setWalletLoading(true);
+    try{const result=await cartWalletBalanceAction();setWallet(result.ok?result.value:null);}
+    catch{setWallet(null);}
+    finally{setWalletLoading(false);}
+  }
+  function paymentCard(total?:number){const balance=wallet?.currency==="SAR"?wallet.balanceHalalas:null,short=total!==undefined&&balance!==null&&balance<total;
+    return <section className={styles.sectionCard}>
+      <div className={styles.sectionHeading}><span className={styles.sectionIcon}><Wallet size={20}/></span><h2>{ui.payment}</h2></div>
+      <div className={styles.paymentOption}>
+        <span className={styles.paymentIcon}><Wallet size={23}/></span>
+        <div><strong>{ui.wallet}</strong><small aria-live="polite">{walletLoading?t.loading:balance===null?ui.balanceError:<>{ui.balance} <bdi>{amount(balance)}</bdi></>}</small></div>
+        <CheckCircle2 size={20} aria-hidden="true"/>
+      </div>
+      {(short||!group)&&<p className={styles.paymentHint}>{short?ui.short:ui.payHint}</p>}
+      <div className={styles.walletActions}><Link href="/dashboard/wallet" target="_blank" rel="noopener">{short?ui.topUp:ui.openWallet}</Link><button type="button" disabled={walletLoading||busy} onClick={()=>void refreshWallet()}><RotateCw size={14}/>{ui.refresh}</button></div>
+    </section>;
+  }
+  const activeStep=step==="provider"?0:quote?2:1;
+  const steps=[{label:u.selection,icon:ShoppingCart},{label:u.details,icon:CalendarDays},{label:u.review,icon:ClipboardCheck}];
   if(!ready)return <div className={styles.page}><p role="status">{t.loading}</p></div>;
-  return <div className={styles.page}><div className="container">
-    <header className={styles.hero}><div><span className={styles.eyebrow}>{u.eyebrow}</span><h1>{step==="details"?b.book:t.cart}</h1><p>{u.intro}</p></div><div className={styles.heroArt} aria-hidden="true"><HeartPulse/></div></header>
-    {!!cart.items.length&&!group&&!recovery&&<ol className={styles.progress} aria-label={b.book}>{[u.selection,u.details,u.review].map((label,index)=><li key={label} aria-current={(step==="provider"?0:quote?2:1)===index?"step":undefined}><span>{String(index+1).padStart(2,"0")}</span>{label}</li>)}</ol>}
+  return <div className={styles.page+(step==="details"?" "+styles.checkoutPage:"")}><div className="container">
+    {!group&&!recovery&&<header className={styles.hero}><div><h1>{step==="details"?b.book:t.cart}</h1><p>{step==="details"?t.oneVisit:u.intro}</p></div><div className={styles.heroArt} aria-hidden="true">{step==="details"?<HeartPulse/>:<ShoppingCart/>}</div></header>}
+    {!!cart.items.length&&!group&&!recovery&&<ol className={styles.progress} aria-label={b.book}>{steps.map(({label,icon:Icon},index)=><li key={label} aria-current={activeStep===index?"step":undefined} data-complete={index<activeStep||undefined}><span aria-hidden="true">{index<activeStep?<CircleCheck size={17}/>:<Icon size={17}/>}</span>{label}</li>)}</ol>}
     {error&&<div className={styles.alert} role="alert">{error}</div>}
-    {recovery&&!group&&<section className={styles.panel}><h2>{t.resume}</h2><p className={styles.note}>{t.resumeNote}</p><button type="button" className={styles.primary} disabled={busy} onClick={()=>void resume()}>{busy?t.loading:t.resume}</button><Link href="/dashboard/home-visits" className={styles.secondary}>{t.history}</Link></section>}
-    {group&&<section className={styles.panel}><h2>{group.paid?t.paid:t.reserved}</h2><p className={styles.receipt}>{t.reference}: <bdi>{group.id}</bdi></p><p className={styles.amount}>{amount(group.amountHalalas)}</p>{!group.paid&&<><p className={styles.note}>{t.paymentPending}</p><button type="button" className={styles.primary} disabled={busy} onClick={()=>void pay()}>{busy?t.loading:t.pay}</button><Link href="/dashboard/wallet" className={styles.secondary}>{t.wallet}</Link></>}<Link href="/dashboard/home-visits" className={styles.secondary}>{t.history}</Link></section>}
+    {recovery&&!group&&<section className={styles.panel+" "+styles.receiptPanel}><div className={styles.receiptHeader}><span className={styles.sectionIcon}><ClipboardCheck size={23}/></span><div><h1>{t.resume}</h1><p className={styles.note}>{t.resumeNote}</p></div></div><div className={styles.receiptActions}><button type="button" className={styles.primary} disabled={busy} onClick={()=>void resume()}>{busy?t.loading:t.resume}<ArrowRight size={17}/></button><Link href="/dashboard/home-visits" className={styles.secondary}>{t.history}</Link></div></section>}
+    {group&&<section className={styles.panel+" "+styles.receiptPanel}><div className={styles.receiptHeader} data-paid={group.paid||undefined}><span className={styles.sectionIcon}>{group.paid?<CircleCheck size={25}/>:<CalendarDays size={24}/>}</span><h1>{group.paid?t.paid:t.reserved}</h1></div><dl className={styles.receiptMeta}><div><dt>{t.reference}</dt><dd><bdi>{group.id}</bdi></dd></div><div><dt>{b.total}</dt><dd className={styles.amount}>{amount(group.amountHalalas)}</dd></div></dl>{!group.paid&&paymentCard(group.amountHalalas)}<div className={styles.receiptActions}>{!group.paid&&<button type="button" className={styles.primary} disabled={busy} onClick={()=>void pay()}><Wallet size={17}/>{busy?t.loading:t.pay}</button>}<Link href="/dashboard/home-visits" className={styles.secondary}>{t.history}</Link></div></section>}
     {!cart.items.length&&!group&&!recovery&&<div className={styles.empty}><ShoppingCart size={38}/><h2>{t.empty}</h2><p>{t.emptyText}</p><Link href="/home-services" className={styles.primary}>{t.browse}</Link></div>}
     {!!cart.items.length&&!group&&!recovery&&step==="provider"&&<>
-      <div className={styles.layout}><section className={styles.selection}><div className={styles.selectionHeading}><h2>{labels.selected}</h2><span className={styles.serviceCount}>{cart.items.length}</span></div><div className={styles.items}>{cart.items.map((item,index)=><article className={styles.item} key={itemKey(item)}><div className={styles.itemInfo}><span className={styles.itemNumber}>{String(index+1).padStart(2,"0")}</span><div className={styles.itemText}><h2>{ar?item.nameAr||item.name:item.name}</h2><p className={styles.unitPrice}>{item.unitHalalas===null?t.unknownPrice:amount(item.unitHalalas)}</p></div></div><div className={styles.itemActions}><div className={styles.quantity}><button type="button" disabled={locked} onClick={()=>edit(item,item.quantity-1)} aria-label={t.quantity+" -1"}><Minus size={14}/></button><output>{item.quantity}</output><button type="button" disabled={locked||item.quantity>=QUANTITY_LIMIT} onClick={()=>edit(item,item.quantity+1)} aria-label={t.quantity+" +1"}><Plus size={14}/></button></div><button type="button" disabled={locked} onClick={()=>edit(item,0)} className={styles.remove} aria-label={t.remove+": "+item.name}><Trash2 size={16}/></button></div><div className={styles.itemFooter}><span>{labels.line}</span><strong>{item.unitHalalas===null?t.unknownPrice:amount(item.unitHalalas*item.quantity)}</strong></div></article>)}</div>
-{identity&&<section className={styles.providerSection}><div className={styles.providerHeading}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><Building2 size={21}/></span><div><h2>{b.providers}</h2><p>{u.providerHint}</p></div></div>{options&&<span className={styles.providerMatch}>{options.providers.length} {options.providers.length===1?u.providerSingle:u.providerCount}</span>}</div>{busy&&<p role="status" className={styles.note}>{b.loadingProviders}</p>}{options&&!options.providers.length&&!busy&&<p className={styles.alert}>{t.noProviders}</p>}{options&&!stale&&<label className={styles.field}>{u.chooseProvider}<span className={styles.selectWrap}><select value={providerId} disabled={busy||!options.providers.length} onChange={event=>{setProviderId(Number(event.target.value));resetTimes();}} required><option value={0} disabled>{u.chooseProvider}</option>{options.providers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><ChevronDown size={16}/></span></label>}{provider&&<div className={styles.selectedProvider}><span className={styles.providerAvatar}><Building2 size={23}/></span><div><strong>{provider.name}</strong><small>{provider.rating!==undefined?provider.rating.toFixed(1)+" / 5":u.selected}</small></div><CheckCircle2 size={20}/></div>}<button type="button" className={styles.primary+" "+styles.continueButton} disabled={busy||stale||!providerId||!options} onClick={()=>{setStep("details");window.scrollTo({top:0,behavior:"smooth"});}}>{b.continue}<ArrowRight size={17}/></button></section>}</section>
+      <div className={styles.layout}><section className={styles.selection}><div className={styles.selectionHeading}><h2>{labels.selected}</h2><span className={styles.serviceCount}>{cart.items.length}</span></div><div className={styles.items}>{cart.items.map(item=><article className={styles.item} key={itemKey(item)}><div className={styles.itemInfo}><span className={styles.itemIcon} aria-hidden="true"><BriefcaseMedical size={23}/></span><div className={styles.itemText}><h2>{ar?item.nameAr||item.name:item.name}</h2><p className={styles.unitPrice}>{item.unitHalalas===null?t.unknownPrice:amount(item.unitHalalas)}</p></div></div><div className={styles.itemActions}><div className={styles.quantity}><button type="button" disabled={locked} onClick={()=>edit(item,item.quantity-1)} aria-label={t.quantity+" -1"}><Minus size={14}/></button><output>{item.quantity}</output><button type="button" disabled={locked||item.quantity>=QUANTITY_LIMIT} onClick={()=>edit(item,item.quantity+1)} aria-label={t.quantity+" +1"}><Plus size={14}/></button></div><button type="button" disabled={locked} onClick={()=>edit(item,0)} className={styles.remove} aria-label={t.remove+": "+item.name}><Trash2 size={16}/></button></div><div className={styles.itemFooter}><span>{labels.line}</span><strong>{item.unitHalalas===null?t.unknownPrice:amount(item.unitHalalas*item.quantity)}</strong></div></article>)}</div>
+{identity&&<section className={styles.providerSection}><div className={styles.providerHeading}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><Building2 size={21}/></span><div><h2>{b.providers}</h2><p>{u.providerHint}</p></div></div>{options&&<span className={styles.providerMatch}>{options.providers.length} {options.providers.length===1?u.providerSingle:u.providerCount}</span>}</div>{busy&&<p role="status" className={styles.note}>{b.loadingProviders}</p>}{options&&!options.providers.length&&!busy&&<p className={styles.alert}>{t.noProviders}</p>}{options&&!stale&&!!options.providers.length&&providerChoices(busy)}<button type="button" className={styles.primary+" "+styles.continueButton} disabled={busy||stale||!providerId||!options} onClick={()=>{setStep("details");window.scrollTo({top:0,behavior:"smooth"});}}>{b.continue}<ArrowRight size={17}/></button></section>}</section>
       <aside className={styles.panel+" "+styles.orderPanel}><div className={styles.orderHeading}><ShoppingCart size={19}/><h2>{labels.summary}</h2></div><div className={styles.orderBody}><div className={styles.totalBox}><span>{t.estimate}</span><strong>{estimate===null?"\u2014":amount(estimate)}</strong><p>{t.estimateNote}</p></div><p className={styles.orderNote}><MapPin size={16}/>{t.oneVisit}</p>{!identity?<Link href={login} className={styles.primary}><LockKeyhole size={15}/>{t.signIn}</Link>:!options?<button type="button" className={styles.primary} disabled={busy} onClick={()=>void prepare()}>{busy?b.loadingProviders:b.retry}</button>:null}<Link href="/home-services" className={styles.browseButton}><LayoutGrid size={16}/>{t.browse}<ArrowRight size={16}/></Link></div></aside></div>
 
     </>}
     {options&&!stale&&!group&&!recovery&&step==="details"&&<section className={styles.bookingDetails}>
       <button type="button" className={styles.secondary} disabled={busy||addressSaving||!!quote} onClick={()=>{setStep("provider");resetTimes();}}><ArrowLeft size={15}/>{b.back}</button><div className={styles.bookingLayout}><div className={styles.bookingMain}>
       <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><BriefcaseMedical size={21}/></span><div><h2>{b.services}</h2><p>{u.selectionHint}</p></div></div><div className={styles.visitServices}>{cart.items.map(item=><article key={itemKey(item)}><div><h3>{ar?item.nameAr||item.name:item.name}</h3><p>{b.quantity}: {item.quantity}</p></div><BriefcaseMedical size={38}/></article>)}</div>{selectedVisit&&<p className={styles.note}>{b.duration}: {selectedVisit.minutes} {b.minutes}</p>}</section>
-      <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><Building2 size={21}/></span><div><h2>{b.selectedProvider}</h2><p>{u.providerHint}</p></div></div><label className={styles.field}>{u.chooseProvider}<span className={styles.selectWrap}><select disabled={busy||addressSaving||!!quote} value={providerId} onChange={event=>{setProviderId(Number(event.target.value));resetTimes();}}>{options.providers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><ChevronDown size={16}/></span></label></section>
-      <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><MapPin size={21}/></span><div><h2>{b.address}</h2><p>{u.addressHint}</p></div></div>{!!options.addresses.length&&<label className={styles.field}>{b.savedAddress}<select disabled={busy||addressSaving||!!quote} value={addressId} onChange={e=>{setAddressId(Number(e.target.value));resetTimes();}}>{options.addresses.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></label>}
-        {(!options.addresses.length||addingAddress)?<><VisitAddressForm locale={locale} disabled={busy||!!quote} onBusyChange={setAddressSaving} onSaved={addresses=>{setOptions(current=>current?{...current,addresses}:current);setAddressId(addresses.find(a=>!options.addresses.some(old=>old.id===a.id))?.id??addresses[0]?.id??0);setAddingAddress(false);resetTimes();}}/>{!!options.addresses.length&&<button type="button" className={styles.secondary} disabled={addressSaving} onClick={()=>setAddingAddress(false)}>{b.close}</button>}</>:<button type="button" className={styles.secondary} disabled={busy||!!quote} onClick={()=>setAddingAddress(true)}>{b.addAddress}</button>}
+      <details className={styles.providerDisclosure}><summary><Building2 size={17}/><strong>{provider?.name}</strong><span>{b.change}</span><ChevronDown size={16} aria-hidden="true"/></summary>{providerChoices(addressLocked)}</details>
+      <section id="visit-address" className={styles.sectionCard}>
+        <div className={styles.sectionHeading}><span className={styles.sectionIcon}><MapPin size={20}/></span><h2>{b.address}</h2></div>
+        {selectedAddress&&<div className={styles.activeAddress}>
+          <span className={styles.paymentIcon}><MapPin size={21}/></span>
+          <strong aria-live="polite">{addressLabel}</strong>
+          <button type="button" className={styles.iconAction} disabled={addressLocked||addingAddress} title={needsLocation?ui.locate:ui.changeAddress} aria-label={needsLocation?ui.locate:ui.changeAddress} onClick={()=>editAddress(true)}><Pencil size={18}/></button>
+        </div>}
+        {(!options.addresses.length||addingAddress)?<>
+          <VisitAddressForm key={(editingAddress?addressId:"new")+":"+addressSource} locale={locale} initialMode={addressSource} editing={editingAddress&&selectedAddress?{...selectedAddress,label:resolvedPin??selectedAddress.label}:undefined} disabled={busy||!!quote} onBusyChange={setAddressSaving} onSaved={address=>{
+            setOptions(current=>current?{...current,addresses:current.addresses.some(a=>a.id===address.id)?current.addresses.map(a=>a.id===address.id?address:a):[address,...current.addresses]}:current);
+            setAddressId(address.id);setAddingAddress(false);setEditingAddress(false);setAddressSource("text");resetTimes();
+          }}/>
+          {!!options.addresses.length&&<button type="button" className={styles.secondary} disabled={addressLocked} onClick={()=>{setAddingAddress(false);setEditingAddress(false);setAddressSource("text");}}>{b.close}</button>}
+        </>:<>
+          <div className={styles.addressLinks+" "+styles.locationActions}>
+            <button type="button" disabled={addressLocked} onClick={()=>editAddress(false,"map")}><MapPin size={16}/>{b.map}</button>
+            <button type="button" disabled={addressLocked} onClick={()=>editAddress(false,"current")}><Navigation size={16}/>{b.location}</button>
+          </div>
+          <div className={styles.addressLinks}>
+            <button type="button" disabled={addressLocked} aria-expanded={addressList} aria-controls="saved-visit-addresses" onClick={()=>setAddressList(!addressList)}>{ui.switchAddress}</button>
+            <button type="button" disabled={addressLocked} onClick={()=>editAddress(false)}>{b.addAddress}</button>
+          </div>
+          {addressList&&<fieldset id="saved-visit-addresses" className={styles.choiceList} disabled={addressLocked}>
+            <legend>{b.savedAddress}</legend>
+            {options.addresses.map(a=><label key={a.id} className={styles.choiceRow}>
+              <input type="radio" name="cart-address" checked={a.id===addressId} onChange={()=>{setAddressId(a.id);setAddressList(false);resetTimes();}}/>
+              <MapPin size={18}/><span><strong>{legacyPinLabel(a.label)?resolvedPins[a.id]??ui.addressNeeded+" #"+a.id:a.label}</strong></span>
+            </label>)}
+          </fieldset>}
+        </>}
       </section>
       <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><FileText size={21}/></span><h2>{b.notes}</h2><span className={styles.optional}>{u.optional}</span></div><label className={styles.field}><textarea aria-label={b.notes} disabled={busy||!!quote} maxLength={2000} value={notes} placeholder={b.notesPlaceholder} onChange={e=>setNotes(e.target.value)}/></label></section>
-      <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><CalendarDays size={21}/></span><div><h2>{b.dateSlot}</h2><p>{u.scheduleHint}</p></div></div><button type="button" className={styles.dateTimeButton} disabled={busy||addressSaving||addingAddress||!!quote||!addressId} onClick={()=>setPicker(true)}><CalendarDays size={38}/><span>{time?date+" | "+time+(selectedVisit?" ("+selectedVisit.timezone+")":""):b.chooseDateTime}</span><ArrowRight size={17}/></button><p className={styles.note}>{!addressId?b.addressFirst:selectedVisit?schedulingCopy(locale).timezone+": "+selectedVisit.timezone:schedulingCopy(locale).timezonePending}</p></section>
+      <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><CalendarDays size={21}/></span><div><h2>{b.dateSlot}</h2><p>{u.scheduleHint}</p></div></div><button type="button" className={styles.dateTimeButton} disabled={busy||addressSaving||addingAddress||!!quote||!addressId||needsLocation} onClick={()=>setPicker(true)}><span>{time?<><span>{b.date} <strong>{displayDate}</strong></span><span>{ui.time} <strong>{displayTime}</strong></span></>:b.chooseDateTime}</span>{time?<Pencil size={18} aria-label={ui.editTime}/>:<CalendarDays size={20}/>}</button><p className={styles.note}>{!addressId?b.addressFirst:needsLocation?ui.addressLocation:selectedVisit?schedulingCopy(locale).timezone+": "+selectedVisit.timezone:schedulingCopy(locale).timezonePending}</p></section>
       {quoted&&<section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><FileText size={21}/></span><h2>{b.prices}</h2></div><dl className={styles.priceDetails}>{priceLines.map((line,index)=><div key={index}><dt>{line.name} &times; {line.quantity}</dt><dd>{amount(line.subtotalHalalas)}</dd></div>)}{!!priceLines.length&&<><div><dt>{b.subtotal}</dt><dd>{amount(priceLines.reduce((sum,line)=>sum+line.subtotalHalalas,0))}</dd></div><div><dt>{b.tax}</dt><dd>{amount(priceLines.reduce((sum,line)=>sum+line.taxHalalas,0))}</dd></div></>}<div><dt>{b.total}</dt><dd>{amount(quoted.amountHalalas)}</dd></div></dl></section>}
-      {!quote?<button type="button" className={styles.primary+" "+styles.continueButton} disabled={busy||addressSaving||addingAddress||!time||!selectedVisit} onClick={()=>void preview()}>{busy?t.loading:b.review}<ArrowRight size={18}/></button>:<div className={styles.quote}><p className={styles.note}>{t.confirmedNote}</p><div className={styles.links}><button type="button" className={styles.primary} disabled={busy} onClick={()=>void confirm()}>{busy?t.loading:b.confirm}</button><button type="button" className={styles.secondary} disabled={busy} onClick={()=>setQuote(null)}>{b.change}</button></div></div>}
-</div><aside className={styles.panel+" "+styles.orderPanel}><div className={styles.orderHeading}><HeartPulse size={19}/><h2>{u.visitSummary}</h2></div><div className={styles.orderBody}><div className={styles.totalBox}><span>{quoted?b.total:t.estimate}</span><strong>{quoted?amount(quoted.amountHalalas):estimate===null?"\u2014":amount(estimate)}</strong><p>{u.priceHint}</p></div><dl className={styles.summaryRows}><div><BriefcaseMedical size={16}/><dt>{u.included}</dt><dd>{cart.items.map(item=>ar?item.nameAr||item.name:item.name).join(", ")}</dd></div><div><Building2 size={16}/><dt>{u.selected}</dt><dd>{provider?.name??u.notSelected}</dd></div><div><MapPin size={16}/><dt>{b.address}</dt><dd>{options.addresses.find(a=>a.id===addressId)?.label??u.notSelected}</dd></div><div><Clock3 size={16}/><dt>{b.dateSlot}</dt><dd>{time?date+" | "+time+(selectedVisit?" ("+selectedVisit.timezone+")":""):u.notSelected}</dd></div></dl><p className={styles.summaryFooter}>{t.oneVisit}</p></div></aside></div>
+      {paymentCard(quoted?.amountHalalas)}
+      <div className={styles.checkoutActions}>
+        <div className={styles.actionTotal}><span>{quoted?b.total:t.estimate}</span><strong>{quoted?amount(quoted.amountHalalas):estimate===null?"—":amount(estimate)}</strong></div>
+        {!quote?<button type="button" className={styles.primary} disabled={busy||addressSaving||addingAddress||!time||!selectedVisit} onClick={()=>void preview()}>{busy?t.loading:b.review}<ArrowRight size={18}/></button>:<>
+          <button type="button" className={styles.secondary} disabled={busy} onClick={()=>setQuote(null)}>{b.change}</button>
+          <button type="button" className={styles.primary} disabled={busy} onClick={()=>void confirm()}>{busy?t.loading:b.confirm}<ArrowRight size={18}/></button>
+        </>}
+      </div>
+</div><aside className={styles.panel+" "+styles.orderPanel}><div className={styles.orderHeading}><HeartPulse size={19}/><h2>{u.visitSummary}</h2></div><div className={styles.orderBody}><div className={styles.totalBox}><span>{quoted?b.total:t.estimate}</span><strong>{quoted?amount(quoted.amountHalalas):estimate===null?"\u2014":amount(estimate)}</strong><p>{u.priceHint}</p></div><dl className={styles.summaryRows}><div><BriefcaseMedical size={16}/><dt>{u.included}</dt><dd>{cart.items.map(item=>ar?item.nameAr||item.name:item.name).join(", ")}</dd></div><div><Building2 size={16}/><dt>{u.selected}</dt><dd>{provider?.name??u.notSelected}</dd></div><div><MapPin size={16}/><dt>{b.address}</dt><dd>{addressLabel??u.notSelected}</dd></div><div><Clock3 size={16}/><dt>{b.dateSlot}</dt><dd>{time?displayDate+" · "+displayTime:u.notSelected}</dd></div></dl><p className={styles.summaryFooter}>{t.oneVisit}</p></div></aside></div>
     </section>}
-    {picker&&step==="details"&&!!providerId&&!!addressId&&<BookingTimePicker locale={locale} lines={lines} providerId={providerId} addressId={addressId} initialDate={date} onClose={()=>setPicker(false)} onSelect={(nextDate,nextTime,value)=>{setDate(nextDate);setTime(nextTime);setSelectedVisit(value);setQuote(null);setPicker(false);}}/>}
+    {picker&&step==="details"&&!!providerId&&!!addressId&&<BookingTimePicker locale={locale} lines={lines} providerId={providerId} addressId={addressId} initialDate={date} initialTime={time} onEditAddress={()=>{editAddress(true);document.getElementById("visit-address")?.scrollIntoView({block:"center"});}} onClose={()=>setPicker(false)} onSelect={(nextDate,nextTime,value)=>{setDate(nextDate);setTime(nextTime);setSelectedVisit(value);setQuote(null);setPicker(false);}}/>}
   </div></div>;
 }

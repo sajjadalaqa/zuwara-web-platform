@@ -6,3 +6,7 @@ export function addressLocationState(row:{lat?:unknown;long?:unknown;latitude?:u
  const numeric=(value:unknown)=>typeof value==="number"||(typeof value==="string"&&/^-?\d+(?:\.\d+)?$/.test(value));
  return numeric(lat)&&numeric(long)&&Number.isFinite(Number(lat))&&Number.isFinite(Number(long))&&Math.abs(Number(lat))<=90&&Math.abs(Number(long))<=180?"coordinates-present":"coordinates-invalid";
 }
+
+export function legacyPinLabel(label: string) {
+  return ["pinned visit location", "pinned visit address", "current location", "موقع الزيارة", "موقعي الحالي"].includes(label.trim().toLowerCase());
+}

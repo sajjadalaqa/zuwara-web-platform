@@ -1,10 +1,68 @@
 "use client";
-import {Clock3} from "lucide-react";
+import {useState,type PointerEvent} from "react";
+import {Clock3,Keyboard} from "lucide-react";
 import {futureBookingTime,zonedDateTime,type BookingSchedule} from "@/lib/cart/scheduling";
 import {schedulingCopy} from "@/lib/cart/scheduling-copy";
 import s from "./BookingExperience.module.css";
-export default function ClockTimeField({schedule,date,time,locale,now,disabled=false,onChange}:{schedule:BookingSchedule;date:string;time:string;locale:string;now:number;disabled?:boolean;onChange:(time:string)=>void}){
- const t=schedulingCopy(locale),current=zonedDateTime(schedule.timezone,now),invalid=!!time&&!futureBookingTime(date,time,schedule.timezone,now);
+
+const pad=(value:number)=>String(value).padStart(2,"0");
+
+export default function ClockTimeField({schedule,date,time,locale,now,disabled=false,presentation="inline",onChange}:{schedule:BookingSchedule;date:string;time:string;locale:string;now:number;disabled?:boolean;presentation?:"inline"|"dialog";onChange:(time:string)=>void}){
+ const t=schedulingCopy(locale),ar=locale==="ar";
+ const [unit,setUnit]=useState<"hour"|"minute">("hour");
+ const [keyboard,setKeyboard]=useState(false);
+ const current=zonedDateTime(schedule.timezone,now);
+ const [hour,minute]=(time||"00:00").split(":").map(Number);
+ const hours=unit==="hour",selected=hours?hour:minute;
+ const choices=Array.from({length:hours?24:12},(_,i)=>hours?i:i*5);
+ const minimum=date===current.date?current.time:undefined;
+ const allowed=(h:number,m:number)=>futureBookingTime(date,pad(h)+":"+pad(m),schedule.timezone,now);
+ const hourAllowed=(h:number)=>allowed(h,59);
+ const invalid=!!time&&!allowed(hour,minute);
+ function pick(value:number){
+   if(disabled)return;
+   if(hours){
+     if(!hourAllowed(value))return;
+     const nextMinute=allowed(value,minute)?minute:Number(current.time.slice(3))+1;
+     onChange(pad(value)+":"+pad(nextMinute));setUnit("minute");
+   }else if(allowed(hour,value))onChange(pad(hour)+":"+pad(value));
+ }
+ function pickBetweenMarks(event:PointerEvent<HTMLDivElement>){
+   if(hours||event.button!==0)return;
+   const rect=event.currentTarget.getBoundingClientRect();
+   const x=event.clientX-rect.left-rect.width/2,y=event.clientY-rect.top-rect.height/2;
+   if(Math.hypot(x,y)<rect.width*.2)return;
+   pick((Math.round(Math.atan2(x,-y)*30/Math.PI)+60)%60);
+ }
+ const hourLabel=ar?"الساعة":"Hour",minuteLabel=ar?"الدقيقة":"Minute";
  const suggestions=schedule.slots.filter(value=>futureBookingTime(date,value,schedule.timezone,now));
- return <div className={s.clockPicker}><label className={s.field}><span><Clock3 size={16}/> {t.clock}</span><input type="time" step={60} required value={time} disabled={disabled} min={date===current.date?current.time:undefined} aria-invalid={invalid} onChange={event=>onChange(event.target.value)}/></label><p className={s.note}>{t.hint}</p>{invalid&&<p className={s.alert} role="alert">{t.future}</p>}{!!suggestions.length&&<><h3>{t.suggestions}</h3><div className={s.slots}>{suggestions.map(value=><button type="button" className={value===time?s.primary:s.secondary} aria-pressed={value===time} key={value} disabled={disabled} onClick={()=>onChange(value)}>{value}</button>)}</div></>}</div>;
+ return <div className={s.clockPicker} data-dialog-clock={presentation==="dialog"||undefined}>
+   <div className={s.clockSettings}>
+   <div className={s.clockReadout} dir="ltr">
+     <button type="button" aria-label={hourLabel} aria-pressed={hours} disabled={disabled} onClick={()=>{setUnit("hour");setKeyboard(false);}}>{time?pad(hour):"––"}</button>
+     <span aria-hidden="true">:</span>
+     <button type="button" aria-label={minuteLabel} aria-pressed={!hours} disabled={disabled||!time} onClick={()=>{setUnit("minute");setKeyboard(false);}}>{time?pad(minute):"––"}</button>
+   </div>
+   <p className={s.clockHint}>{hours?(ar?"اختر الساعة":"Choose an hour"):(ar?"اختر الدقيقة على القرص":"Choose a minute on the dial")}</p>
+   <button type="button" className={s.clockMode} disabled={disabled} onClick={()=>setKeyboard(!keyboard)}>
+     {keyboard?<Clock3 size={17}/>:<Keyboard size={17}/>}
+     {keyboard?(ar?"استخدم القرص":"Use clock dial"):(ar?"أدخل الوقت بلوحة المفاتيح":"Enter time with keyboard")}
+   </button>
+   </div>
+   <div className={s.clockDisplay}>
+   {keyboard?<label className={s.field}>{t.clock}<input type="time" step={60} value={time} disabled={disabled} min={minimum} aria-invalid={invalid} onChange={event=>onChange(event.target.value)}/></label>:
+   <div className={s.clockDial} data-unit={unit} dir="ltr" role="group" aria-label={hours?hourLabel:minuteLabel} onPointerUp={pickBetweenMarks}>
+     <span className={s.dialTicks} aria-hidden="true"/>
+     {time&&<i aria-hidden="true" style={{height:hours&&selected>=12?"26%":"40%",transform:"translateX(-50%) rotate("+((selected%(hours?12:60))*(hours?30:6))+"deg)"}}/>}
+     {choices.map(value=>{
+       const angle=value*(hours?Math.PI/6:Math.PI/30);
+       const radius=hours&&value>=12?26:40;
+       return <button key={value} type="button" style={{left:50+Math.sin(angle)*radius+"%",top:50-Math.cos(angle)*radius+"%"}}
+        aria-pressed={!!time&&value===selected} disabled={disabled||(hours?!hourAllowed(value):!allowed(hour,value))} onClick={event=>{if(hours||event.detail===0)pick(value);}}>{pad(value)}</button>;
+     })}
+   </div>}
+   </div>
+   {invalid&&<p className={s.alert} role="alert">{t.future}</p>}
+   {!!suggestions.length&&<div className={s.slots} role="group" aria-label={t.suggestions}>{suggestions.map(value=><button type="button" className={value===time?s.primary:s.secondary} aria-pressed={value===time} key={value} disabled={disabled} onClick={()=>onChange(value)}>{value}</button>)}</div>}
+ </div>;
 }

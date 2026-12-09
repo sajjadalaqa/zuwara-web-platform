@@ -90,3 +90,17 @@ test('D4H validation failures preserve approved field names without retaining re
  await assert.rejects(d4hV2('/bookings/selection-preview',{method:'POST',body:{services:[{service_id:10,quantity:1}]}}),error=>{assert.equal(error.code,'VALIDATION_FAILED');assert.equal(error.requestId,'validation-request');assert.deepEqual(error.validationFields,['packages','services.0.quantity']);assert.ok(!JSON.stringify(error).includes('private'));return true;});
  }finally{globalThis.fetch=prior;}
 });
+
+test("D4H failures retain the outgoing request ID if the backend does not return one",async()=>{
+ const prior=globalThis.fetch;
+ let sentId;
+ try{
+  globalThis.fetch=async(_url,options)=>{
+   sentId=options.headers["X-Request-ID"];
+   return Response.json({success:false,error:{code:"ADDRESS_NOT_COVERED"}},{status:422});
+  };
+  await assert.rejects(d4hV2("/bookings/selection-preview"),error=>{
+   assert.match(sentId,/^[a-f0-9-]{36}$/i);assert.equal(error.requestId,sentId);return true;
+  });
+ }finally{globalThis.fetch=prior;}
+});
