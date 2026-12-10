@@ -221,6 +221,9 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
   const steps=[{label:u.selection,icon:ShoppingCart},{label:u.details,icon:CalendarDays},{label:u.review,icon:ClipboardCheck}];
   if(!ready)return <div className={styles.page}><p role="status">{t.loading}</p></div>;
   return <div className={styles.page+(showDetails?" "+styles.checkoutPage:"")}><div className="container">
+    {showProvider&&<button type="button" className={styles.checkoutBack} disabled={busy} onClick={()=>{setStep("cart");resetTimes();window.scrollTo({top:0,behavior:"smooth"});}}>
+      <ArrowLeft size={15} aria-hidden="true"/>{backToCart}
+    </button>}
     {(showCart||showCheckout)&&<header className={styles.hero}><div><h1>{showCheckout?b.book:t.cart}</h1><p>{showCheckout?t.oneVisit:u.intro}</p></div><div className={styles.heroArt} aria-hidden="true">{showCheckout?<HeartPulse/>:<ShoppingCart/>}</div></header>}
     {!!cart.items.length&&!pendingCheckout&&(showCart||showCheckout)&&<ol className={styles.progress} aria-label={b.book}>{steps.map(({label,icon:Icon},index)=><li key={label} aria-current={activeStep===index?"step":undefined} data-complete={index<activeStep||undefined}><span aria-hidden="true">{index<activeStep?<CircleCheck size={17}/>:<Icon size={17}/>}</span>{label}</li>)}</ol>}
     {!showReceipt&&error&&<div className={styles.alert} role="alert">{error}</div>}
@@ -282,7 +285,6 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
 
     </>}
     {showProvider&&<div className={styles.bookingMain}>
-      <button type="button" className={styles.secondary} disabled={busy} onClick={()=>{setStep("cart");resetTimes();window.scrollTo({top:0,behavior:"smooth"});}}><ArrowLeft size={15}/>{backToCart}</button>
       <section className={styles.providerSection}><div className={styles.providerHeading}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><Building2 size={21}/></span><div><h2>{b.providers}</h2><p>{u.providerHint}</p></div></div>{options&&<span className={styles.providerMatch}>{options.providers.length} {options.providers.length===1?u.providerSingle:u.providerCount}</span>}</div>{(busy||(!options&&!error))&&<p role="status" className={styles.note}>{b.loadingProviders}</p>}{error&&!options&&!busy&&<button type="button" className={styles.secondary} onClick={()=>void prepare()}>{b.retry}</button>}{options&&!options.providers.length&&!busy&&<p className={styles.alert}>{t.noProviders}</p>}{options&&!stale&&!!options.providers.length&&providerChoices(busy)}<button type="button" className={styles.primary+" "+styles.continueButton} disabled={busy||stale||!providerId||!options} onClick={continueToDetails}>{b.continue}<ArrowRight size={17}/></button></section>
     </div>}
     {options&&!stale&&showDetails&&<section className={styles.bookingDetails}>

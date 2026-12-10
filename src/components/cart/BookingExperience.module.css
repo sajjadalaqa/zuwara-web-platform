@@ -506,3 +506,23 @@
 .cartRecoveryIcon { display:grid; place-items:center; flex:none; width:39px; height:39px; border-radius:10px; color:#286447; background:#e0f2e8; }
 .cartRecovery h2 { margin:0; color:#24573e; font-size:1rem; font-weight:720; line-height:1.35; }
 .cartRecovery p { color:#465e52; font-size:.84rem; margin:3px 0 0; }
+
+.checkoutBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin-block-end: 8px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #602d8c;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.checkoutBack:hover:not(:disabled) { background: #eee4f6; }
+.checkoutBack:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.checkoutBack:disabled { opacity: .5; cursor: not-allowed; }
+.checkoutBack:dir(rtl) svg { transform: scaleX(-1); }
