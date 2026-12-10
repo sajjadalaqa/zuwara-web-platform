@@ -21,9 +21,8 @@
 }
 .heroContent {
   max-width: 860px;
-  margin-inline: auto;
   padding: clamp(20px, 3vw, 28px) clamp(16px, 4vw, 36px);
-  text-align: center;
+  text-align: start;
   min-width: 0;
 }
 .title {
@@ -34,13 +33,12 @@
 }
 .title:dir(ltr) { letter-spacing: -.045em; }
 .title span { color: #ecd6ff; }
-.subtitle { max-width: 60ch; margin: 8px auto 14px; color: #f3e7fa; font-size: 15px; line-height: 1.65; }
+.subtitle { max-width: 60ch; margin: 8px 0 14px; color: #f3e7fa; font-size: 15px; line-height: 1.65; }
 .search {
   display: flex;
   align-items: center;
   gap: 10px;
   width: min(450px, 100%);
-  margin-inline: auto;
   min-height: 44px;
   padding-inline: 14px 8px;
   background: #fff;
