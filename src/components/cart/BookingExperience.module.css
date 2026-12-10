@@ -620,10 +620,6 @@
   display: grid;
   gap: 12px;
   min-width: 0;
-  padding: 15px;
-  border: 1px solid #eee5f4;
-  border-radius: 15px;
-  background: #faf7fd;
 }
 .addressSearchRow {
   display: grid;
@@ -632,11 +628,12 @@
   gap: 10px;
 }
 .addressSearchPanel .addressField textarea {
-  min-height: 56px;
-  background: #fff;
+  min-height: 52px;
+  padding: 13px;
+  background: #faf7fd;
   resize: vertical;
 }
-.addressSearchRow > .primary { min-height: 44px; white-space: nowrap; }
+.addressSearchRow > .primary { min-height: 48px; white-space: nowrap; }
 .addressSearchPanel .addressResults button { justify-content: flex-start; text-align: start; }
 .mapUnavailable {
   display: flex;
@@ -665,3 +662,44 @@
   .addressMethodIcon { width: 29px; height: 29px; }
   .addressForm .mapToolbar { flex-wrap: wrap; }
 }
+
+.visitAddressCard {
+  background: linear-gradient(155deg,#faf5fd 0,#fff 170px);
+}
+.visitAddressHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 16px;
+}
+.visitAddressHeader .sectionHeading { margin: 0; }
+.addressEditorClose {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #e9def2;
+  border-radius: 10px;
+  background: #fff;
+  color: #653789;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.addressEditorClose:hover:not(:disabled) { background: #f1e7f8; }
+.addressEditorClose:focus-visible { outline: 2px solid #7544a1; outline-offset: 2px; }
+.addressEditorClose:disabled { opacity: .55; cursor: not-allowed; }
+.visitAddressCard .addressForm {
+  margin: 0;
+  padding: clamp(12px, 3vw, 20px);
+  border: 1px solid #e9dff1;
+  border-radius: 16px;
+  background: #fff;
+}
+.visitAddressCard .addressForm fieldset { gap: 12px; }
+.visitAddressCard .coordinateDetails { margin: 0; padding-block-start: 11px; }
+.visitAddressCard .coordinateDetails summary { margin: 0; color: #675477; font-size: 12px; }
+.visitAddressCard .coordinateDetails[open] summary { margin-block-end: 10px; }

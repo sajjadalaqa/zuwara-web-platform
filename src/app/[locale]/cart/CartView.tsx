@@ -315,8 +315,17 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
       <button type="button" className={styles.secondary} disabled={busy||addressSaving||!!quote} onClick={()=>{setStep("provider");resetTimes();}}><ArrowLeft size={15}/>{b.back}</button><div className={styles.bookingLayout}><div className={styles.bookingMain}>
       <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><BriefcaseMedical size={21}/></span><div><h2>{b.services}</h2><p>{u.selectionHint}</p></div></div><div className={styles.visitServices}>{cart.items.map(item=><article key={itemKey(item)}><div><h3>{ar?item.nameAr||item.name:item.name}</h3><p>{b.quantity}: {item.quantity}</p></div><BriefcaseMedical size={38}/></article>)}</div>{selectedVisit&&<p className={styles.note}>{b.duration}: {selectedVisit.minutes} {b.minutes}</p>}</section>
       <details className={styles.providerDisclosure}><summary><Building2 size={17}/><strong>{provider?.name}</strong><span>{b.change}</span><ChevronDown size={16} aria-hidden="true"/></summary>{providerChoices(addressLocked)}</details>
-      <section id="visit-address" className={styles.sectionCard}>
-        <div className={styles.sectionHeading}><span className={styles.sectionIcon}><MapPin size={20}/></span><div><h2>{b.address}</h2><p>{ar?"اختر المكان الذي سيزوره فريق الرعاية.":"Choose where your care team should visit."}</p></div></div>
+      <section id="visit-address" className={styles.sectionCard+" "+styles.visitAddressCard}>
+        <div className={styles.visitAddressHeader}>
+          <div className={styles.sectionHeading}>
+            <span className={styles.sectionIcon}><MapPin size={20} aria-hidden="true"/></span>
+            <div><h2>{b.address}</h2><p>{ar?"اختر المكان الذي سيزوره فريق الرعاية.":"Choose where your care team should visit."}</p></div>
+          </div>
+          {addingAddress&&options.addresses.length>0&&<button type="button" className={styles.addressEditorClose}
+            disabled={addressLocked} onClick={()=>{setAddingAddress(false);setEditingAddress(false);setAddressSource("text");}}>
+            <X size={16} aria-hidden="true"/>{b.close}
+          </button>}
+        </div>
         {selectedAddress&&!addingAddress&&<div className={styles.activeAddress}>
           <span className={styles.paymentIcon}><MapPin size={21}/></span>
           <strong aria-live="polite">{addressLabel}</strong>
@@ -327,7 +336,6 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
             setOptions(current=>current?{...current,addresses:current.addresses.some(a=>a.id===address.id)?current.addresses.map(a=>a.id===address.id?address:a):[address,...current.addresses]}:current);
             setAddressId(address.id);setAddingAddress(false);setEditingAddress(false);setAddressSource("text");resetTimes();
           }}/>
-          {!!options.addresses.length&&<button type="button" className={styles.secondary} disabled={addressLocked} onClick={()=>{setAddingAddress(false);setEditingAddress(false);setAddressSource("text");}}>{b.close}</button>}
         </>:<>
           <div className={styles.addressLinks+" "+styles.locationActions}>
             <button type="button" disabled={addressLocked} onClick={()=>editAddress(false,"map")}><MapPin size={16}/>{b.map}</button>
