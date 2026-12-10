@@ -133,7 +133,7 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
       }
     });
   }
-  async function prepare(){await work(async()=>{if(!identity)return;const saved=readRecovery(identity);if(saved){setRecovery(saved);return;}const result=await prepareCartAction(lines);if(!result.ok){setError(cartError(result.code,locale));return;}setOptions(result.value);setOptionsKey(key);setProviderId(0);setStep("provider");setAddressId(result.value.addresses[0]?.id??0);setDate(todayInRiyadh());resetTimes();});}
+  async function prepare(){await work(async()=>{if(!identity)return;const saved=readRecovery(identity);if(saved){setRecovery(saved);return;}const result=await prepareCartAction(lines);if(!result.ok){setError(cartError(result.code,locale));return;}setOptions(result.value);setOptionsKey(key);setProviderId(0);setStep("provider");setAddressId(0);setAddressList(false);setAddingAddress(false);setEditingAddress(false);setResolvedPins({});setDate(todayInRiyadh());resetTimes();});}
   async function preview(){await work(async()=>{if(stale){setError(t.changed);return;}const result=await previewCartAction({lines,providerId,addressId,date,time,notes});if(!result.ok){setError(cartError(result.code,locale));return;}setQuote(result.value);});}
   async function confirm(){await work(async()=>{
     if(!identity||!quote||stale||selectionKey(readCart(localStorage.getItem(CART_KEY)).items)!==key){setError(t.changed);return;}if(quote.expiresAt<Date.now()){setQuote(null);setError(t.EXPIRED_QUOTE);return;}
@@ -152,7 +152,7 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
     Promise.resolve().then(async()=>{
       if(!active)return;setError("");
       try{const result=await prepareCartAction(lines);if(!active)return;if(!result.ok){setError(cartError(result.code,locale));return;}
-        setOptions(result.value);setOptionsKey(key);setProviderId(0);setAddressId(result.value.addresses[0]?.id??0);setDate(todayInRiyadh());setStep("provider");setSelectedVisit(null);setTime("");setQuote(null);
+        setOptions(result.value);setOptionsKey(key);setProviderId(0);setAddressId(0);setAddressList(false);setAddingAddress(false);setEditingAddress(false);setResolvedPins({});setDate(todayInRiyadh());setStep("provider");setSelectedVisit(null);setTime("");setQuote(null);
       }catch{if(active)setError(cartError("CHECKOUT_UNAVAILABLE",locale));}
     });return()=>{active=false;};
   },[ready,identity,lines,key,locale,showCheckout,pendingCheckout]);
@@ -236,7 +236,7 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
       <dl className={styles.summaryRows}>
         {!showProvider&&<div><BriefcaseMedical size={16} aria-hidden="true"/><dt>{u.included}</dt><dd>{cart.items.map(item=>ar?item.nameAr||item.name:item.name).join(", ")}</dd></div>}
         {provider&&<div><Building2 size={16} aria-hidden="true"/><dt>{u.selected}</dt><dd>{provider.name}</dd></div>}
-        {!showProvider&&addressLabel&&<div><MapPin size={16} aria-hidden="true"/><dt>{b.address}</dt><dd>{addressLabel}</dd></div>}
+        {!showProvider&&!addingAddress&&addressLabel&&<div><MapPin size={16} aria-hidden="true"/><dt>{b.address}</dt><dd>{addressLabel}</dd></div>}
         {!showProvider&&time&&<div><Clock3 size={16} aria-hidden="true"/><dt>{b.dateSlot}</dt><dd>{displayDate} · {displayTime}</dd></div>}
       </dl>
       <p className={styles.summaryFooter}>{t.oneVisit}</p>
@@ -317,7 +317,7 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
       <details className={styles.providerDisclosure}><summary><Building2 size={17}/><strong>{provider?.name}</strong><span>{b.change}</span><ChevronDown size={16} aria-hidden="true"/></summary>{providerChoices(addressLocked)}</details>
       <section id="visit-address" className={styles.sectionCard}>
         <div className={styles.sectionHeading}><span className={styles.sectionIcon}><MapPin size={20}/></span><h2>{b.address}</h2></div>
-        {selectedAddress&&<div className={styles.activeAddress}>
+        {selectedAddress&&!addingAddress&&<div className={styles.activeAddress}>
           <span className={styles.paymentIcon}><MapPin size={21}/></span>
           <strong aria-live="polite">{addressLabel}</strong>
           <button type="button" className={styles.iconAction} disabled={addressLocked||addingAddress} title={needsLocation?ui.locate:ui.changeAddress} aria-label={needsLocation?ui.locate:ui.changeAddress} onClick={()=>editAddress(true)}><Pencil size={18}/></button>
@@ -334,7 +334,7 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
             <button type="button" disabled={addressLocked} onClick={()=>editAddress(false,"current")}><Navigation size={16}/>{b.location}</button>
           </div>
           <div className={styles.addressLinks}>
-            <button type="button" disabled={addressLocked} aria-expanded={addressList} aria-controls="saved-visit-addresses" onClick={()=>setAddressList(!addressList)}>{ui.switchAddress}</button>
+            <button type="button" disabled={addressLocked} aria-expanded={addressList} aria-controls="saved-visit-addresses" onClick={()=>setAddressList(!addressList)}>{selectedAddress?ui.switchAddress:(ar?"اختر عنواناً محفوظاً":"Choose a saved address")}</button>
             <button type="button" disabled={addressLocked} onClick={()=>editAddress(false)}>{b.addAddress}</button>
           </div>
           {addressList&&<fieldset id="saved-visit-addresses" className={styles.choiceList} disabled={addressLocked}>

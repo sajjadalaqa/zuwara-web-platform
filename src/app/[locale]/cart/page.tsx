@@ -12,7 +12,12 @@ export default async function CartPage({params}:Props){
   const walletBalance=identity?await loadWalletBalance():null;
   // Read from the running server so a prebuilt deployment can supply its own public token.
   const runtimeEnv=process.env;
-  const token=runtimeEnv.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim()||process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim();
-  const mapboxToken=identity&&token&&/^pk\.[\w.-]+$/.test(token)?token:undefined;
+  const token=[
+    runtimeEnv.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN,
+    runtimeEnv.NEXT_PUBLIC_MAPBOX_TOKEN,
+    process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN,
+    process.env.NEXT_PUBLIC_MAPBOX_TOKEN,
+  ].map(value=>value?.trim()).find(value=>value&&/^pk\.[\w.-]+$/.test(value));
+  const mapboxToken=identity?token:undefined;
   return <CartView walletBalance={walletBalance} key={identity??"guest"} locale={locale} identity={identity} mapboxToken={mapboxToken}/>;
 }
