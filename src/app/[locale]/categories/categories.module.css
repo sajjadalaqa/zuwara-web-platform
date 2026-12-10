@@ -6,7 +6,7 @@
   background: radial-gradient(ellipse at 90% 0%, #eee1f7, transparent 45%), #f9f7fc;
   color: var(--ink);
   min-height: 70vh;
-  padding-block: clamp(20px, 4vw, 44px) 64px;
+  padding-block: clamp(16px, 2.5vw, 28px) 64px;
 }
 .container { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
 
@@ -22,26 +22,26 @@
 .heroContent {
   max-width: 860px;
   margin-inline: auto;
-  padding: clamp(26px, 4vw, 46px) clamp(18px, 4vw, 40px);
+  padding: clamp(20px, 3vw, 28px) clamp(16px, 4vw, 36px);
   text-align: center;
   min-width: 0;
 }
 .title {
   margin: 0;
-  font-size: clamp(32px, 4.5vw, 58px);
+  font-size: clamp(25px, 3.5vw, 42px);
   line-height: 1.08;
   font-weight: 750;
 }
 .title:dir(ltr) { letter-spacing: -.045em; }
-.title span { display: block; color: #ecd6ff; }
-.subtitle { max-width: 48ch; margin: 14px auto 22px; color: #f3e7fa; font-size: 15px; line-height: 1.65; }
+.title span { color: #ecd6ff; }
+.subtitle { max-width: 60ch; margin: 8px auto 14px; color: #f3e7fa; font-size: 15px; line-height: 1.65; }
 .search {
   display: flex;
   align-items: center;
   gap: 10px;
   width: min(450px, 100%);
   margin-inline: auto;
-  min-height: 49px;
+  min-height: 44px;
   padding-inline: 14px 8px;
   background: #fff;
   color: var(--purple);
@@ -55,7 +55,7 @@
   min-width: 0;
   border: 0;
   outline: 0;
-  padding-block: 11px;
+  padding-block: 8px;
   background: transparent;
   font: inherit;
   font-size: 15px;
