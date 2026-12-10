@@ -7,7 +7,7 @@ import ts from 'typescript';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 const dependency=createRequire(import.meta.url);
-process.env.NEXT_PUBLIC_MAPBOX_TOKEN="pk.test-token";
+process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN="pk.test-token";
 function load(path,mocks={}){const {outputText}=ts.transpileModule(fs.readFileSync(new URL('../'+path,import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}});const exports={};new Function('require','exports',outputText)(name=>name in mocks?mocks[name]:dependency(name),exports);return exports;}
 const model=load('src/lib/cart/model.ts'),copy=load('src/lib/cart/copy.ts'),booking=load('src/lib/cart/booking-copy.ts'),availabilityErrors=load('src/lib/cart/availability-errors.ts');
 const addressLocation=load("src/lib/cart/address-location.ts");

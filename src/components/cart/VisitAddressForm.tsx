@@ -13,7 +13,7 @@ import type {HomeAddress} from "@/lib/api/d4h/bookings";
 import baseStyles from "./Cart.module.css";
 const s={...baseStyles,...premium};
 const tileSize=256;
-const mapboxToken=process.env.NEXT_PUBLIC_MAPBOX_TOKEN?.trim()??"";
+const mapboxToken=process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim()??"";
 const hasMapboxToken=/^pk\.[\w.-]+$/.test(mapboxToken);
 const mapboxTiles="https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles";
 type Point={lat:number;long:number};
