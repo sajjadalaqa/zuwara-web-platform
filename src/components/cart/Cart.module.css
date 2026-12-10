@@ -10,12 +10,12 @@
   gap: 10px;
   min-height: 44px;
   padding: 8px 13px;
-  border: 1px solid #dcc3ed;
+  border: 1px solid #cfaae7;
   border-radius: 11px;
-  background: linear-gradient(115deg, #f3e7fc, #fbf7ff);
-  color: #602d8c;
-  font-size: 12px;
-  font-weight: 650;
+  background: linear-gradient(115deg, #ecd7fa, #faf0ff);
+  color: #54217d;
+  font-size: 13px;
+  font-weight: 700;
   text-decoration: none;
   box-shadow: 0 4px 12px -9px #602d8c66;
   transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
@@ -37,6 +37,7 @@
   color: #481b70;
   box-shadow: 0 6px 15px -10px #602d8c88;
 }
+.browseButton:focus-visible { outline: 2px solid #7135a0; outline-offset: 2px; }
 .browseButton:active { background: #e5cef4; }
 .browseButton:dir(rtl) .browseArrow { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
