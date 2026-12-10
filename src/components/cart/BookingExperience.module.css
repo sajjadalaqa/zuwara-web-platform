@@ -528,3 +528,46 @@
 .checkoutBack:dir(rtl) svg { transform: scaleX(-1); }
 
 .bookingLayout > .providerSection { margin-block-start: 0; }
+
+.reviewDialog {
+  width: min(640px, calc(100% - 28px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e6d6ef;
+  border-radius: 24px;
+  color: #342043;
+  background: #fff;
+  box-shadow: 0 28px 90px #27123950;
+}
+.reviewDialog[open] { display: flex; flex-direction: column; }
+.reviewDialog::backdrop { background: #24133280; backdrop-filter: blur(4px); }
+.reviewHeader {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: clamp(16px, 4vw, 26px);
+  color: #fff;
+  background: linear-gradient(110deg, #37194f, #713d98);
+}
+.reviewHeader h2 { margin: 0; font-size: clamp(20px, 5vw, 27px); line-height: 1.25; }
+.reviewHeader p { margin: 4px 0 0; color: #f3e6fb; font-size: 13px; }
+.reviewIcon,.reviewClose { display: grid; flex: none; place-items: center; border: 1px solid #ffffff55; background: #ffffff1a; }
+.reviewIcon { width: 44px; height: 44px; border-radius: 13px; }
+.reviewClose { width: 36px; height: 36px; margin-inline-start: auto; border-radius: 50%; color: inherit; cursor: pointer; }
+.reviewClose:hover:not(:disabled) { background: #ffffff35; }
+.reviewClose:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.reviewBody { display: grid; gap: 16px; min-height: 0; overflow-y: auto; padding: clamp(14px, 4vw, 24px); }
+.reviewFacts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0; gap: 8px; }
+.reviewFacts > div { padding: 12px; border: 1px solid #ebdff3; border-radius: 12px; background: #faf6fd; overflow-wrap: anywhere; }
+.reviewFacts dt { display: flex; align-items: center; gap: 7px; color: #613788; font-size: 12px; }
+.reviewFacts dd { margin: 5px 0 0; font-size: 14px; font-weight: 620; }
+.reviewFacts small,.reviewPayment small { display: block; color: #675875; font-weight: 400; }
+.reviewPrices h3 { margin: 0 0 8px; font-size: 15px; }
+.reviewPayment { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; }
+.reviewPayment svg { flex: none; color: #613788; }
+.reviewFooter { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px clamp(14px, 4vw, 24px); border-top: 1px solid #e9def0; }
+@media (max-width: 520px) {
+  .reviewFacts { grid-template-columns: 1fr; }
+  .reviewFooter > button { flex: 1; }
+}

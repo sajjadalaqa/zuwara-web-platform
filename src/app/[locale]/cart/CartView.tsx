@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ShoppingCart, Trash2, Plus, Minus, CheckCircle2, LayoutGrid, ArrowRight, MapPin, LockKeyhole, CalendarDays, BriefcaseMedical, Building2, Wallet, Clock3, FileText, HeartPulse, ArrowLeft, Navigation, Pencil, RotateCw, ChevronDown, CircleCheck, ClipboardCheck } from "lucide-react";
+import { ShoppingCart, Trash2, Plus, Minus, CheckCircle2, LayoutGrid, ArrowRight, MapPin, LockKeyhole, CalendarDays, BriefcaseMedical, Building2, Wallet, Clock3, FileText, HeartPulse, ArrowLeft, Navigation, Pencil, RotateCw, ChevronDown, CircleCheck, ClipboardCheck, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { useServiceCart, useCartReady, setCartQuantity, completeCart } from "@/components/cart/store";
@@ -70,6 +70,7 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
     time:"Time",addressNeeded:"Add a street address",lookingUp:"Looking up street address…",switchAddress:"Change address",editTime:"Edit date and time",
   };
   const [quote,setQuote]=useState<CartQuote|null>(null),[recovery,setRecovery]=useState<Recovery|null>(null),[group,setGroup]=useState<CartGroup|null>(null);
+  const reviewDialog=useRef<HTMLDialogElement>(null);
   const [payments,setPayments]=useState<PendingPayment[]>([]);
   useEffect(()=>{
     const sync=()=>{setRecovery(readRecovery(identity));setPayments(readPayments(identity));};
@@ -87,6 +88,11 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
   const showDetails=!viewItems&&!group&&!recovery&&step==="details";
   const showProvider=!viewItems&&!group&&!recovery&&step==="provider"&&!!identity&&!!lines.length;
   const showCheckout=showProvider||showDetails;
+  const showReview=showDetails&&!!quote;
+  useEffect(()=>{
+    const dialog=reviewDialog.current;
+    if(showReview&&dialog&&!dialog.open)dialog.showModal();
+  },[showReview]);
   const showCart=!showReceipt&&!showRecovery&&!showCheckout;
   const stale=!!options&&key!==optionsKey,locked=busy||pendingCheckout;
   const backToCart=ar?"العودة إلى السلة":"Back to cart";
@@ -228,10 +234,10 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
         <p>{u.priceHint}</p>
       </div>
       <dl className={styles.summaryRows}>
-        <div><BriefcaseMedical size={16} aria-hidden="true"/><dt>{u.included}</dt><dd>{cart.items.map(item=>ar?item.nameAr||item.name:item.name).join(", ")}</dd></div>
-        <div><Building2 size={16} aria-hidden="true"/><dt>{u.selected}</dt><dd>{provider?.name??u.notSelected}</dd></div>
-        <div><MapPin size={16} aria-hidden="true"/><dt>{b.address}</dt><dd>{(showProvider&&legacy?resolvedPin:addressLabel)??u.notSelected}</dd></div>
-        <div><Clock3 size={16} aria-hidden="true"/><dt>{b.dateSlot}</dt><dd>{time?displayDate+" · "+displayTime:u.notSelected}</dd></div>
+        {!showProvider&&<div><BriefcaseMedical size={16} aria-hidden="true"/><dt>{u.included}</dt><dd>{cart.items.map(item=>ar?item.nameAr||item.name:item.name).join(", ")}</dd></div>}
+        {provider&&<div><Building2 size={16} aria-hidden="true"/><dt>{u.selected}</dt><dd>{provider.name}</dd></div>}
+        {!showProvider&&addressLabel&&<div><MapPin size={16} aria-hidden="true"/><dt>{b.address}</dt><dd>{addressLabel}</dd></div>}
+        {!showProvider&&time&&<div><Clock3 size={16} aria-hidden="true"/><dt>{b.dateSlot}</dt><dd>{displayDate} · {displayTime}</dd></div>}
       </dl>
       <p className={styles.summaryFooter}>{t.oneVisit}</p>
     </div>
@@ -343,20 +349,47 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
       <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><FileText size={21}/></span><h2>{b.notes}</h2><span className={styles.optional}>{u.optional}</span></div><label className={styles.field}><textarea aria-label={b.notes} disabled={busy||!!quote} maxLength={2000} value={notes} placeholder={b.notesPlaceholder} onChange={e=>setNotes(e.target.value)}/></label></section>
       <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><CalendarDays size={21}/></span><div><h2>{b.dateSlot}</h2><p>{u.scheduleHint}</p></div></div><button type="button" className={styles.dateTimeButton} disabled={busy||addressSaving||addingAddress||!!quote||!addressId||needsLocation} onClick={()=>setPicker(true)}><span>{time?<><span>{b.date} <strong>{displayDate}</strong></span><span>{ui.time} <strong>{displayTime}</strong></span></>:b.chooseDateTime}</span>{time?<Pencil size={18} aria-label={ui.editTime}/>:<CalendarDays size={20}/>}</button><p className={styles.note}>{!addressId?b.addressFirst:needsLocation?ui.addressLocation:selectedVisit?schedulingCopy(locale).timezone+": "+selectedVisit.timezone:schedulingCopy(locale).timezonePending}</p></section>
       {quoted&&<section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><FileText size={21}/></span><h2>{b.prices}</h2></div><dl className={styles.priceDetails}>{priceLines.map((line,index)=><div key={index}><dt>{line.name} &times; {line.quantity}</dt><dd>{amount(line.subtotalHalalas)}</dd></div>)}{!!priceLines.length&&<><div><dt>{b.subtotal}</dt><dd>{amount(priceLines.reduce((sum,line)=>sum+line.subtotalHalalas,0))}</dd></div><div><dt>{b.tax}</dt><dd>{amount(priceLines.reduce((sum,line)=>sum+line.taxHalalas,0))}</dd></div></>}<div><dt>{b.total}</dt><dd>{amount(quoted.amountHalalas)}</dd></div></dl></section>}
-      {quote&&addressLabel&&<section className={styles.sectionCard}>
-        <div className={styles.sectionHeading}><span className={styles.sectionIcon}><MapPin size={20}/></span><h2>{b.address}</h2></div>
-        <div className={styles.activeAddress}><strong>{addressLabel}</strong></div>
-      </section>}
       {paymentCard(quoted?.amountHalalas)}
       <div className={styles.checkoutActions}>
         <div className={styles.actionTotal}><span>{quoted?b.total:t.estimate}</span><strong>{quoted?amount(quoted.amountHalalas):estimate===null?"—":amount(estimate)}</strong></div>
-        {!quote?<button type="button" className={styles.primary} disabled={busy||addressSaving||addingAddress||!time||!selectedVisit} onClick={()=>void preview()}>{busy?t.loading:b.review}<ArrowRight size={18}/></button>:<>
-          <button type="button" className={styles.secondary} disabled={busy} onClick={()=>setQuote(null)}>{b.change}</button>
-          <button type="button" className={styles.primary} disabled={busy} onClick={()=>void confirm()}>{busy?t.loading:b.confirm}<ArrowRight size={18}/></button>
-        </>}
+        <button type="button" className={styles.primary} disabled={busy||addressSaving||addingAddress||!!quote||!time||!selectedVisit} onClick={()=>void preview()}>{busy?t.loading:b.review}<ArrowRight size={18}/></button>
       </div>
 </div>{visitSummary}</div>
     </section>}
+    {showReview&&quote&&<dialog ref={reviewDialog} className={styles.reviewDialog} aria-labelledby="cart-review-title"
+      onCancel={event=>{event.preventDefault();if(!busy)setQuote(null);}}>
+      <header className={styles.reviewHeader}>
+        <span className={styles.reviewIcon}><ClipboardCheck size={24} aria-hidden="true"/></span>
+        <div><h2 id="cart-review-title">{b.review}</h2><p>{ar?"راجع تفاصيل زيارتك قبل التأكيد.":"Check your visit details before confirming."}</p></div>
+        <button type="button" className={styles.reviewClose} disabled={busy} aria-label={b.close} onClick={()=>setQuote(null)}><X size={20} aria-hidden="true"/></button>
+      </header>
+      <div className={styles.reviewBody}>
+        {error&&<p className={styles.alert} role="alert">{error}</p>}
+        <dl className={styles.reviewFacts}>
+          <div><dt><Building2 size={16} aria-hidden="true"/>{u.selected}</dt><dd>{provider?.name}</dd></div>
+          <div><dt><CalendarDays size={16} aria-hidden="true"/>{b.dateSlot}</dt><dd>{displayDate} · {displayTime}{selectedVisit&&<small>{selectedVisit.timezone}</small>}</dd></div>
+          <div><dt><MapPin size={16} aria-hidden="true"/>{b.address}</dt><dd>{addressLabel}</dd></div>
+          {notes.trim()&&<div><dt><FileText size={16} aria-hidden="true"/>{b.notes}</dt><dd>{notes.trim()}</dd></div>}
+        </dl>
+        <section className={styles.reviewPrices} aria-labelledby="cart-review-prices">
+          <h3 id="cart-review-prices">{b.prices}</h3>
+          <dl className={styles.priceDetails}>
+            {priceLines.map((line,index)=><div key={index}><dt>{line.name} &times; {line.quantity}</dt><dd>{amount(line.subtotalHalalas)}</dd></div>)}
+            {!priceLines.length&&cart.items.map(item=><div key={itemKey(item)}><dt>{ar?item.nameAr||item.name:item.name} &times; {item.quantity}</dt></div>)}
+            {!!priceLines.length&&<>
+              <div><dt>{b.subtotal}</dt><dd>{amount(priceLines.reduce((sum,line)=>sum+line.subtotalHalalas,0))}</dd></div>
+              <div><dt>{b.tax}</dt><dd>{amount(priceLines.reduce((sum,line)=>sum+line.taxHalalas,0))}</dd></div>
+            </>}
+            <div><dt>{b.total}</dt><dd><bdi>{amount(quote.amountHalalas)}</bdi></dd></div>
+          </dl>
+        </section>
+        <p className={styles.reviewPayment}><Wallet size={18} aria-hidden="true"/><span><strong>{ui.wallet}</strong><small>{ui.payHint}</small></span></p>
+      </div>
+      <footer className={styles.reviewFooter}>
+        <button type="button" className={styles.secondary} disabled={busy} onClick={()=>setQuote(null)}>{b.change}</button>
+        <button type="button" className={styles.primary} disabled={busy} onClick={()=>void confirm()}>{busy?t.loading:b.confirm}<ArrowRight size={18} aria-hidden="true"/></button>
+      </footer>
+    </dialog>}
     {picker&&showDetails&&!!providerId&&!!addressId&&<BookingTimePicker locale={locale} lines={lines} providerId={providerId} addressId={addressId} initialDate={date} initialTime={time} onEditAddress={()=>{editAddress(true);document.getElementById("visit-address")?.scrollIntoView({block:"center"});}} onClose={()=>setPicker(false)} onSelect={(nextDate,nextTime,value)=>{setDate(nextDate);setTime(nextTime);setSelectedVisit(value);setQuote(null);setPicker(false);}}/>}
   </div></div>;
 }
