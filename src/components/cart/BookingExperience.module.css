@@ -148,11 +148,11 @@
 .heroArt { flex-basis:80px; width:80px; height:80px; border:1px solid #fff5; border-radius:21px; background:#fff2; box-shadow:none; color:#fff; transform:none; }
 .heroArt svg { width:32px; height:32px; transform:none; }
 .progress { gap:10px; }
-.progress li { flex-direction:row; padding:10px 13px; align-items:center; min-height:55px; background:#f0ebf5; color:#695d74; font-weight:620; }
+.progress li { flex-direction:row; padding:10px 13px; align-items:center; min-height:55px; background:#faf7fd; border-color:#d8c6e6; color:#51405f; font-weight:620; }
 .progress li > span { flex:none; width:29px; height:29px; color:#614c71; }
-.progress [data-complete] { color:#4d276b; background:#eee4f5; }
+.progress [data-complete] { color:#4d276b; background:#eee4f5; border-color:#dfcdea; }
 .progress [data-complete] > span { color:#64348e; background:#e5d7f0; }
-.progress li[aria-current="step"] { color:#5a2b84; border-color:#ba95d4; box-shadow:var(--surface-shadow); }
+.progress li[aria-current="step"] { background:#fff; color:#5a2b84; border-color:#ba95d4; box-shadow:var(--surface-shadow); }
 .selectionHeading h2,.providerSection h2,.sectionHeading h2,.checkoutPage .bookingMain .sectionHeading h2 { color:var(--ink); font-size:clamp(17px,1.6vw,20px); font-weight:730; letter-spacing:-.015em; }
 .sectionHeading h2 { margin:0; }
 .sectionHeading p { font-size:.84rem; margin-block-start:4px; }
