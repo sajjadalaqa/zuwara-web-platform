@@ -316,7 +316,7 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
       <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><BriefcaseMedical size={21}/></span><div><h2>{b.services}</h2><p>{u.selectionHint}</p></div></div><div className={styles.visitServices}>{cart.items.map(item=><article key={itemKey(item)}><div><h3>{ar?item.nameAr||item.name:item.name}</h3><p>{b.quantity}: {item.quantity}</p></div><BriefcaseMedical size={38}/></article>)}</div>{selectedVisit&&<p className={styles.note}>{b.duration}: {selectedVisit.minutes} {b.minutes}</p>}</section>
       <details className={styles.providerDisclosure}><summary><Building2 size={17}/><strong>{provider?.name}</strong><span>{b.change}</span><ChevronDown size={16} aria-hidden="true"/></summary>{providerChoices(addressLocked)}</details>
       <section id="visit-address" className={styles.sectionCard}>
-        <div className={styles.sectionHeading}><span className={styles.sectionIcon}><MapPin size={20}/></span><h2>{b.address}</h2></div>
+        <div className={styles.sectionHeading}><span className={styles.sectionIcon}><MapPin size={20}/></span><div><h2>{b.address}</h2><p>{ar?"اختر المكان الذي سيزوره فريق الرعاية.":"Choose where your care team should visit."}</p></div></div>
         {selectedAddress&&!addingAddress&&<div className={styles.activeAddress}>
           <span className={styles.paymentIcon}><MapPin size={21}/></span>
           <strong aria-live="polite">{addressLabel}</strong>

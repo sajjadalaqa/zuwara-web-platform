@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Map tiles render at their native 256px size. */
 import {useEffect,useRef,useState} from "react";
-import {MapPin,Navigation,CheckCircle2,LoaderCircle,Plus,Minus,ArrowUp,ArrowDown,ArrowLeft,ArrowRight} from "lucide-react";
+import {MapPin,Navigation,CheckCircle2,LoaderCircle,Plus,Minus,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Search,Map as MapIcon,MapPinOff} from "lucide-react";
 import {lookupCartAddressAction,saveCartAddressAction} from "@/app/[locale]/cart/actions";
 import {legacyPinLabel} from "@/lib/cart/address-location";
 import {experienceCopy} from "@/lib/cart/experience-copy";
@@ -20,7 +20,7 @@ const project=(p:Point,z:number)=>{const scale=tileSize*2**z,lat=Math.max(-85,Ma
 const unproject=(x:number,y:number,z:number):Point=>{const scale=tileSize*2**z;return {lat:Math.atan(Math.sinh(Math.PI*(1-2*y/scale)))*180/Math.PI,long:((x/scale*360)%360+360)%360-180};};
 export default function VisitAddressForm({locale,disabled,editing,mapboxToken="",initialMode="text",onSaved,onBusyChange}:{locale:string;disabled:boolean;editing?:HomeAddress;mapboxToken?:string;initialMode?:"text"|"map"|"current";onSaved:(address:HomeAddress)=>void;onBusyChange:(busy:boolean)=>void}){
  const t=bookingCopy(locale),u=experienceCopy(locale),[lat,setLat]=useState(editing?.legacyPin?.lat.toFixed(6)??""),[long,setLong]=useState(editing?.legacyPin?.long.toFixed(6)??""),[map,setMap]=useState(initialMode==="map"),[center,setCenter]=useState<Point>(editing?.legacyPin??{lat:24.7136,long:46.6753}),[zoom,setZoom]=useState(13),[busy,setBusy]=useState(false),[locating,setLocating]=useState(false),[error,setError]=useState("");
- const [address,setAddress]=useState(editing&&!legacyPinLabel(editing.label)?editing.label:""),[accuracy,setAccuracy]=useState<number|null>(null);
+ const [address,setAddress]=useState(editing&&!legacyPinLabel(editing.label)?editing.label:"");
  const [details,setDetails]=useState("");
  const [mapFailed,setMapFailed]=useState(false);
  const showMap=map&&!!mapboxToken&&!mapFailed;
@@ -52,7 +52,7 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
  const pixel=project(center,zoom),tileX=Math.floor(pixel.x/tileSize),tileY=Math.floor(pixel.y/tileSize);
  const pin=valid?project({lat:Number(lat),long:Number(long)},zoom):null;
  function choose(p:Point){
-  setLat(p.lat.toFixed(6));setLong(p.long.toFixed(6));setMatches([]);setNeedsPin(false);setAccuracy(null);setError("");
+  setLat(p.lat.toFixed(6));setLong(p.long.toFixed(6));setMatches([]);setNeedsPin(false);setError("");
  }
  async function lookup(query:string|Point){
   const search=typeof query==="string";
@@ -113,23 +113,46 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
   finally{setBusy(false);onBusyChange(false);}
  }
  function move(dx:number,dy:number){setCenter(unproject(pixel.x+dx,pixel.y+dy,zoom));}
- async function locate(){const request=++locationRequest.current;setLocating(true);setError("");onBusyChange(true);try{const point=await locateVisit(navigator.geolocation,typeof window==="undefined"||window.isSecureContext!==false);if(request!==locationRequest.current)return;choose(point);setAccuracy(point.accuracy);setCenter(point);setMap(false);await lookup(point);}catch(error){if(request!==locationRequest.current)return;const code=error instanceof VisitLocationError?error.code:"unavailable";setError(code==="denied"?u.permissionDenied:code==="timeout"?u.locationTimeout:code==="insecure"?u.locationInsecure:u.locationUnavailable);}finally{if(request===locationRequest.current){setLocating(false);onBusyChange(false);}}}
- const addressField=<label className={s.field}>{valid&&!needsPin?labels.mapAddress:labels.address}<textarea ref={addressInput} name="address" maxLength={Math.max(0,1000-details.trim().length-(details.trim()?2:0))} value={address} onChange={event=>{manualLabel.current=!!event.target.value.trim();setAddress(event.target.value);setMatches([]);setError("");}} placeholder={u.addressPlaceholder}/></label>;
+ async function locate(){const request=++locationRequest.current;setLocating(true);setError("");onBusyChange(true);try{const point=await locateVisit(navigator.geolocation,typeof window==="undefined"||window.isSecureContext!==false);if(request!==locationRequest.current)return;choose(point);setCenter(point);setMap(false);await lookup(point);}catch(error){if(request!==locationRequest.current)return;const code=error instanceof VisitLocationError?error.code:"unavailable";setError(code==="denied"?u.permissionDenied:code==="timeout"?u.locationTimeout:code==="insecure"?u.locationInsecure:u.locationUnavailable);}finally{if(request===locationRequest.current){setLocating(false);onBusyChange(false);}}}
+ const addressField=<label className={s.field+" "+s.addressField}>{valid&&!needsPin?labels.mapAddress:labels.address}<textarea ref={addressInput} name="address" maxLength={Math.max(0,1000-details.trim().length-(details.trim()?2:0))} value={address} onChange={event=>{manualLabel.current=!!event.target.value.trim();setAddress(event.target.value);setMatches([]);setError("");}} placeholder={u.addressPlaceholder}/></label>;
  const detailsField=<label className={s.field}>{labels.details}<input name="addressDetails" value={details} onChange={event=>setDetails(event.target.value)} placeholder={labels.detailsHint} maxLength={Math.max(0, Math.min(300,998-address.trim().length))}/></label>;
- const submitButton=<button type="submit" className={s.primary} disabled={needsPin||saveUnconfirmed||busy||locating||searching||(showMap?!valid:!address.trim())}>{busy||searching?"...":showMap||valid?t.save:copy.find}</button>;
+ const submitButton=<button type="submit" className={s.primary} disabled={needsPin||saveUnconfirmed||busy||locating||searching||(showMap?!valid:!address.trim())}>{!showMap&&!valid&&<Search size={16} aria-hidden="true"/>}{busy||searching?"...":showMap||valid?t.save:copy.find}</button>;
  return <form className={s.addressForm} noValidate onSubmit={submit}><fieldset disabled={disabled||busy||locating||searching}>
- {!showMap&&addressField}
- {!showMap&&valid&&!needsPin&&detailsField}
- {matches.length>0&&<div className={s.addressResults} role="group" aria-label={copy.results}>
- <strong>{copy.results}</strong>
- {matches.map((match,index)=><button key={index} type="button" className={s.secondary} onClick={()=>{
-  choose(match);setCenter(match);setZoom(17);
-  if(match.needsPin){setNeedsPin(true);setMap(true);setError(copy.refine);}
- }}>{match.label}</button>)}
+ <div className={s.addressMethods}>
+   <button type="button" aria-expanded={showMap} data-active={showMap||undefined} onClick={()=>{setMap(!showMap);setMapFailed(false);}}>
+     <span className={s.addressMethodIcon}><MapIcon size={19} aria-hidden="true"/></span><span>{showMap?t.close:t.map}</span>
+   </button>
+   <button type="button" disabled={locating} ref={node=>{if(node&&initialMode==="current"&&!startedLocation.current){startedLocation.current=true;requestAnimationFrame(()=>{if(node.isConnected)node.click();});}}} onClick={locate}>
+     <span className={s.addressMethodIcon}>{locating?<LoaderCircle size={19} className={s.spinning} aria-hidden="true"/>:<Navigation size={19} aria-hidden="true"/>}</span>
+     <span>{locating?u.findingLocation:t.location}</span>
+   </button>
+ </div>
+ {map&&!showMap&&<div role="status" className={s.mapUnavailable}>
+   <MapPinOff size={19} aria-hidden="true"/>
+   <div>
+     <strong>{ar?"الخريطة غير متاحة":"Map unavailable"}</strong>
+     <p>{mapFailed?(ar?"حاول فتح الخريطة مرة أخرى، أو ابحث عن عنوانك أدناه.":"Try opening the map again or search for your address below."):(ar?"ابحث عن عنوانك أدناه أو استخدم موقعك الحالي.":"Search for your address below or use your current location.")}</p>
+   </div>
  </div>}
- <div className={s.addressActions}><button type="button" className={s.secondary} onClick={()=>{setMap(!showMap);setMapFailed(false);}}><MapPin size={18}/>{showMap?t.close:t.map}</button><button type="button" className={s.secondary} disabled={locating} ref={node=>{if(node&&initialMode==="current"&&!startedLocation.current){startedLocation.current=true;requestAnimationFrame(()=>{if(node.isConnected)node.click();});}}} onClick={locate}>{locating?<LoaderCircle size={18} className={s.spinning}/>:<Navigation size={18}/>}<span>{locating?u.findingLocation:t.location}</span></button></div>
- {!showMap&&error&&<p role="alert" className={s.alert}>{error}</p>}{!showMap&&valid&&!needsPin&&<div className={s.locationStatus} role="status"><CheckCircle2 size={19}/><div><strong>{u.locationFound}</strong><p>{u.locationReady}</p><code dir="ltr">{lat}, {long}{accuracy!==null?" | "+u.accuracy+": "+Math.round(accuracy)+" m":""}</code></div></div>}{(locating||searching)&&<p role="status" className={s.note}>{locating?u.findingLocation:labels.lookup}</p>}<p className={s.note}>{ar?"ابحث عن عنوان الشارع أو حدد موقع المبنى على الخريطة.":"Search for a street address, or place the pin on the building."}</p>
- {map&&!showMap&&<p role="status" className={s.note}>{ar?(mapFailed?"تعذر تحميل الخريطة. حاول فتحها مرة أخرى أو ابحث عن عنوانك أو استخدم موقعك الحالي.":"لم يتم إعداد الخريطة. ابحث عن عنوانك أو استخدم موقعك الحالي."):(mapFailed?"The map tiles could not load. Try opening the map again, search for your address, or use your current location.":"The map is not configured. Search for your address or use your current location.")}</p>}
+ {!showMap&&<div className={s.addressSearchPanel}>
+   {valid&&!needsPin&&<div className={s.locationStatus} role="status">
+     <CheckCircle2 size={19} aria-hidden="true"/><div><strong>{u.locationFound}</strong><p>{u.locationReady}</p></div>
+   </div>}
+   <div className={!valid?s.addressSearchRow:undefined}>
+     {addressField}
+     {!valid&&submitButton}
+   </div>
+   {valid&&!needsPin&&detailsField}
+   {matches.length>0&&<div className={s.addressResults} role="group" aria-label={copy.results}>
+     <strong>{copy.results}</strong>
+     {matches.map((match,index)=><button key={index} type="button" className={s.secondary} onClick={()=>{
+       choose(match);setCenter(match);setZoom(17);
+       if(match.needsPin){setNeedsPin(true);setMap(true);setError(copy.refine);}
+     }}><MapPin size={16} aria-hidden="true"/>{match.label}</button>)}
+   </div>}
+ </div>}
+ {error&&!showMap&&<p role="alert" className={s.alert}>{error}</p>}
+ {(locating||searching)&&<p role="status" className={s.note}>{locating?u.findingLocation:labels.lookup}</p>}
  {showMap&&<div className={s.mapPicker}><div className={s.mapToolbar}><p>{u.pinHint}</p><div className={s.mapControls}><button type="button" aria-label="Zoom in" onClick={()=>setZoom(z=>Math.min(18,z+1))}><Plus/></button><button type="button" aria-label="Zoom out" onClick={()=>setZoom(z=>Math.max(3,z-1))}><Minus/></button><button type="button" aria-label="Move north" onClick={()=>move(0,-160)}><ArrowUp/></button><button type="button" aria-label="Move south" onClick={()=>move(0,160)}><ArrowDown/></button><button type="button" aria-label="Move west" onClick={()=>move(-160,0)}><ArrowLeft/></button><button type="button" aria-label="Move east" onClick={()=>move(160,0)}><ArrowRight/></button></div></div>
  <button type="button" className={s.mapCanvas} aria-label={t.pin} onClick={event=>{const rect=event.currentTarget.getBoundingClientRect();void placePin(unproject(pixel.x+event.clientX-rect.left-rect.width/2,pixel.y+event.clientY-rect.top-rect.height/2,zoom));}} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();void placePin(center);}}}>
  {Array.from({length:15},(_,i)=>{
@@ -152,5 +175,5 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
  {error&&<p role="alert" className={s.alert}>{error}</p>}
  {submitButton}</div>}
  {!showMap&&<details className={s.coordinateDetails}><summary>{t.coordinates}</summary><div className={s.form}><label className={s.field}>{locale==="ar"?"\u062e\u0637 \u0627\u0644\u0639\u0631\u0636":"Latitude"}<input name="lat" type="number" step="any" min="-90" max="90" value={lat} onChange={event=>{setLat(event.target.value);setNeedsPin(false);}}/></label><label className={s.field}>{locale==="ar"?"\u062e\u0637 \u0627\u0644\u0637\u0648\u0644":"Longitude"}<input name="long" type="number" step="any" min="-180" max="180" value={long} onChange={event=>{setLong(event.target.value);setNeedsPin(false);}}/></label></div></details>}
- {!showMap&&submitButton}</fieldset></form>;
+ {!showMap&&valid&&submitButton}</fieldset></form>;
 }

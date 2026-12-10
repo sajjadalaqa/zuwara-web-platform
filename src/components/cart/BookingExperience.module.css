@@ -576,3 +576,92 @@
 }
 
 .mapFooter { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+
+.addressMethods {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+}
+.addressMethods > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 9px 12px;
+  border: 1px solid #e9ddf2;
+  border-radius: 13px;
+  background: #fff;
+  color: #512770;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
+}
+.addressMethods > button:hover:not(:disabled),.addressMethods > button[data-active] {
+  border-color: #b994d3;
+  background: #f7f0fc;
+}
+.addressMethods > button:focus-visible,.mapCanvas:focus-visible,.mapControls button:focus-visible {
+  outline: 2px solid #7544a1;
+  outline-offset: 2px;
+}
+.addressMethods > button:disabled { opacity: .55; cursor: not-allowed; }
+.addressMethodIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: #6d3a96;
+  background: #f0e4f8;
+}
+.addressSearchPanel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid #eee5f4;
+  border-radius: 15px;
+  background: #faf7fd;
+}
+.addressSearchRow {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.addressSearchPanel .addressField textarea {
+  min-height: 56px;
+  background: #fff;
+  resize: vertical;
+}
+.addressSearchRow > .primary { min-height: 44px; white-space: nowrap; }
+.addressSearchPanel .addressResults button { justify-content: flex-start; text-align: start; }
+.mapUnavailable {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e4d6ef;
+  border-radius: 12px;
+  background: #f6effa;
+  color: #503464;
+}
+.mapUnavailable > svg { flex: none; margin-top: 1px; }
+.mapUnavailable strong { display: block; font-size: 13px; }
+.mapUnavailable p { margin: 3px 0 0; font-size: 12px; line-height: 1.5; }
+.addressForm .mapPicker { padding: 12px; gap: 12px; }
+.addressForm .mapToolbar { color: #574563; font-size: 12px; }
+.addressForm .mapControls button { width: 34px; height: 34px; color: #5c307e; }
+.addressForm .mapCanvas { height: clamp(240px,40vw,340px); }
+.addressForm .mapFooter { justify-content: flex-start; }
+.addressForm .mapFooter a:first-child { margin-inline-end: auto; }
+.addressForm .mapPicker > .primary { justify-self: start; }
+@media (max-width: 540px) {
+  .addressSearchRow { grid-template-columns: minmax(0,1fr); }
+  .addressSearchRow > .primary { justify-self: start; }
+  .addressMethods > button { gap: 7px; padding-inline: 8px; }
+  .addressMethodIcon { width: 29px; height: 29px; }
+  .addressForm .mapToolbar { flex-wrap: wrap; }
+}
