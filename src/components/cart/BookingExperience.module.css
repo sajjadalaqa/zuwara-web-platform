@@ -526,3 +526,5 @@
 .checkoutBack:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .checkoutBack:disabled { opacity: .5; cursor: not-allowed; }
 .checkoutBack:dir(rtl) svg { transform: scaleX(-1); }
+
+.bookingLayout > .providerSection { margin-block-start: 0; }

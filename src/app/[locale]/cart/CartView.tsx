@@ -219,6 +219,23 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
   }
   const activeStep=showCart?0:quote?2:1;
   const steps=[{label:u.selection,icon:ShoppingCart},{label:u.details,icon:CalendarDays},{label:u.review,icon:ClipboardCheck}];
+  const visitSummary=<aside className={styles.panel+" "+styles.orderPanel} aria-labelledby="visit-summary-title">
+    <div className={styles.orderHeading}><HeartPulse size={19} aria-hidden="true"/><h2 id="visit-summary-title">{u.visitSummary}</h2></div>
+    <div className={styles.orderBody}>
+      <div className={styles.totalBox}>
+        <span>{quoted?b.total:t.estimate}</span>
+        <strong>{quoted?amount(quoted.amountHalalas):estimate===null?"—":amount(estimate)}</strong>
+        <p>{u.priceHint}</p>
+      </div>
+      <dl className={styles.summaryRows}>
+        <div><BriefcaseMedical size={16} aria-hidden="true"/><dt>{u.included}</dt><dd>{cart.items.map(item=>ar?item.nameAr||item.name:item.name).join(", ")}</dd></div>
+        <div><Building2 size={16} aria-hidden="true"/><dt>{u.selected}</dt><dd>{provider?.name??u.notSelected}</dd></div>
+        <div><MapPin size={16} aria-hidden="true"/><dt>{b.address}</dt><dd>{(showProvider&&legacy?resolvedPin:addressLabel)??u.notSelected}</dd></div>
+        <div><Clock3 size={16} aria-hidden="true"/><dt>{b.dateSlot}</dt><dd>{time?displayDate+" · "+displayTime:u.notSelected}</dd></div>
+      </dl>
+      <p className={styles.summaryFooter}>{t.oneVisit}</p>
+    </div>
+  </aside>;
   if(!ready)return <div className={styles.page}><p role="status">{t.loading}</p></div>;
   return <div className={styles.page+(showDetails?" "+styles.checkoutPage:"")}><div className="container">
     {showProvider&&<button type="button" className={styles.checkoutBack} disabled={busy} onClick={()=>{setStep("cart");resetTimes();window.scrollTo({top:0,behavior:"smooth"});}}>
@@ -284,8 +301,9 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
       <aside className={styles.panel+" "+styles.orderPanel}><div className={styles.orderHeading}><ShoppingCart size={19}/><h2>{labels.summary}</h2></div><div className={styles.orderBody}><div className={styles.totalBox}><span>{t.estimate}</span><strong>{estimate===null?"\u2014":amount(estimate)}</strong><p>{t.estimateNote}</p></div><p className={styles.orderNote}><MapPin size={16}/>{t.oneVisit}</p>{!identity?<Link href={login} className={styles.primary}><LockKeyhole size={15}/>{t.signIn}</Link>:!pendingCheckout?<button type="button" className={styles.primary} disabled={busy} onClick={startCheckout}>{ar?"المتابعة إلى الحجز":"Proceed to checkout"}<ArrowRight size={17}/></button>:null}<Link href="/home-services" className={styles.browseButton}><LayoutGrid size={16}/>{t.browse}<ArrowRight size={16}/></Link></div></aside></div>
 
     </>}
-    {showProvider&&<div className={styles.bookingMain}>
+    {showProvider&&<div className={styles.bookingLayout}>
       <section className={styles.providerSection}><div className={styles.providerHeading}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><Building2 size={21}/></span><div><h2>{b.providers}</h2><p>{u.providerHint}</p></div></div>{options&&<span className={styles.providerMatch}>{options.providers.length} {options.providers.length===1?u.providerSingle:u.providerCount}</span>}</div>{(busy||(!options&&!error))&&<p role="status" className={styles.note}>{b.loadingProviders}</p>}{error&&!options&&!busy&&<button type="button" className={styles.secondary} onClick={()=>void prepare()}>{b.retry}</button>}{options&&!options.providers.length&&!busy&&<p className={styles.alert}>{t.noProviders}</p>}{options&&!stale&&!!options.providers.length&&providerChoices(busy)}<button type="button" className={styles.primary+" "+styles.continueButton} disabled={busy||stale||!providerId||!options} onClick={continueToDetails}>{b.continue}<ArrowRight size={17}/></button></section>
+      {visitSummary}
     </div>}
     {options&&!stale&&showDetails&&<section className={styles.bookingDetails}>
       <button type="button" className={styles.secondary} disabled={busy||addressSaving||!!quote} onClick={()=>{setStep("provider");resetTimes();}}><ArrowLeft size={15}/>{b.back}</button><div className={styles.bookingLayout}><div className={styles.bookingMain}>
@@ -337,7 +355,7 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
           <button type="button" className={styles.primary} disabled={busy} onClick={()=>void confirm()}>{busy?t.loading:b.confirm}<ArrowRight size={18}/></button>
         </>}
       </div>
-</div><aside className={styles.panel+" "+styles.orderPanel}><div className={styles.orderHeading}><HeartPulse size={19}/><h2>{u.visitSummary}</h2></div><div className={styles.orderBody}><div className={styles.totalBox}><span>{quoted?b.total:t.estimate}</span><strong>{quoted?amount(quoted.amountHalalas):estimate===null?"\u2014":amount(estimate)}</strong><p>{u.priceHint}</p></div><dl className={styles.summaryRows}><div><BriefcaseMedical size={16}/><dt>{u.included}</dt><dd>{cart.items.map(item=>ar?item.nameAr||item.name:item.name).join(", ")}</dd></div><div><Building2 size={16}/><dt>{u.selected}</dt><dd>{provider?.name??u.notSelected}</dd></div><div><MapPin size={16}/><dt>{b.address}</dt><dd>{addressLabel??u.notSelected}</dd></div><div><Clock3 size={16}/><dt>{b.dateSlot}</dt><dd>{time?displayDate+" · "+displayTime:u.notSelected}</dd></div></dl><p className={styles.summaryFooter}>{t.oneVisit}</p></div></aside></div>
+</div>{visitSummary}</div>
     </section>}
     {picker&&showDetails&&!!providerId&&!!addressId&&<BookingTimePicker locale={locale} lines={lines} providerId={providerId} addressId={addressId} initialDate={date} initialTime={time} onEditAddress={()=>{editAddress(true);document.getElementById("visit-address")?.scrollIntoView({block:"center"});}} onClose={()=>setPicker(false)} onSelect={(nextDate,nextTime,value)=>{setDate(nextDate);setTime(nextTime);setSelectedVisit(value);setQuote(null);setPicker(false);}}/>}
   </div></div>;
