@@ -34,12 +34,12 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
  };
  const copy=ar?{
    manual:"إدخال العنوان يدوياً",verify:"جارٍ التحقق من العنوان…",results:"اختر العنوان المطابق",noMatches:"لم نجد عنواناً مطابقاً. أضف اسم الشارع والحي أو حدد الموقع على الخريطة.",
-   lookupFailed:"تعذر البحث عن العنوان. حدد الموقع على الخريطة واكتب عنوان الزيارة.",
+   lookupFailed:"البحث عن العناوين غير متاح حالياً. استخدم موقعك الحالي أو أدخل إحداثيات الموقع.",
    namePin:"اكتب عنوان الشارع والمبنى للموقع المحدد.",refine:"حدد المبنى على الخريطة لتأكيد موقع الزيارة.",
    savedUnconfirmed:"تعذر تأكيد حفظ العنوان. أعد تحميل العناوين قبل المحاولة مرة أخرى.",
  }:{
    manual:"Type address manually",verify:"Checking address…",results:"Choose the matching address",noMatches:"No matching address found. Add the street and district, or choose the location on the map.",
-   lookupFailed:"Address lookup is unavailable. Choose the location on the map and enter the visit address.",
+   lookupFailed:"Address lookup is temporarily unavailable. Use your current location or enter the location coordinates.",
    namePin:"Enter the street and building address for this location.",refine:"Set the pin on the building to confirm the visit location.",
    savedUnconfirmed:"The saved address could not be confirmed. Reload your addresses before saving again.",
  };
@@ -62,7 +62,7 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
   try{
    const result=await lookupCartAddressAction(query);
    if(search){
-    if(!result.ok){setError(copy.lookupFailed);return;}
+    if(!result.ok){setError(result.code==="D4H_SESSION_UNAVAILABLE"||result.code==="INVALID_ADDRESS"?cartError(result.code,locale):copy.lookupFailed);return;}
     const match=result.value.length===1?result.value[0]:undefined;
     if(match&&!match.needsPin)return match;
     setMatches(result.value);
@@ -117,7 +117,7 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
  }
  function move(dx:number,dy:number){setCenter(unproject(pixel.x+dx,pixel.y+dy,zoom));}
  async function locate(){const request=++locationRequest.current;setLocating(true);setError("");onBusyChange(true);try{const point=await locateVisit(navigator.geolocation,typeof window==="undefined"||window.isSecureContext!==false);if(request!==locationRequest.current)return;choose(point);setCenter(point);setMap(false);await lookup(point);}catch(error){if(request!==locationRequest.current)return;const code=error instanceof VisitLocationError?error.code:"unavailable";setError(code==="denied"?u.permissionDenied:code==="timeout"?u.locationTimeout:code==="insecure"?u.locationInsecure:u.locationUnavailable);}finally{if(request===locationRequest.current){setLocating(false);onBusyChange(false);}}}
- const addressField=<label className={s.field+" "+s.addressField}>{valid&&!needsPin?labels.mapAddress:labels.address}<textarea ref={addressInput} name="address" maxLength={Math.max(0,1000-details.trim().length-(details.trim()?2:0))} value={address} onChange={event=>{manualLabel.current=!!event.target.value.trim();setAddress(event.target.value);setMatches([]);setError("");}} placeholder={valid?u.addressPlaceholder:ar?"اسم الشارع والحي والمدينة":"Street name, district, and city"}/></label>;
+ const addressField=<label className={s.field+" "+s.addressField}>{valid&&!needsPin?labels.mapAddress:labels.address}<textarea ref={addressInput} name="address" maxLength={Math.max(0,1000-details.trim().length-(details.trim()?2:0))} value={address} onChange={event=>{manualLabel.current=!!event.target.value.trim();setAddress(event.target.value);setMatches([]);setError("");}} placeholder={valid?u.addressPlaceholder:ar?"رقم المنزل، اسم الشارع، الحي والمدينة":"House number, street, district, and city"}/></label>;
  const detailsField=<label className={s.field}>{labels.details}<input name="addressDetails" value={details} onChange={event=>setDetails(event.target.value)} placeholder={labels.detailsHint} maxLength={Math.max(0, Math.min(300,998-address.trim().length))}/></label>;
  const submitButton=<button type="submit" className={s.primary} disabled={needsPin||saveUnconfirmed||busy||locating||searching||(showMap?!valid:!address.trim())}>
    {searching?copy.verify:busy?"…":t.save}
@@ -150,6 +150,7 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
      {addressField}
      {!valid&&submitButton}
    </div>
+   {!valid&&<p className={s.note}>{ar?"أضف اسم الشارع والحي والمدينة حتى نتمكن من تحديد موقع الزيارة.":"Include the street, district, and city so we can locate your visit."}</p>}
    {valid&&!needsPin&&detailsField}
    {matches.length>0&&<div className={s.addressResults} role="group" aria-label={copy.results}>
      <strong>{copy.results}</strong>

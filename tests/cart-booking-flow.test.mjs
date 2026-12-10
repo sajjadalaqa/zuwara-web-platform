@@ -273,11 +273,14 @@ test("private address lookup uses the linked D4H bearer and the raw search and r
   assert.equal(calls[0].url.pathname,"/api/platform/v2/geocoder/search");
   assert.equal(calls[1].url.pathname,"/api/platform/v2/geocoder/reverse");
   assert.ok(calls.every(call=>call.options.headers.Authorization==="Bearer linked-d4h-token"&&call.options.redirect==="error"));
+  delete process.env.VISIT_GEOCODER_URL;
+  assert.equal((await api.lookupCartAddressAction("Riyadh")).ok,true);
+  assert.equal(calls[2].url.href,calls[0].url.href);
   process.env.VISIT_GEOCODER_URL="https://example.com/geocoder";
   assert.equal((await api.lookupCartAddressAction("Riyadh")).code,"GEOCODER_UNAVAILABLE");
   patient=null;
   assert.equal((await api.lookupCartAddressAction("Riyadh")).code,"D4H_SESSION_UNAVAILABLE");
-  assert.equal(calls.length,2);
+  assert.equal(calls.length,3);
  }finally{
   globalThis.fetch=priorFetch;
   if(priorGeocoder===undefined)delete process.env.VISIT_GEOCODER_URL;else process.env.VISIT_GEOCODER_URL=priorGeocoder;

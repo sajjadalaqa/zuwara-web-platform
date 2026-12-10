@@ -1,5 +1,6 @@
 "use server";
 import {availabilityDiagnostic,type AvailabilityStage,type CoverageContext} from "@/lib/cart/availability-errors";
+import { randomUUID } from "node:crypto";
 import { getLocale } from "next-intl/server";
 import { unstable_rethrow } from "next/navigation";
 import { CartError, prepareCart, cartSlots, previewCart, createCart, payCart, resumeCart, type CartInput } from "@/lib/api/d4h/cart";
@@ -27,10 +28,9 @@ export async function lookupCartAddressAction(query: string | { lat: number; lon
     const patient = await readD4hSession();
     if (!patient) throw new CartError("D4H_SESSION_UNAVAILABLE");
 
-    const base = process.env.VISIT_GEOCODER_URL;
-    if (!base) throw new CartError("GEOCODER_UNAVAILABLE");
-    const url = new URL(base);
     const api = new URL(process.env.D4H_V2_API_BASE_URL ?? "https://dashboardvisit.zuwara.sa/api/platform/v2");
+    const base = process.env.VISIT_GEOCODER_URL?.trim();
+    const url = base ? new URL(base) : new URL(api.pathname.replace(/\/$/, "") + "/geocoder", api.origin);
     if (url.protocol !== "https:" || url.origin !== api.origin || url.username || url.password || url.search || url.hash) {
       throw new CartError("GEOCODER_UNAVAILABLE");
     }
@@ -50,12 +50,16 @@ export async function lookupCartAddressAction(query: string | { lat: number; lon
       url.searchParams.set("lat", String(query.lat));
       url.searchParams.set("lon", String(query.long));
     }
+    const requestId = randomUUID();
     const response = await fetch(url, {
-      headers: { Accept: "application/json", Authorization: `Bearer ${patient.access_token}` },
+      headers: { Accept: "application/json", Authorization: `Bearer ${patient.access_token}`, "X-Request-ID": requestId },
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) throw new CartError("GEOCODER_UNAVAILABLE");
-    const data: unknown = await response.json();
+    if (!response.ok) {
+      console.error("[checkout-geocoder]", { requestId, operation: search ? "search" : "reverse", status: response.status });
+      throw new CartError("GEOCODER_UNAVAILABLE");
+    }
+    const data: unknown = await response.json().catch(() => null);
     if ((search && !Array.isArray(data)) || (!search && (!data || typeof data !== "object" || Array.isArray(data)))) {
       throw new CartError("GEOCODER_UNAVAILABLE");
     }
