@@ -530,6 +530,9 @@
 .bookingLayout > .providerSection { margin-block-start: 0; }
 
 .reviewDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: min(640px, calc(100% - 28px));
   max-height: calc(100dvh - 32px);
   padding: 0;
