@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation"; 
 import {
   Video, CalendarClock, BriefcaseMedical, HeartHandshake, ScanLine,
   Stethoscope, Syringe, Microscope, Pill, Search, ChevronLeft, ChevronRight,
-  ArrowUpRight, SearchX, type LucideIcon,
+  ArrowUpRight, SearchX, X, type LucideIcon,
 } from "lucide-react";
 import styles from "./categories.module.css";
 import { SafeImage } from "@/components/SafeImage";
@@ -57,16 +58,14 @@ export default function CategoriesView({ categories }: { categories: Category[] 
 
   return (
     <main className={styles.page}>
-      <section className={styles.hero}>
-        <div className={styles.container}>
-          <span className={styles.badge}>{t("badge")}</span>
-          <h1 className={styles.title}>
+      <section className={styles.container + " " + styles.hero} aria-labelledby="categories-title">
+        <div className={styles.heroContent}>
+          <h1 id="categories-title" className={styles.title}>
             {t("title")} <span>{t("titleAccent")}</span>
           </h1>
           <p className={styles.subtitle}>{t("subtitle")}</p>
-
-          <label className={styles.search}>
-            <Search size={18} aria-hidden />
+          <div className={styles.search}>
+            <Search size={19} aria-hidden="true" />
             <input
               type="search"
               value={query}
@@ -74,11 +73,23 @@ export default function CategoriesView({ categories }: { categories: Category[] 
               placeholder={t("search")}
               aria-label={t("search")}
             />
-          </label>
+            {query && <button type="button" onClick={() => { setQuery(""); setPage(1); }} aria-label={t("clear")}>
+              <X size={17} aria-hidden="true" />
+            </button>}
+          </div>
+        </div>
+        <div className={styles.heroVisual} aria-hidden="true">
+          <Image src="/images/therapy-consultant-transparent.png" alt="" fill sizes="(max-width: 680px) 1px, 420px" />
         </div>
       </section>
 
-      <section className={styles.container}>
+      <section className={styles.container} aria-labelledby="category-results">
+        <header className={styles.resultsHeader}>
+          <h2 id="category-results">{t("metaTitle")}</h2>
+          {filtered.length > 0 && <span role="status">
+            {t("showing", { from: start + 1, to: Math.min(start + perPage, filtered.length), total: filtered.length })}
+          </span>}
+        </header>
         {visible.length === 0 ? (
           <div className={styles.empty}>
             <SearchX size={32} aria-hidden />
@@ -90,14 +101,14 @@ export default function CategoriesView({ categories }: { categories: Category[] 
           <ul className={styles.grid}>
             {visible.map((c) => {
               const Icon = ICONS[c.icon ?? ""] ?? Stethoscope;
+              const title = label(c);
+              const description = (isAr ? c.descriptionAr : c.description)?.trim();
               return (
                 <li key={c.id}>
                   <Link href={c.href} className={styles.card}>
                     <span className={styles.iconWrap}>{c.imageUrl ? <SafeImage src={c.imageUrl} alt="" width={40} height={40} fallbackIcon="home" /> : <Icon size={30} strokeWidth={1.7} />}</span>
-                    <h2 className={styles.cardTitle}>{label(c)}</h2>
-                    <p className={styles.cardText}>
-                      {(isAr ? c.descriptionAr : c.description) ?? t("cardHint")}
-                    </p>
+                    <h3 className={styles.cardTitle}>{title}</h3>
+                    {description && description !== title && <p className={styles.cardText}>{description}</p>}
                     <span className={styles.cardCta}>
                       {t("explore")} <ArrowUpRight size={16} aria-hidden />
                     </span>
@@ -120,16 +131,10 @@ export default function CategoriesView({ categories }: { categories: Category[] 
                   {[4, 8, 12, 24].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
-              <span>
-                {t("showing", {
-                  from: start + 1,
-                  to: Math.min(start + perPage, filtered.length),
-                  total: filtered.length,
-                })}
-              </span>
+
             </div>
 
-            <nav className={styles.pager} aria-label={t("pagination")}>
+            {pages > 1 && <nav className={styles.pager} aria-label={t("pagination")}>
               <button disabled={current === 1} onClick={() => setPage(current - 1)} aria-label={t("previous")}>
                 <Prev size={16} /> <span>{t("previous")}</span>
               </button>
@@ -146,7 +151,7 @@ export default function CategoriesView({ categories }: { categories: Category[] 
               <button disabled={current === pages} onClick={() => setPage(current + 1)} aria-label={t("next")}>
                 <span>{t("next")}</span> <Next size={16} />
               </button>
-            </nav>
+            </nav>}
           </div>
         )}
       </section>
