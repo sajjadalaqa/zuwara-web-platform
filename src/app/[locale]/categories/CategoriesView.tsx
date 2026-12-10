@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation"; 
 import {
@@ -77,9 +76,6 @@ export default function CategoriesView({ categories }: { categories: Category[] 
               <X size={17} aria-hidden="true" />
             </button>}
           </div>
-        </div>
-        <div className={styles.heroVisual} aria-hidden="true">
-          <Image src="/images/therapy-consultant-transparent.png" alt="" fill sizes="(max-width: 680px) 1px, 420px" />
         </div>
       </section>
 
