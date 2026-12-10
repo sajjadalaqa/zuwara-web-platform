@@ -45,7 +45,7 @@ function updatePayments(identity:string,value:CartGroup){
   }catch{return null;}
 }
 
-export default function CartView({locale,identity,walletBalance=null}:{locale:string;identity:string|null;walletBalance?:{balanceHalalas:number;currency:string}|null}) {
+export default function CartView({locale,identity,walletBalance=null,mapboxToken}:{locale:string;identity:string|null;mapboxToken?:string;walletBalance?:{balanceHalalas:number;currency:string}|null}) {
   const params=useSearchParams(); const viewItems=params.get("view")==="items";
   const cart=useServiceCart(),ready=useCartReady(),t=cartCopy(locale),ar=locale==="ar";
   const [busy,setBusy]=useState(false),operation=useRef(false);
@@ -323,7 +323,7 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
           <button type="button" className={styles.iconAction} disabled={addressLocked||addingAddress} title={needsLocation?ui.locate:ui.changeAddress} aria-label={needsLocation?ui.locate:ui.changeAddress} onClick={()=>editAddress(true)}><Pencil size={18}/></button>
         </div>}
         {(!options.addresses.length||addingAddress)?<>
-          <VisitAddressForm key={(editingAddress?addressId:"new")+":"+addressSource} locale={locale} initialMode={addressSource} editing={editingAddress&&selectedAddress?{...selectedAddress,label:resolvedPin??selectedAddress.label}:undefined} disabled={busy||!!quote} onBusyChange={setAddressSaving} onSaved={address=>{
+          <VisitAddressForm key={(editingAddress?addressId:"new")+":"+addressSource} locale={locale} mapboxToken={mapboxToken} initialMode={addressSource} editing={editingAddress&&selectedAddress?{...selectedAddress,label:resolvedPin??selectedAddress.label}:undefined} disabled={busy||!!quote} onBusyChange={setAddressSaving} onSaved={address=>{
             setOptions(current=>current?{...current,addresses:current.addresses.some(a=>a.id===address.id)?current.addresses.map(a=>a.id===address.id?address:a):[address,...current.addresses]}:current);
             setAddressId(address.id);setAddingAddress(false);setEditingAddress(false);setAddressSource("text");resetTimes();
           }}/>

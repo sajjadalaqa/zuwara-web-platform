@@ -7,7 +7,6 @@ import ts from 'typescript';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 const dependency=createRequire(import.meta.url);
-process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN="pk.test-token";
 function load(path,mocks={}){const {outputText}=ts.transpileModule(fs.readFileSync(new URL('../'+path,import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}});const exports={};new Function('require','exports',outputText)(name=>name in mocks?mocks[name]:dependency(name),exports);return exports;}
 const model=load('src/lib/cart/model.ts'),copy=load('src/lib/cart/copy.ts'),booking=load('src/lib/cart/booking-copy.ts'),availabilityErrors=load('src/lib/cart/availability-errors.ts');
 const addressLocation=load("src/lib/cart/address-location.ts");
@@ -58,7 +57,7 @@ test('empty availability and backend coverage errors remain distinct',async()=>{
 test('current location visibly selects a pin and fills an editable address label before saving',async()=>{
  const prior=Object.getOwnPropertyDescriptor(globalThis,'navigator');
  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{geolocation:{getCurrentPosition:success=>success({coords:{latitude:24.75,longitude:46.7}})}}});
- const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',disabled:false,onSaved:()=>{},onBusyChange:()=>{}},{'@/app/[locale]/cart/actions':{lookupCartAddressAction:async()=>({ok:true,value:[{label:'King Fahd Road, Riyadh'}]})},'@/lib/cart/booking-copy':booking,'@/lib/cart/availability-errors':availabilityErrors,'@/lib/cart/copy':copy,'./Cart.module.css':css});
+ const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',mapboxToken:'pk.test-token',disabled:false,onSaved:()=>{},onBusyChange:()=>{}},{'@/app/[locale]/cart/actions':{lookupCartAddressAction:async()=>({ok:true,value:[{label:'King Fahd Road, Riyadh'}]})},'@/lib/cart/booking-copy':booking,'@/lib/cart/availability-errors':availabilityErrors,'@/lib/cart/copy':copy,'./Cart.module.css':css});
  try{let tree=h.render();assert.equal(button(tree,'Find address').props.disabled,true);await button(tree,'Use Current Location').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.750000');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.700000');assert.equal(button(tree,'Save address').props.disabled,false);assert.ok(renderToStaticMarkup(tree).includes('Location captured'));assert.equal(nodes(tree,n=>n.props.name==='address')[0].props.value,'King Fahd Road, Riyadh');button(tree,'Choose from map').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.type==='img'&&n.props.src?.startsWith('https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/')&&n.props.src.endsWith('access_token=pk.test-token')).length,15);const map=nodes(tree,n=>n.type==='button'&&n.props['aria-label']==='Click the map to select your visit location.')[0];map.props.onClick({clientX:256,clientY:160,currentTarget:{getBoundingClientRect:()=>({left:0,top:0,width:512,height:320})}});await flush();tree=h.render();assert.equal(button(tree,'Save address').props.disabled,false);button(tree,'Close').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.750000');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.700000');}finally{h.dispose();if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator;}
 });
 
@@ -102,7 +101,7 @@ test('location permission denial is not retried and blocked or insecure contexts
 });
 test('denied location permission displays actionable browser guidance while leaving map selection usable',async()=>{
  const prior=Object.getOwnPropertyDescriptor(globalThis,'navigator');Object.defineProperty(globalThis,'navigator',{configurable:true,value:{geolocation:{getCurrentPosition(_success,failure){failure({code:1});}}}});
- const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',disabled:false,onSaved:()=>{},onBusyChange:()=>{}},{'@/app/[locale]/cart/actions':{},'@/lib/cart/booking-copy':booking,'@/lib/cart/copy':copy,'./Cart.module.css':css});
+ const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',mapboxToken:'pk.test-token',disabled:false,onSaved:()=>{},onBusyChange:()=>{}},{'@/app/[locale]/cart/actions':{},'@/lib/cart/booking-copy':booking,'@/lib/cart/copy':copy,'./Cart.module.css':css});
  try{let tree=h.render();await button(tree,'Use Current Location').props.onClick();tree=h.render();const html=renderToStaticMarkup(tree);assert.ok(html.includes('Location access is blocked'));assert.ok(html.includes('browser address bar'));assert.equal(button(tree,'Find address').props.disabled,true);button(tree,'Choose from map').props.onClick();tree=h.render();assert.ok(nodes(tree,n=>n.props['aria-label']==='Click the map to select your visit location.').length);}finally{h.dispose();if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator;}
 });
 
@@ -132,7 +131,7 @@ test('normal service UI accepts an arbitrary clock time with no slots and retain
 test("typed addresses can be matched and saved with the selected coordinates",async()=>{
  const calls=[];
  let saved;
- const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',disabled:false,onSaved:value=>{saved=value;},onBusyChange:()=>{}},{
+ const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',mapboxToken:'pk.test-token',disabled:false,onSaved:value=>{saved=value;},onBusyChange:()=>{}},{
   '@/app/[locale]/cart/actions':{
    lookupCartAddressAction:async query=>{calls.push(query);return {ok:true,value:[{label:'Building 22, Riyadh',lat:24.75,long:46.7,needsPin:false}]};},
    saveCartAddressAction:async fd=>{calls.push(Object.fromEntries(fd));return {ok:true,value:{id:12,label:'Building 22, Riyadh'}};},
@@ -210,7 +209,7 @@ test("map populates the selected location and combines it with typed delivery de
  try{
   for(const lookupWorks of [true,false]){
    let saved;
-   const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',disabled:false,initialMode:'map',onSaved:()=>{},onBusyChange:()=>{}},{
+   const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',mapboxToken:'pk.test-token',disabled:false,initialMode:'map',onSaved:()=>{},onBusyChange:()=>{}},{
     '@/app/[locale]/cart/actions':{
      lookupCartAddressAction:async()=>lookupWorks?{ok:true,value:[{label:'King Fahd Road, Riyadh',needsPin:false}]}:{ok:false},
      saveCartAddressAction:async fd=>{saved=Object.fromEntries(fd);return {ok:true,value:{id:12,label:saved.address}};},
@@ -389,4 +388,24 @@ test("adding a service confirms the save and links to cart items",()=>{
   assert.equal(quantity,2);
   assert.equal(opened,1);
  }finally{h.dispose();}
+});
+
+test("the checkout page passes only a browser-safe Mapbox token from the server environment",async()=>{
+ const key="NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN";
+ const previous=process.env[key];
+ const Page=load("src/app/[locale]/cart/page.tsx",{
+  "@/lib/auth/session":{readSession:async()=>({session:{access_expires_at:"2099-01-01"},user:{id:"patient"}})},
+  "@/lib/cart/copy":copy,
+  "../dashboard/wallet/balance":{loadWalletBalance:async()=>null},
+  "./CartView":{default:()=>null},
+ }).default;
+ const props={params:Promise.resolve({locale:"en"})};
+ try{
+  process.env[key]="pk.test-token";
+  assert.equal((await Page(props)).props.mapboxToken,"pk.test-token");
+  process.env[key]="sk.test-token";
+  assert.equal((await Page(props)).props.mapboxToken,undefined);
+ }finally{
+  if(previous===undefined)delete process.env[key];else process.env[key]=previous;
+ }
 });

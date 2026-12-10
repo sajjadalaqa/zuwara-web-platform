@@ -13,19 +13,17 @@ import type {HomeAddress} from "@/lib/api/d4h/bookings";
 import baseStyles from "./Cart.module.css";
 const s={...baseStyles,...premium};
 const tileSize=256;
-const mapboxToken=process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim()??"";
-const hasMapboxToken=/^pk\.[\w.-]+$/.test(mapboxToken);
 const mapboxTiles="https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles";
 type Point={lat:number;long:number};
 type Match=Point & {label:string;needsPin:boolean};
 const project=(p:Point,z:number)=>{const scale=tileSize*2**z,lat=Math.max(-85,Math.min(85,p.lat))*Math.PI/180;return {x:(p.long+180)/360*scale,y:(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2*scale};};
 const unproject=(x:number,y:number,z:number):Point=>{const scale=tileSize*2**z;return {lat:Math.atan(Math.sinh(Math.PI*(1-2*y/scale)))*180/Math.PI,long:((x/scale*360)%360+360)%360-180};};
-export default function VisitAddressForm({locale,disabled,editing,initialMode="text",onSaved,onBusyChange}:{locale:string;disabled:boolean;editing?:HomeAddress;initialMode?:"text"|"map"|"current";onSaved:(address:HomeAddress)=>void;onBusyChange:(busy:boolean)=>void}){
+export default function VisitAddressForm({locale,disabled,editing,mapboxToken="",initialMode="text",onSaved,onBusyChange}:{locale:string;disabled:boolean;editing?:HomeAddress;mapboxToken?:string;initialMode?:"text"|"map"|"current";onSaved:(address:HomeAddress)=>void;onBusyChange:(busy:boolean)=>void}){
  const t=bookingCopy(locale),u=experienceCopy(locale),[lat,setLat]=useState(editing?.legacyPin?.lat.toFixed(6)??""),[long,setLong]=useState(editing?.legacyPin?.long.toFixed(6)??""),[map,setMap]=useState(initialMode==="map"),[center,setCenter]=useState<Point>(editing?.legacyPin??{lat:24.7136,long:46.6753}),[zoom,setZoom]=useState(13),[busy,setBusy]=useState(false),[locating,setLocating]=useState(false),[error,setError]=useState("");
  const [address,setAddress]=useState(editing&&!legacyPinLabel(editing.label)?editing.label:""),[accuracy,setAccuracy]=useState<number|null>(null);
  const [details,setDetails]=useState("");
  const [mapFailed,setMapFailed]=useState(false);
- const showMap=map&&hasMapboxToken&&!mapFailed;
+ const showMap=map&&!!mapboxToken&&!mapFailed;
  const ar=locale==="ar";
  const labels=ar?{
   address:"عنوان الزيارة",mapAddress:"الموقع المحدد",details:"تفاصيل المنزل والشارع",detailsHint:"رقم المنزل، الشارع، المبنى أو الشقة (اختياري)",

@@ -6,4 +6,13 @@ import CartView from "./CartView";
 type Props={params:Promise<{locale:string}>};
 export async function generateMetadata({params}:Props):Promise<Metadata>{const {locale}=await params;return {title:cartCopy(locale).cart,robots:{index:false,follow:false}};}
 async function cartIdentity(){const session=await readSession();return session&&Date.parse(session.session.access_expires_at)>Date.now()+15000?session.user.id:null;}
-export default async function CartPage({params}:Props){const {locale}=await params,identity=await cartIdentity();const walletBalance=identity?await loadWalletBalance():null;return <CartView walletBalance={walletBalance} key={identity??"guest"} locale={locale} identity={identity}/>;}
+export default async function CartPage({params}:Props){
+  const {locale}=await params;
+  const identity=await cartIdentity();
+  const walletBalance=identity?await loadWalletBalance():null;
+  // Read from the running server so a prebuilt deployment can supply its own public token.
+  const runtimeEnv=process.env;
+  const token=runtimeEnv.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim()||process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim();
+  const mapboxToken=identity&&token&&/^pk\.[\w.-]+$/.test(token)?token:undefined;
+  return <CartView walletBalance={walletBalance} key={identity??"guest"} locale={locale} identity={identity} mapboxToken={mapboxToken}/>;
+}
