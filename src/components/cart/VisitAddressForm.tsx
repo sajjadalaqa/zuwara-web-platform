@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Map tiles render at their native 256px size. */
 import {useEffect,useRef,useState} from "react";
-import {MapPin,Navigation,CheckCircle2,LoaderCircle,Plus,Minus,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Search,Map as MapIcon,MapPinOff} from "lucide-react";
+import {MapPin,Navigation,CheckCircle2,LoaderCircle,Plus,Minus,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Pencil,Map as MapIcon,MapPinOff} from "lucide-react";
 import {lookupCartAddressAction,saveCartAddressAction} from "@/app/[locale]/cart/actions";
 import {legacyPinLabel} from "@/lib/cart/address-location";
 import {experienceCopy} from "@/lib/cart/experience-copy";
@@ -33,12 +33,12 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
   lookup:"Looking up the selected location…",
  };
  const copy=ar?{
-   find:"ابحث عن العنوان",results:"اختر العنوان المطابق",noMatches:"لم نجد عنواناً مطابقاً. أضف اسم الشارع والحي أو حدد الموقع على الخريطة.",
+   manual:"إدخال العنوان يدوياً",verify:"جارٍ التحقق من العنوان…",results:"اختر العنوان المطابق",noMatches:"لم نجد عنواناً مطابقاً. أضف اسم الشارع والحي أو حدد الموقع على الخريطة.",
    lookupFailed:"تعذر البحث عن العنوان. حدد الموقع على الخريطة واكتب عنوان الزيارة.",
    namePin:"اكتب عنوان الشارع والمبنى للموقع المحدد.",refine:"حدد المبنى على الخريطة لتأكيد موقع الزيارة.",
    savedUnconfirmed:"تعذر تأكيد حفظ العنوان. أعد تحميل العناوين قبل المحاولة مرة أخرى.",
  }:{
-   find:"Find address",results:"Choose the matching address",noMatches:"No matching address found. Add the street and district, or choose the location on the map.",
+   manual:"Type address manually",verify:"Checking address…",results:"Choose the matching address",noMatches:"No matching address found. Add the street and district, or choose the location on the map.",
    lookupFailed:"Address lookup is unavailable. Choose the location on the map and enter the visit address.",
    namePin:"Enter the street and building address for this location.",refine:"Set the pin on the building to confirm the visit location.",
    savedUnconfirmed:"The saved address could not be confirmed. Reload your addresses before saving again.",
@@ -63,6 +63,8 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
    const result=await lookupCartAddressAction(query);
    if(search){
     if(!result.ok){setError(copy.lookupFailed);return;}
+    const match=result.value.length===1?result.value[0]:undefined;
+    if(match&&!match.needsPin)return match;
     setMatches(result.value);
     if(!result.value.length)setError(copy.noMatches);
     return;
@@ -86,18 +88,19 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
   const label=address.trim();
   const extra=details.trim();
   if(legacyPinLabel(label)){setError(copy.namePin);addressInput.current?.focus();return;}
-  if(!valid){if(!showMap&&label)await lookup(label);return;}
-
+  if(!label){
+    setError(copy.namePin);
+    addressInput.current?.focus();
+    return;
+  }
   const fd=new FormData(event.currentTarget);
-  fd.set("lat",lat);
-  fd.set("long",long);
+  let point=valid?{lat:Number(lat),long:Number(long)}:undefined;
+  if(!point&&!showMap)point=await lookup(label);
+  if(!point)return;
+  fd.set("lat",point.lat.toFixed(6));
+  fd.set("long",point.long.toFixed(6));
   setBusy(true);onBusyChange(true);setError("");
   try{
-   if(!label){
-    setError(copy.namePin);
-    requestAnimationFrame(()=>addressInput.current?.focus());
-    return;
-   }
    const fullAddress=extra&&extra!==label?extra+", "+label:label;
    if(fullAddress.length>1000){setError(tooLong);return;}
    fd.set("address",fullAddress);
@@ -116,8 +119,29 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
  async function locate(){const request=++locationRequest.current;setLocating(true);setError("");onBusyChange(true);try{const point=await locateVisit(navigator.geolocation,typeof window==="undefined"||window.isSecureContext!==false);if(request!==locationRequest.current)return;choose(point);setCenter(point);setMap(false);await lookup(point);}catch(error){if(request!==locationRequest.current)return;const code=error instanceof VisitLocationError?error.code:"unavailable";setError(code==="denied"?u.permissionDenied:code==="timeout"?u.locationTimeout:code==="insecure"?u.locationInsecure:u.locationUnavailable);}finally{if(request===locationRequest.current){setLocating(false);onBusyChange(false);}}}
  const addressField=<label className={s.field+" "+s.addressField}>{valid&&!needsPin?labels.mapAddress:labels.address}<textarea ref={addressInput} name="address" maxLength={Math.max(0,1000-details.trim().length-(details.trim()?2:0))} value={address} onChange={event=>{manualLabel.current=!!event.target.value.trim();setAddress(event.target.value);setMatches([]);setError("");}} placeholder={valid?u.addressPlaceholder:ar?"اسم الشارع والحي والمدينة":"Street name, district, and city"}/></label>;
  const detailsField=<label className={s.field}>{labels.details}<input name="addressDetails" value={details} onChange={event=>setDetails(event.target.value)} placeholder={labels.detailsHint} maxLength={Math.max(0, Math.min(300,998-address.trim().length))}/></label>;
- const submitButton=<button type="submit" className={s.primary} disabled={needsPin||saveUnconfirmed||busy||locating||searching||(showMap?!valid:!address.trim())}>{!showMap&&!valid&&<Search size={16} aria-hidden="true"/>}{busy||searching?"...":showMap||valid?t.save:copy.find}</button>;
+ const submitButton=<button type="submit" className={s.primary} disabled={needsPin||saveUnconfirmed||busy||locating||searching||(showMap?!valid:!address.trim())}>
+   {searching?copy.verify:busy?"…":t.save}
+ </button>;
  return <form className={s.addressForm} noValidate onSubmit={submit}><fieldset disabled={disabled||busy||locating||searching}>
+ <div className={s.addressMethods} role="group" aria-label={ar?"طريقة إدخال العنوان":"Address entry method"}>
+   <button type="button" data-active={!map||undefined} onClick={()=>{setMap(false);setMapFailed(false);requestAnimationFrame(()=>addressInput.current?.focus());}}>
+     <span className={s.addressMethodIcon}><Pencil size={19} aria-hidden="true"/></span><span>{copy.manual}</span>
+   </button>
+   <button type="button" aria-expanded={showMap} data-active={showMap||undefined} onClick={()=>{setMap(!showMap);setMapFailed(false);}}>
+     <span className={s.addressMethodIcon}><MapIcon size={19} aria-hidden="true"/></span><span>{showMap?t.close:t.map}</span>
+   </button>
+   <button type="button" disabled={locating} ref={node=>{if(node&&initialMode==="current"&&!startedLocation.current){startedLocation.current=true;requestAnimationFrame(()=>{if(node.isConnected)node.click();});}}} onClick={locate}>
+     <span className={s.addressMethodIcon}>{locating?<LoaderCircle size={19} className={s.spinning} aria-hidden="true"/>:<Navigation size={19} aria-hidden="true"/>}</span>
+     <span>{locating?u.findingLocation:t.location}</span>
+   </button>
+ </div>
+ {map&&!showMap&&<div role="status" className={s.mapUnavailable}>
+   <MapPinOff size={19} aria-hidden="true"/>
+   <div>
+     <strong>{ar?"الخريطة غير متاحة":"Map unavailable"}</strong>
+     <p>{mapFailed?(ar?"حاول فتح الخريطة مرة أخرى، أو ابحث عن عنوانك أدناه.":"Try opening the map again or search for your address below."):(ar?"ابحث عن عنوانك أدناه أو استخدم موقعك الحالي.":"Type your address below or use your current location.")}</p>
+   </div>
+ </div>}
  {!showMap&&<div className={s.addressSearchPanel}>
    {valid&&!needsPin&&<div className={s.locationStatus} role="status">
      <CheckCircle2 size={19} aria-hidden="true"/><div><strong>{u.locationFound}</strong><p>{u.locationReady}</p></div>
@@ -134,22 +158,6 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
        if(match.needsPin){setNeedsPin(true);setMap(true);setError(copy.refine);}
      }}><MapPin size={16} aria-hidden="true"/>{match.label}</button>)}
    </div>}
- </div>}
- <div className={s.addressMethods}>
-   <button type="button" aria-expanded={showMap} data-active={showMap||undefined} onClick={()=>{setMap(!showMap);setMapFailed(false);}}>
-     <span className={s.addressMethodIcon}><MapIcon size={19} aria-hidden="true"/></span><span>{showMap?t.close:t.map}</span>
-   </button>
-   <button type="button" disabled={locating} ref={node=>{if(node&&initialMode==="current"&&!startedLocation.current){startedLocation.current=true;requestAnimationFrame(()=>{if(node.isConnected)node.click();});}}} onClick={locate}>
-     <span className={s.addressMethodIcon}>{locating?<LoaderCircle size={19} className={s.spinning} aria-hidden="true"/>:<Navigation size={19} aria-hidden="true"/>}</span>
-     <span>{locating?u.findingLocation:t.location}</span>
-   </button>
- </div>
- {map&&!showMap&&<div role="status" className={s.mapUnavailable}>
-   <MapPinOff size={19} aria-hidden="true"/>
-   <div>
-     <strong>{ar?"الخريطة غير متاحة":"Map unavailable"}</strong>
-     <p>{mapFailed?(ar?"حاول فتح الخريطة مرة أخرى، أو ابحث عن عنوانك أدناه.":"Try opening the map again or search for your address below."):(ar?"ابحث عن عنوانك أدناه أو استخدم موقعك الحالي.":"Search for your address below or use your current location.")}</p>
-   </div>
  </div>}
  {error&&!showMap&&<p role="alert" className={s.alert}>{error}</p>}
  {(locating||searching)&&<p role="status" className={s.note}>{locating?u.findingLocation:labels.lookup}</p>}
