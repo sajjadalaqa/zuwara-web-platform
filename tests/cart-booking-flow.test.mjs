@@ -38,8 +38,16 @@ function cartHarness(value=options,lookupCartAddressAction=async()=>({ok:false})
  '@/lib/cart/model':model,'@/lib/cart/availability-errors':availabilityErrors,'@/lib/cart/copy':copy,'@/lib/cart/booking-copy':booking,
  '@/components/cart/Cart.module.css':css,'./actions':{lookupCartAddressAction,prepareCartAction:async()=>{discovered++;return {ok:true,value};}},
  });return {h,picker,discovered:()=>discovered};}
-test('cart discovers matching providers but requires an explicit choice even for a sole provider',async()=>{const restore=setup();const {h,picker,discovered}=cartHarness();try{let tree=h.render();await flush();tree=h.render();assert.equal(discovered(),1);const choices=nodes(tree,n=>n.props.name==='cart-provider');assert.equal(choices[0].props.checked,false);assert.equal(button(tree,'Continue').props.disabled,true);assert.equal(choices.length,1);choices[0].props.onChange();tree=h.render();assert.equal(button(tree,'Continue').props.disabled,false);assert.ok(!renderToStaticMarkup(tree).includes('Booking Date &amp; Slot'));button(tree,'Continue').props.onClick();tree=h.render();const html=renderToStaticMarkup(tree);assert.ok(html.includes('Book Services'));assert.ok(html.includes('Your Address'));assert.ok(html.includes('Description'));assert.ok(html.includes('Choose Date &amp; Time'));assert.ok(!html.includes('Find available times'));button(tree,'Choose Date & Time').props.onClick();tree=h.render();const dialog=nodes(tree,n=>n.type===picker)[0];assert.equal(dialog.props.providerId,7);assert.equal(dialog.props.addressId,4);}finally{h.dispose();restore();}});
-test('multiple providers require a choice before Continue, without requiring an address on the provider step',async()=>{const restore=setup();const {h}=cartHarness({...options,providers:[{id:7,name:'One'},{id:8,name:'Two'}],addresses:[]});try{h.render();await flush();let tree=h.render();assert.equal(button(tree,'Continue').props.disabled,true);const choices=nodes(tree,n=>n.props.name==='cart-provider');assert.equal(choices.length,2);choices[1].props.onChange();tree=h.render();assert.equal(button(tree,'Continue').props.disabled,false);button(tree,'Continue').props.onClick();tree=h.render();assert.equal(button(tree,'Choose Date & Time').props.disabled,true);assert.ok(renderToStaticMarkup(tree).includes('Save or select your visit address'));}finally{h.dispose();restore();}});
+async function proceedToCheckout(h){
+ const tree=h.render();
+ assert.equal(nodes(tree,n=>n.props.name==='cart-provider').length,0);
+ button(tree,'Proceed to checkout').props.onClick();
+ h.render();
+ await flush();
+ return h.render();
+}
+test('cart discovers matching providers but requires an explicit choice even for a sole provider',async()=>{const restore=setup();const {h,picker,discovered}=cartHarness();try{h.render();await flush();assert.equal(discovered(),0);let tree=await proceedToCheckout(h);assert.equal(discovered(),1);const choices=nodes(tree,n=>n.props.name==='cart-provider');assert.equal(choices[0].props.checked,false);assert.equal(button(tree,'Continue').props.disabled,true);assert.equal(choices.length,1);choices[0].props.onChange();tree=h.render();assert.equal(button(tree,'Continue').props.disabled,false);assert.ok(!renderToStaticMarkup(tree).includes('Booking Date &amp; Slot'));button(tree,'Continue').props.onClick();tree=h.render();const html=renderToStaticMarkup(tree);assert.ok(html.includes('Book Services'));assert.ok(html.includes('Your Address'));assert.ok(html.includes('Description'));assert.ok(html.includes('Choose Date &amp; Time'));assert.ok(!html.includes('Find available times'));button(tree,'Choose Date & Time').props.onClick();tree=h.render();const dialog=nodes(tree,n=>n.type===picker)[0];assert.equal(dialog.props.providerId,7);assert.equal(dialog.props.addressId,4);}finally{h.dispose();restore();}});
+test('multiple providers require a choice before Continue, without requiring an address on the provider step',async()=>{const restore=setup();const {h}=cartHarness({...options,providers:[{id:7,name:'One'},{id:8,name:'Two'}],addresses:[]});try{let tree=await proceedToCheckout(h);assert.equal(button(tree,'Continue').props.disabled,true);const choices=nodes(tree,n=>n.props.name==='cart-provider');assert.equal(choices.length,2);choices[1].props.onChange();tree=h.render();assert.equal(button(tree,'Continue').props.disabled,false);button(tree,'Continue').props.onClick();tree=h.render();assert.equal(button(tree,'Choose Date & Time').props.disabled,true);assert.ok(renderToStaticMarkup(tree).includes('Save or select your visit address'));}finally{h.dispose();restore();}});
 function slotHarness(action){let chosen;const h=harness('src/components/cart/BookingTimePicker.tsx',{lines:[{serviceId:10,quantity:1}],providerId:7,addressId:4,locale:'en',initialDate:model.todayInRiyadh(),onSelect:(...args)=>chosen=args,onClose:()=>{}},{'@/app/[locale]/cart/actions':{cartSlotsAction:async(...args)=>{const result=await action(...args);return result.ok?{...result,value:{schedulingMode:'configured_slots',requiresConfiguredSlot:true,timezone:'Asia/Riyadh',serverTime:null,...result.value}}:result;}},'@/lib/cart/availability-errors':availabilityErrors,'@/lib/cart/copy':copy,'@/lib/cart/booking-copy':booking,'@/lib/cart/model':model,'./Cart.module.css':css});return {h,chosen:()=>chosen};}
 test('opening date/time fetches slots automatically and returns the selected backend time and price',async()=>{const calls=[],value={slots:['09:00','10:00'],minutes:15,amountHalalas:15200,priceLines:[]};const {h,chosen}=slotHarness(async(...args)=>{calls.push(args);return {ok:true,value};});try{let tree=openTimes(h);assert.ok(renderToStaticMarkup(tree).includes('Loading available times'));await flush();tree=h.render();assert.equal(calls.length,1);assert.deepEqual(calls[0],[[{serviceId:10,quantity:1}],7,model.todayInRiyadh(),4]);assert.equal(button(tree,'Use selected time').props.disabled,true);button(tree,'10:00').props.onClick();tree=h.render();assert.equal(button(tree,'Use selected time').props.disabled,false);button(tree,'Use selected time').props.onClick();assert.deepEqual(chosen(),[model.todayInRiyadh(),'10:00',{schedulingMode:'configured_slots',requiresConfiguredSlot:true,timezone:'Asia/Riyadh',serverTime:null,...value}]);}finally{h.dispose();}});
 test('changing dates clears old slots and ignores a late response for the previous date',async()=>{const pending=[];const {h}=slotHarness((...args)=>new Promise(resolve=>pending.push({args,resolve})));try{openTimes(h);pending[0].resolve({ok:true,value:{slots:['09:00'],minutes:15,amountHalalas:15200,priceLines:[]}});await flush();let tree=h.render();button(tree,'09:00').props.onClick();tree=h.render();tree=selectDay(h,model.todayInRiyadh(1));assert.equal(button(tree,'09:00'),undefined);assert.equal(button(tree,'Use selected time').props.disabled,true);tree=selectDay(h,model.todayInRiyadh(2));pending[1].resolve({ok:true,value:{slots:['11:00'],minutes:15,amountHalalas:15200,priceLines:[]}});await flush();tree=h.render();assert.equal(button(tree,'11:00'),undefined);pending[2].resolve({ok:true,value:{slots:['12:00'],minutes:15,amountHalalas:15200,priceLines:[]}});await flush();tree=h.render();assert.ok(button(tree,'12:00'));assert.equal(button(tree,'Use selected time').props.disabled,true);}finally{h.dispose();}});
@@ -154,7 +162,7 @@ test("a saved address with missing coordinates offers editing before time select
  const restore=setup();
  const {h}=cartHarness({...options,addresses:[{id:4,label:'Riyadh',locationState:'coordinates-missing'}]});
  try{
-  h.render();await flush();let tree=h.render();
+  let tree=await proceedToCheckout(h);
   nodes(tree,n=>n.props.name==='cart-provider')[0].props.onChange();
   button(h.render(),'Continue').props.onClick();tree=h.render();
   assert.equal(button(tree,'Choose Date & Time').props.disabled,true);
@@ -186,7 +194,7 @@ test('a legacy saved pin displays the resolved street address in checkout',async
   assert.deepEqual(query,pin);return {ok:true,value:[{label:'King Fahd Road, Riyadh',needsPin:false}]};
  });
  try{
-  h.render();await flush();nodes(h.render(),n=>n.props.name==='cart-provider')[0].props.onChange();
+  await proceedToCheckout(h);nodes(h.render(),n=>n.props.name==='cart-provider')[0].props.onChange();
   button(h.render(),'Continue').props.onClick();h.render();await flush();
   const html=renderToStaticMarkup(h.render());
   assert.ok(html.includes('King Fahd Road, Riyadh'));
@@ -299,27 +307,30 @@ test("home visit payment opens a success dialog only after verification and refr
  }finally{h.dispose();}
 });
 
-test("an unpaid booking can return to cart items and resume the same receipt",async()=>{
+test("an unpaid booking keeps its payment receipt and leaves other services available for checkout",async()=>{
  const restore=setup();
  const lines=[{serviceId:10,quantity:1}];
  const saved=JSON.stringify({identity:"patient",token:"existing-order",receipt:"existing-receipt",lines});
- let stored=saved;
- globalThis.localStorage={getItem:()=>stored,setItem:(_key,value)=>{stored=value;}};
+ const recoveryKey="zuwara.service-checkout.v1.patient";
+ const stored=new Map([[recoveryKey,saved]]);
+ globalThis.localStorage={getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value),removeItem:key=>stored.delete(key)};
  let params=new URLSearchParams();
- let resumed=0;
- const state={items:[{...lines[0],name:"Sample service",unitHalalas:15200}],completed:[]};
+ let resumed=0, discovered=0;
+ globalThis.window.location={href:"http://localhost/cart?view=items"};
+ globalThis.window.history={replaceState:()=>{params=new URLSearchParams();}};
+ const state={items:[{...lines[0],name:"Sample service",unitHalalas:15200},{serviceId:20,quantity:1,name:"Other service",unitHalalas:9000}],completed:[]};
  const h=harness("src/app/[locale]/cart/CartView.tsx",{locale:"en",identity:"patient"},{
   "next/navigation":{useSearchParams:()=>params},
   "@/components/cart/BookingTimePicker":{default:()=>null},
   "@/components/cart/VisitAddressForm":{default:()=>null},
-  "@/components/cart/store":{useServiceCart:()=>state,useCartReady:()=>true},
+  "@/components/cart/store":{useServiceCart:()=>state,useCartReady:()=>true,completeCart:(id,booked)=>{Object.assign(state,model.removeBooked(state,id,booked));return true;}},
   "@/i18n/navigation":{Link:({children,...props})=>React.createElement("a",props,children)},
   "@/lib/cart/model":model,"@/lib/cart/copy":copy,"@/lib/cart/booking-copy":booking,
   "@/components/cart/Cart.module.css":css,
-  "./actions":{resumeCartAction:async receipt=>{
+  "./actions":{prepareCartAction:async()=>{discovered++;return {ok:true,value:options};},resumeCartAction:async receipt=>{
    resumed++;
    assert.equal(receipt,"existing-receipt");
-   return {ok:true,value:{id:"booking-ref",paid:false,receipt,amountHalalas:15200}};
+   return {ok:true,value:{id:"12345678-abcd-4321-abcd-123456789abc",paid:false,receipt,amountHalalas:15200}};
   }},
  });
  try{
@@ -333,14 +344,18 @@ test("an unpaid booking can return to cart items and resume the same receipt",as
   assert.equal(label(back),"Back to cart");
   params=new URLSearchParams("view=items");
   tree=h.render();
-  assert.match(renderToStaticMarkup(tree),/Sample service/);
-  assert.equal(button(tree,"Pay from wallet"),undefined);
-  assert.equal(button(tree,"Continue"),undefined);
-  assert.equal(nodes(tree,n=>n.props.href==="/cart"&&label(n)==="Resume payment").length,1);
-  assert.deepEqual(JSON.parse(stored),JSON.parse(saved));
-  params=new URLSearchParams();
+  assert.doesNotMatch(renderToStaticMarkup(tree),/Sample service/);
+  assert.match(renderToStaticMarkup(tree),/Other service/);
+  assert.equal(stored.has(recoveryKey),false);
+  assert.ok(button(tree,"Proceed to checkout"));
+  await button(tree,"Resume payment").props.onClick();
+  await flush();
   assert.ok(button(h.render(),"Pay from wallet"));
-  assert.equal(resumed,1);
+  params=new URLSearchParams("view=items");
+  tree=h.render();
+  await proceedToCheckout(h);
+  assert.equal(discovered,1);
+  assert.equal(resumed,2);
  }finally{h.dispose();restore();}
 });
 

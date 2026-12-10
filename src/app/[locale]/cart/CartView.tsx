@@ -26,15 +26,34 @@ function readRecovery(identity:string|null):Recovery|null {
 function saveRecovery(value:Recovery){try{const existing=readRecovery(value.identity);if(existing&&existing.token!==value.token)return false;localStorage.setItem(recoveryKey(value.identity),JSON.stringify(value));return true;}catch{return false;}}
 function clearRecovery(identity:string){try{localStorage.removeItem(recoveryKey(identity));}catch{}}
 
+const paymentsKey=(identity:string)=>"zuwara.service-payments.v1."+identity;
+type PendingPayment=Pick<CartGroup,"id"|"receipt"|"amountHalalas">;
+function readPayments(identity:string|null):PendingPayment[]{
+  try{
+    if(!identity)return [];
+    const parsed:unknown=JSON.parse(localStorage.getItem(paymentsKey(identity))??"[]");
+    if(!Array.isArray(parsed))return [];
+    return parsed.filter((entry):entry is PendingPayment=>entry&&typeof entry.id==="string"&&typeof entry.receipt==="string"&&entry.receipt.length<=2000&&Number.isSafeInteger(entry.amountHalalas));
+  }catch{return [];}
+}
+function updatePayments(identity:string,value:CartGroup){
+  try{
+    const entries=readPayments(identity).filter(entry=>entry.id!==value.id);
+    if(!value.paid)entries.unshift({id:value.id,receipt:value.receipt,amountHalalas:value.amountHalalas});
+    localStorage.setItem(paymentsKey(identity),JSON.stringify(entries));
+    return entries;
+  }catch{return null;}
+}
+
 export default function CartView({locale,identity,walletBalance=null}:{locale:string;identity:string|null;walletBalance?:{balanceHalalas:number;currency:string}|null}) {
-  const viewItems=useSearchParams().get("view")==="items";
+  const params=useSearchParams(); const viewItems=params.get("view")==="items";
   const cart=useServiceCart(),ready=useCartReady(),t=cartCopy(locale),ar=locale==="ar";
   const [busy,setBusy]=useState(false),operation=useRef(false);
   const [error,setError]=useState("");
   const [options,setOptions]=useState<CartOptions|null>(null),[optionsKey,setOptionsKey]=useState("");
   const [providerId,setProviderId]=useState(0),[addressId,setAddressId]=useState(0),[date,setDate]=useState(""),[time,setTime]=useState(""),[notes,setNotes]=useState("");
   const [selectedVisit,setSelectedVisit]=useState<CartAvailability|null>(null);
-  const [step,setStep]=useState<"provider"|"details">("provider"),[picker,setPicker]=useState(false),[addingAddress,setAddingAddress]=useState(false),[addressSaving,setAddressSaving]=useState(false);
+  const [step,setStep]=useState<"cart"|"provider"|"details">(params.get("bookingSignIn")==="success"&&params.get("bookingFlow")==="cart"?"provider":"cart"),[picker,setPicker]=useState(false),[addingAddress,setAddingAddress]=useState(false),[addressSaving,setAddressSaving]=useState(false);
   const b=bookingCopy(locale),u=experienceCopy(locale);
   const [editingAddress,setEditingAddress]=useState(false),[wallet,setWallet]=useState(walletBalance),[walletLoading,setWalletLoading]=useState(false);
   const [addressSource,setAddressSource]=useState<"text"|"map"|"current">("text"),[addressList,setAddressList]=useState(false);
@@ -51,22 +70,63 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
     time:"Time",addressNeeded:"Add a street address",lookingUp:"Looking up street address…",switchAddress:"Change address",editTime:"Edit date and time",
   };
   const [quote,setQuote]=useState<CartQuote|null>(null),[recovery,setRecovery]=useState<Recovery|null>(null),[group,setGroup]=useState<CartGroup|null>(null);
-  useEffect(()=>{const frame=requestAnimationFrame(()=>setRecovery(readRecovery(identity)));return()=>cancelAnimationFrame(frame);},[identity]);
+  const [payments,setPayments]=useState<PendingPayment[]>([]);
+  useEffect(()=>{
+    const sync=()=>{setRecovery(readRecovery(identity));setPayments(readPayments(identity));};
+    const frame=requestAnimationFrame(sync);
+    function onStorage(event:StorageEvent){
+      if(identity&&(event.key===null||event.key===recoveryKey(identity)||event.key===paymentsKey(identity)))sync();
+    }
+    window.addEventListener?.("storage",onStorage);
+    return()=>{cancelAnimationFrame(frame);window.removeEventListener?.("storage",onStorage);};
+  },[identity]);
   const lines=useMemo(()=>cart.items.length?cartSelection(cart.items):[],[cart.items]),key=selectionKey(lines);
-  const pendingCheckout=!!recovery||!!(group&&!group.paid);
+  const pendingCheckout=!!recovery;
   const showReceipt=!!group&&!viewItems;
   const showRecovery=!!recovery&&!group&&!viewItems;
   const showDetails=!viewItems&&!group&&!recovery&&step==="details";
-  const showCart=!showReceipt&&!showRecovery&&!showDetails;
+  const showProvider=!viewItems&&!group&&!recovery&&step==="provider"&&!!identity&&!!lines.length;
+  const showCheckout=showProvider||showDetails;
+  const showCart=!showReceipt&&!showRecovery&&!showCheckout;
   const stale=!!options&&key!==optionsKey,locked=busy||pendingCheckout;
   const backToCart=ar?"العودة إلى السلة":"Back to cart";
+  const browseMore=ar?"تصفح المزيد من الخدمات":"Browse more services";
   const resumePayment=ar?"متابعة الدفع":"Resume payment";
   const amount=(n:number)=>new Intl.NumberFormat(locale,{style:"currency",currency:"SAR"}).format(n/100);
   const estimate=cart.items.every(i=>i.unitHalalas!==null)?cart.items.reduce((sum,i)=>sum+i.unitHalalas!*i.quantity,0):null;
   async function work(run:()=>Promise<void>){if(operation.current)return;operation.current=true;setBusy(true);setError("");try{if(identity&&navigator.locks){await navigator.locks.request("zuwara.service-checkout."+identity,run);}else await run();}catch{setError(t.CHECKOUT_UNAVAILABLE);}finally{operation.current=false;setBusy(false);}}
-  function edit(item:CartItem,quantity:number){if(locked)return;if(!setCartQuantity(item,quantity)){setError(t.storage);return;}setOptions(null);setAddingAddress(false);setEditingAddress(false);setStep("provider");resetTimes();setError("");}
+  function edit(item:CartItem,quantity:number){if(locked)return;if(!setCartQuantity(item,quantity)){setError(t.storage);return;}setOptions(null);setAddingAddress(false);setEditingAddress(false);setStep("cart");resetTimes();setError("");}
   function resetTimes(){setError("");setSelectedVisit(null);setTime("");setQuote(null);setPicker(false);}
-  function settled(value:CartGroup,saved:Recovery){setGroup(value);if(value.paid){if(completeCart(value.id,saved.lines)){clearRecovery(saved.identity);setRecovery(null);}else setError(t.storage);}}
+  function settled(value:CartGroup,saved:Recovery){
+    setGroup(value);
+    const entries=updatePayments(saved.identity,value);
+    if(!entries||!completeCart(value.id,saved.lines)){setError(t.storage);return false;}
+    clearRecovery(saved.identity);
+    setRecovery(null);
+    setPayments(entries);
+    return true;
+  }
+  async function openPayment(receipt:string){
+    await work(async()=>{
+      const result=await resumeCartAction(receipt);
+      if(!result.ok){setError(cartError(result.code,locale));return;}
+      setGroup(result.value);
+      leaveItemsView();
+    });
+  }
+  async function finishPreviousBooking(){
+    await work(async()=>{
+      if(!identity)return;
+      const saved=readRecovery(identity);
+      if(!saved?.receipt)return;
+      const result=await resumeCartAction(saved.receipt);
+      if(!result.ok){setError(cartError(result.code,locale));return;}
+      if(settled(result.value,saved)){
+        setGroup(null);
+        setStep("cart");
+      }
+    });
+  }
   async function prepare(){await work(async()=>{if(!identity)return;const saved=readRecovery(identity);if(saved){setRecovery(saved);return;}const result=await prepareCartAction(lines);if(!result.ok){setError(cartError(result.code,locale));return;}setOptions(result.value);setOptionsKey(key);setProviderId(0);setStep("provider");setAddressId(result.value.addresses[0]?.id??0);setDate(todayInRiyadh());resetTimes();});}
   async function preview(){await work(async()=>{if(stale){setError(t.changed);return;}const result=await previewCartAction({lines,providerId,addressId,date,time,notes});if(!result.ok){setError(cartError(result.code,locale));return;}setQuote(result.value);});}
   async function confirm(){await work(async()=>{
@@ -79,17 +139,17 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
     const next={...saved,receipt:result.value.receipt};saveRecovery(next);setRecovery(next);settled(result.value,next);
   });}
   async function resume(){await work(async()=>{if(!recovery)return;const result=recovery.receipt?await resumeCartAction(recovery.receipt):await createCartAction(recovery.token);if(!result.ok){setError(cartError(result.code,locale));return;}const next={...recovery,receipt:result.value.receipt};saveRecovery(next);setRecovery(next);settled(result.value,next);});}
-  async function pay(){await work(async()=>{if(!group||group.paid||!recovery)return;const result=await payCartAction(group.receipt);if(!result.ok){setError(cartError(result.code,locale));return;}if(!result.value){setError(t.paymentPending);return;}settled({...group,paid:true},recovery);});}
+  async function pay(){await work(async()=>{if(!identity||!group||group.paid)return;const result=await payCartAction(group.receipt);if(!result.ok){setError(cartError(result.code,locale));return;}if(!result.value){setError(t.paymentPending);return;}const paid={...group,paid:true};if(recovery?.receipt===group.receipt){settled(paid,recovery);return;}setGroup(paid);const entries=updatePayments(identity,paid);if(entries)setPayments(entries);else setError(t.storage);});}
   useEffect(()=>{
-    if(!ready||!identity||!lines.length||showReceipt||pendingCheckout||readRecovery(identity))return;
+    if(!ready||!identity||!lines.length||!showCheckout||pendingCheckout||readRecovery(identity))return;
     let active=true;
     Promise.resolve().then(async()=>{
-      if(!active)return;setBusy(true);setError("");
+      if(!active)return;setError("");
       try{const result=await prepareCartAction(lines);if(!active)return;if(!result.ok){setError(cartError(result.code,locale));return;}
         setOptions(result.value);setOptionsKey(key);setProviderId(0);setAddressId(result.value.addresses[0]?.id??0);setDate(todayInRiyadh());setStep("provider");setSelectedVisit(null);setTime("");setQuote(null);
-      }catch{if(active)setError(cartError("CHECKOUT_UNAVAILABLE",locale));}finally{if(active)setBusy(false);}
+      }catch{if(active)setError(cartError("CHECKOUT_UNAVAILABLE",locale));}
     });return()=>{active=false;};
-  },[ready,identity,lines,key,locale,showReceipt,pendingCheckout]);
+  },[ready,identity,lines,key,locale,showCheckout,pendingCheckout]);
   const labels=ar?{selected:"الخدمات المختارة",summary:"ملخص الطلب",unit:"سعر الوحدة",line:"الإجمالي التقديري للخدمة",units:"وحدات",saved:"محفوظة في سلتك"}:{selected:"Your selected services",summary:"Order summary",unit:"Unit price",line:"Estimated line total",units:"units",saved:"Saved in your cart"};
   const login="/login-page?consultantReturn=%2Fcart&bookingFlow=cart";
   const provider=options?.providers.find(p=>p.id===providerId),quoted=quote??selectedVisit,priceLines=quoted?.priceLines??[];
@@ -138,13 +198,22 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
       <div className={styles.walletActions}><Link href="/dashboard/wallet" target="_blank" rel="noopener">{short?ui.topUp:ui.openWallet}</Link><button type="button" disabled={walletLoading||busy} onClick={()=>void refreshWallet()}><RotateCw size={14}/>{ui.refresh}</button></div>
     </section>;
   }
-  function continueToDetails(){
+  function leaveItemsView(){
     if(viewItems){
       const url=new URL(window.location.href);
       url.searchParams.delete("view");
       window.history.replaceState(null,"",url);
     }
-    if(group?.paid)setGroup(null);
+  }
+  function startCheckout(){
+    leaveItemsView();
+    setGroup(null);
+    setOptions(null);
+    resetTimes();
+    setStep("provider");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function continueToDetails(){
     setStep("details");
     window.scrollTo({top:0,behavior:"smooth"});
   }
@@ -152,8 +221,8 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
   const steps=[{label:u.selection,icon:ShoppingCart},{label:u.details,icon:CalendarDays},{label:u.review,icon:ClipboardCheck}];
   if(!ready)return <div className={styles.page}><p role="status">{t.loading}</p></div>;
   return <div className={styles.page+(showDetails?" "+styles.checkoutPage:"")}><div className="container">
-    {(showCart||showDetails)&&<header className={styles.hero}><div><h1>{showDetails?b.book:t.cart}</h1><p>{showDetails?t.oneVisit:u.intro}</p></div><div className={styles.heroArt} aria-hidden="true">{showDetails?<HeartPulse/>:<ShoppingCart/>}</div></header>}
-    {!!cart.items.length&&!pendingCheckout&&(showCart||showDetails)&&<ol className={styles.progress} aria-label={b.book}>{steps.map(({label,icon:Icon},index)=><li key={label} aria-current={activeStep===index?"step":undefined} data-complete={index<activeStep||undefined}><span aria-hidden="true">{index<activeStep?<CircleCheck size={17}/>:<Icon size={17}/>}</span>{label}</li>)}</ol>}
+    {(showCart||showCheckout)&&<header className={styles.hero}><div><h1>{showCheckout?b.book:t.cart}</h1><p>{showCheckout?t.oneVisit:u.intro}</p></div><div className={styles.heroArt} aria-hidden="true">{showCheckout?<HeartPulse/>:<ShoppingCart/>}</div></header>}
+    {!!cart.items.length&&!pendingCheckout&&(showCart||showCheckout)&&<ol className={styles.progress} aria-label={b.book}>{steps.map(({label,icon:Icon},index)=><li key={label} aria-current={activeStep===index?"step":undefined} data-complete={index<activeStep||undefined}><span aria-hidden="true">{index<activeStep?<CircleCheck size={17}/>:<Icon size={17}/>}</span>{label}</li>)}</ol>}
     {!showReceipt&&error&&<div className={styles.alert} role="alert">{error}</div>}
     {showRecovery&&<section className={styles.panel+" "+styles.receiptPanel}><div className={styles.receiptHeader}><span className={styles.sectionIcon}><ClipboardCheck size={23}/></span><div><h1>{t.resume}</h1><p className={styles.note}>{t.resumeNote}</p></div></div><div className={styles.receiptActions}><Link href={CART_ITEMS_PATH} className={styles.secondary}><ArrowLeft size={16} aria-hidden="true"/>{backToCart}</Link><button type="button" className={styles.primary} disabled={busy} onClick={()=>void resume()}>{busy?t.loading:t.resume}<ArrowRight size={17}/></button><Link href="/dashboard/home-visits" className={styles.secondary}>{t.history}</Link></div></section>}
     {group&&showReceipt&&<section className={styles.paymentReceipt} aria-labelledby="cart-receipt-title" data-paid={group.paid||undefined}>
@@ -183,6 +252,7 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
               <Wallet size={17} aria-hidden="true"/>{busy?t.loading:(ar?"الدفع من المحفظة":"Pay from wallet")}
             </button>}
             <Link href={CART_ITEMS_PATH} className={styles.secondary}><ArrowLeft size={16} className={styles.paymentReceiptArrow} aria-hidden="true"/>{backToCart}</Link>
+            <Link href="/home-services" className={styles.secondary}><LayoutGrid size={16} aria-hidden="true"/>{browseMore}</Link>
             <Link href="/dashboard/home-visits" className={group.paid?styles.primary:styles.secondary}>
               {t.history}<ArrowRight size={16} className={styles.paymentReceiptArrow} aria-hidden="true"/>
             </Link>
@@ -193,17 +263,28 @@ export default function CartView({locale,identity,walletBalance=null}:{locale:st
     {showCart&&pendingCheckout&&<section className={styles.cartRecovery} aria-labelledby="cart-recovery-title">
       <div className={styles.cartRecoveryMessage}>
         <span className={styles.cartRecoveryIcon}><Clock3 size={20} aria-hidden="true"/></span>
-        <div><h2 id="cart-recovery-title">{ar?"لديك حجز قيد المتابعة":"You have a checkout in progress"}</h2><p>{ar?"تابع الحجز الحالي قبل بدء حجز جديد.":"Resume your existing booking before starting a new checkout."}</p></div>
+        <div><h2 id="cart-recovery-title">{ar?"لديك حجز قيد المتابعة":"You have a checkout in progress"}</h2><p>{recovery?.receipt?(ar?"يمكنك الدفع لاحقاً ومتابعة حجز خدمات أخرى.":"You can pay later and book more services."):(ar?"استعد حجزك الحالي قبل بدء حجز جديد.":"Recover your existing booking before starting a new checkout.")}</p></div>
       </div>
-      <Link href="/cart" className={styles.secondary}>{group||recovery?.receipt?resumePayment:t.resume}<ArrowRight size={16} aria-hidden="true"/></Link>
+      {recovery?.receipt?<button type="button" className={styles.primary} disabled={busy} onClick={()=>void finishPreviousBooking()}>{ar?"الدفع لاحقاً ومتابعة التسوق":"Pay later and keep shopping"}<ArrowRight size={16}/></button>:<Link href="/cart" className={styles.secondary}>{t.resume}<ArrowRight size={16} aria-hidden="true"/></Link>}
     </section>}
+    {showCart&&!pendingCheckout&&payments.map(payment=><section key={payment.id} className={styles.cartRecovery} aria-label={ar?"حجز بانتظار الدفع":"Booking awaiting payment"}>
+      <div className={styles.cartRecoveryMessage}>
+        <span className={styles.cartRecoveryIcon}><Clock3 size={20} aria-hidden="true"/></span>
+        <div><h2>{ar?"حجز بانتظار الدفع":"Booking awaiting payment"}</h2><p>{amount(payment.amountHalalas)} · <bdi>{payment.id}</bdi></p></div>
+      </div>
+      <button type="button" className={styles.secondary} disabled={busy} onClick={()=>void openPayment(payment.receipt)}>{resumePayment}<ArrowRight size={16} aria-hidden="true"/></button>
+    </section>)}
     {!cart.items.length&&showCart&&<div className={styles.empty}><ShoppingCart size={38}/><h2>{t.empty}</h2><p>{t.emptyText}</p><Link href="/home-services" className={styles.primary}>{t.browse}</Link></div>}
     {!!cart.items.length&&showCart&&<>
       <div className={styles.layout}><section className={styles.selection}><div className={styles.selectionHeading}><h2>{labels.selected}</h2><span className={styles.serviceCount}>{cart.items.length}</span></div><div className={styles.items}>{cart.items.map(item=><article className={styles.item} key={itemKey(item)}><div className={styles.itemInfo}><span className={styles.itemIcon} aria-hidden="true"><BriefcaseMedical size={23}/></span><div className={styles.itemText}><h2>{ar?item.nameAr||item.name:item.name}</h2><p className={styles.unitPrice}>{item.unitHalalas===null?t.unknownPrice:amount(item.unitHalalas)}</p></div></div><div className={styles.itemActions}><div className={styles.quantity}><button type="button" disabled={locked} onClick={()=>edit(item,item.quantity-1)} aria-label={t.quantity+" -1"}><Minus size={14}/></button><output>{item.quantity}</output><button type="button" disabled={locked||item.quantity>=QUANTITY_LIMIT} onClick={()=>edit(item,item.quantity+1)} aria-label={t.quantity+" +1"}><Plus size={14}/></button></div><button type="button" disabled={locked} onClick={()=>edit(item,0)} className={styles.remove} aria-label={t.remove+": "+item.name}><Trash2 size={16}/></button></div><div className={styles.itemFooter}><span>{labels.line}</span><strong>{item.unitHalalas===null?t.unknownPrice:amount(item.unitHalalas*item.quantity)}</strong></div></article>)}</div>
-{identity&&!pendingCheckout&&<section className={styles.providerSection}><div className={styles.providerHeading}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><Building2 size={21}/></span><div><h2>{b.providers}</h2><p>{u.providerHint}</p></div></div>{options&&<span className={styles.providerMatch}>{options.providers.length} {options.providers.length===1?u.providerSingle:u.providerCount}</span>}</div>{busy&&<p role="status" className={styles.note}>{b.loadingProviders}</p>}{options&&!options.providers.length&&!busy&&<p className={styles.alert}>{t.noProviders}</p>}{options&&!stale&&!!options.providers.length&&providerChoices(busy)}<button type="button" className={styles.primary+" "+styles.continueButton} disabled={busy||stale||!providerId||!options} onClick={continueToDetails}>{b.continue}<ArrowRight size={17}/></button></section>}</section>
-      <aside className={styles.panel+" "+styles.orderPanel}><div className={styles.orderHeading}><ShoppingCart size={19}/><h2>{labels.summary}</h2></div><div className={styles.orderBody}><div className={styles.totalBox}><span>{t.estimate}</span><strong>{estimate===null?"\u2014":amount(estimate)}</strong><p>{t.estimateNote}</p></div><p className={styles.orderNote}><MapPin size={16}/>{t.oneVisit}</p>{!identity?<Link href={login} className={styles.primary}><LockKeyhole size={15}/>{t.signIn}</Link>:!options&&!pendingCheckout?<button type="button" className={styles.primary} disabled={busy} onClick={()=>void prepare()}>{busy?b.loadingProviders:b.retry}</button>:null}<Link href="/home-services" className={styles.browseButton}><LayoutGrid size={16}/>{t.browse}<ArrowRight size={16}/></Link></div></aside></div>
+</section>
+      <aside className={styles.panel+" "+styles.orderPanel}><div className={styles.orderHeading}><ShoppingCart size={19}/><h2>{labels.summary}</h2></div><div className={styles.orderBody}><div className={styles.totalBox}><span>{t.estimate}</span><strong>{estimate===null?"\u2014":amount(estimate)}</strong><p>{t.estimateNote}</p></div><p className={styles.orderNote}><MapPin size={16}/>{t.oneVisit}</p>{!identity?<Link href={login} className={styles.primary}><LockKeyhole size={15}/>{t.signIn}</Link>:!pendingCheckout?<button type="button" className={styles.primary} disabled={busy} onClick={startCheckout}>{ar?"المتابعة إلى الحجز":"Proceed to checkout"}<ArrowRight size={17}/></button>:null}<Link href="/home-services" className={styles.browseButton}><LayoutGrid size={16}/>{t.browse}<ArrowRight size={16}/></Link></div></aside></div>
 
     </>}
+    {showProvider&&<div className={styles.bookingMain}>
+      <button type="button" className={styles.secondary} disabled={busy} onClick={()=>{setStep("cart");resetTimes();window.scrollTo({top:0,behavior:"smooth"});}}><ArrowLeft size={15}/>{backToCart}</button>
+      <section className={styles.providerSection}><div className={styles.providerHeading}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><Building2 size={21}/></span><div><h2>{b.providers}</h2><p>{u.providerHint}</p></div></div>{options&&<span className={styles.providerMatch}>{options.providers.length} {options.providers.length===1?u.providerSingle:u.providerCount}</span>}</div>{(busy||(!options&&!error))&&<p role="status" className={styles.note}>{b.loadingProviders}</p>}{error&&!options&&!busy&&<button type="button" className={styles.secondary} onClick={()=>void prepare()}>{b.retry}</button>}{options&&!options.providers.length&&!busy&&<p className={styles.alert}>{t.noProviders}</p>}{options&&!stale&&!!options.providers.length&&providerChoices(busy)}<button type="button" className={styles.primary+" "+styles.continueButton} disabled={busy||stale||!providerId||!options} onClick={continueToDetails}>{b.continue}<ArrowRight size={17}/></button></section>
+    </div>}
     {options&&!stale&&showDetails&&<section className={styles.bookingDetails}>
       <button type="button" className={styles.secondary} disabled={busy||addressSaving||!!quote} onClick={()=>{setStep("provider");resetTimes();}}><ArrowLeft size={15}/>{b.back}</button><div className={styles.bookingLayout}><div className={styles.bookingMain}>
       <section className={styles.sectionCard}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><BriefcaseMedical size={21}/></span><div><h2>{b.services}</h2><p>{u.selectionHint}</p></div></div><div className={styles.visitServices}>{cart.items.map(item=><article key={itemKey(item)}><div><h3>{ar?item.nameAr||item.name:item.name}</h3><p>{b.quantity}: {item.quantity}</p></div><BriefcaseMedical size={38}/></article>)}</div>{selectedVisit&&<p className={styles.note}>{b.duration}: {selectedVisit.minutes} {b.minutes}</p>}</section>
