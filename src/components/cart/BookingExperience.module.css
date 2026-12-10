@@ -574,3 +574,5 @@
   .reviewFacts { grid-template-columns: 1fr; }
   .reviewFooter > button { flex: 1; }
 }
+
+.mapFooter { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
