@@ -499,3 +499,10 @@
   .paymentReceiptIcon svg { width: 23px; height: 23px; }
   .paymentReceiptGrid { grid-template-columns: minmax(0,1fr); }
 }
+
+
+.cartRecovery { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; margin-block-end:16px; border:1px solid #cde7db; border-inline-start:3px solid #4b9773; border-radius:14px; background:#f2faf6; }
+.cartRecoveryMessage { display:flex; align-items:center; gap:11px; min-width:0; }
+.cartRecoveryIcon { display:grid; place-items:center; flex:none; width:39px; height:39px; border-radius:10px; color:#286447; background:#e0f2e8; }
+.cartRecovery h2 { margin:0; color:#24573e; font-size:1rem; font-weight:720; line-height:1.35; }
+.cartRecovery p { color:#465e52; font-size:.84rem; margin:3px 0 0; }

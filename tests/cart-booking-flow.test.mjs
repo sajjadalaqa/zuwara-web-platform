@@ -16,6 +16,7 @@ const css=new Proxy({},{get:(_,name)=>name==='__esModule'?false:String(name)});
 const ClockTimeField=load('src/components/cart/ClockTimeField.tsx',{'@/lib/cart/scheduling':scheduling,'@/lib/cart/scheduling-copy':scheduleCopy,'./BookingExperience.module.css':{default:css}}).default;
 function harness(path,props,mocks){let index=0,effects=[];const hooks=[];const same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,i)=>Object.is(v,b[i]));const react={...React,
  useState(initial){const i=index++;hooks[i]??={value:typeof initial==='function'?initial():initial};return [hooks[i].value,value=>{hooks[i].value=typeof value==='function'?value(hooks[i].value):value;}];},
+ useId(){return 'test-id-'+index++;},
  useTransition(){return [false,run=>void run()];},
  useRef(initial){const i=index++;hooks[i]??={value:{current:initial}};return hooks[i].value;},
  useMemo(fn,deps){const i=index++;if(!same(hooks[i]?.deps,deps))hooks[i]={value:fn(),deps};return hooks[i].value;},
@@ -30,6 +31,7 @@ const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
 function setup(){const prior={localStorage:globalThis.localStorage,window:globalThis.window,requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame};globalThis.localStorage={getItem:()=>null};globalThis.window={scrollTo:()=>{}};globalThis.requestAnimationFrame=fn=>{fn();return 1;};globalThis.cancelAnimationFrame=()=>{};return()=>{globalThis.localStorage=prior.localStorage;globalThis.window=prior.window;globalThis.requestAnimationFrame=prior.requestAnimationFrame;globalThis.cancelAnimationFrame=prior.cancelAnimationFrame;};}
 const options={items:[],providers:[{id:7,name:'Medical Co'}],addresses:[{id:4,label:'Home'}],minutes:15};
 function cartHarness(value=options,lookupCartAddressAction=async()=>({ok:false})){const item={serviceId:10,quantity:1,name:'Test',unitHalalas:15000};const state={items:[item],completed:[]};let discovered=0;const props={locale:'en',identity:'patient'};const picker=()=>null;const h=harness('src/app/[locale]/cart/CartView.tsx',props,{
+ 'next/navigation':{useSearchParams:()=>new URLSearchParams()},
  '@/components/cart/BookingTimePicker':{default:picker},'@/components/cart/VisitAddressForm':{default:()=>null},
  '@/components/cart/store':{useServiceCart:()=>state,useCartReady:()=>true},
  '@/i18n/navigation':{Link:({children,...props})=>React.createElement('a',props,children)},
@@ -294,5 +296,81 @@ test("home visit payment opens a success dialog only after verification and refr
   assert.equal(button(h.render(),"Paid").props.disabled,true);
   button(h.render(),"Done").props.onClick();
   assert.equal(refreshed,1);
+ }finally{h.dispose();}
+});
+
+test("an unpaid booking can return to cart items and resume the same receipt",async()=>{
+ const restore=setup();
+ const lines=[{serviceId:10,quantity:1}];
+ const saved=JSON.stringify({identity:"patient",token:"existing-order",receipt:"existing-receipt",lines});
+ let stored=saved;
+ globalThis.localStorage={getItem:()=>stored,setItem:(_key,value)=>{stored=value;}};
+ let params=new URLSearchParams();
+ let resumed=0;
+ const state={items:[{...lines[0],name:"Sample service",unitHalalas:15200}],completed:[]};
+ const h=harness("src/app/[locale]/cart/CartView.tsx",{locale:"en",identity:"patient"},{
+  "next/navigation":{useSearchParams:()=>params},
+  "@/components/cart/BookingTimePicker":{default:()=>null},
+  "@/components/cart/VisitAddressForm":{default:()=>null},
+  "@/components/cart/store":{useServiceCart:()=>state,useCartReady:()=>true},
+  "@/i18n/navigation":{Link:({children,...props})=>React.createElement("a",props,children)},
+  "@/lib/cart/model":model,"@/lib/cart/copy":copy,"@/lib/cart/booking-copy":booking,
+  "@/components/cart/Cart.module.css":css,
+  "./actions":{resumeCartAction:async receipt=>{
+   resumed++;
+   assert.equal(receipt,"existing-receipt");
+   return {ok:true,value:{id:"booking-ref",paid:false,receipt,amountHalalas:15200}};
+  }},
+ });
+ try{
+  h.render();
+  const resume=button(h.render(),"Resume saved checkout");
+  resume.props.onClick();
+  await flush();
+  let tree=h.render();
+  assert.ok(button(tree,"Pay from wallet"));
+  const back=nodes(tree,n=>n.props.href===model.CART_ITEMS_PATH)[0];
+  assert.equal(label(back),"Back to cart");
+  params=new URLSearchParams("view=items");
+  tree=h.render();
+  assert.match(renderToStaticMarkup(tree),/Sample service/);
+  assert.equal(button(tree,"Pay from wallet"),undefined);
+  assert.equal(button(tree,"Continue"),undefined);
+  assert.equal(nodes(tree,n=>n.props.href==="/cart"&&label(n)==="Resume payment").length,1);
+  assert.deepEqual(JSON.parse(stored),JSON.parse(saved));
+  params=new URLSearchParams();
+  assert.ok(button(h.render(),"Pay from wallet"));
+  assert.equal(resumed,1);
+ }finally{h.dispose();restore();}
+});
+
+test("adding a service confirms the save and links to cart items",()=>{
+ let quantity=0, canSave=false, opened=0, closed=0;
+ const h=harness("src/components/cart/AddToCart.tsx",{service:{id:10,name:"Home nursing",special:true}},{
+  "next-intl":{useLocale:()=>"en"},
+  "@/components/cart/store":{},
+  "@/i18n/navigation":{Link:({children,...props})=>React.createElement("a",props,children)},
+  "@/lib/cart/copy":copy,"@/lib/cart/model":model,
+  "./Cart.module.css":{default:css},
+  "./store":{
+   useServiceCart:()=>({items:quantity?[{serviceId:10,quantity}]:[]}),
+   setCartQuantity:(_item,next)=>{if(!canSave)return false;quantity=next;return true;},
+  },
+ });
+ try{
+  let tree=h.render();
+  nodes(tree,n=>n.type==="dialog")[0].props.ref.current={showModal(){opened++;},close(){closed++;}};
+  button(tree,copy.cartCopy("en").add).props.onClick();
+  assert.equal(opened,0);
+  canSave=true;
+  button(h.render(),copy.cartCopy("en").add).props.onClick();
+  tree=h.render();
+  assert.equal(opened,1);
+  assert.ok(nodes(tree,n=>n.props.href===model.CART_ITEMS_PATH&&label(n)==="View cart").length);
+  button(tree,"Back to services").props.onClick();
+  assert.equal(closed,1);
+  nodes(tree,n=>n.type==="button"&&n.props["aria-label"]===copy.cartCopy("en").quantity+" +1")[0].props.onClick();
+  assert.equal(quantity,2);
+  assert.equal(opened,1);
  }finally{h.dispose();}
 });

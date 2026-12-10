@@ -1,3 +1,4 @@
+export const CART_ITEMS_PATH = "/cart?view=items";
 export const CART_LIMIT = 20;
 export const QUANTITY_LIMIT = 20;
 export type CartSelection = ({ serviceId: number; packageId?: never } | { packageId: number; serviceId?: never }) & { quantity: number };
