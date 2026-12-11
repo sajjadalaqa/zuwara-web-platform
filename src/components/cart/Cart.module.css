@@ -128,3 +128,23 @@
 @keyframes cart-added-enter { from { opacity:0; transform:translateY(7px) scale(.98); } to { opacity:1; transform:none; } }
 @media(max-width:360px) { .addedActions { grid-template-columns:1fr; } }
 @media(prefers-reduced-motion:reduce) { .addedDialog[open] { animation:none; } }
+
+.serviceCartActions { display: flex; flex-wrap: wrap; gap: 6px; }
+.serviceCartActions .addButton { width: auto; }
+.serviceAdded,.serviceViewCart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid #dcc8ec;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.serviceAdded { background: #eaf6ee; border-color: #cde5d5; color: #235b39; }
+.serviceViewCart { background: #faf4ff; color: #602d8c; text-decoration: none; }
+.serviceViewCart:hover { background: #efe1f8; }
+.serviceViewCart:focus-visible { outline: 2px solid #7135a0; outline-offset: 2px; }

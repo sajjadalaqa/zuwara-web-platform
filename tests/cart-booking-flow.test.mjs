@@ -394,8 +394,10 @@ test("adding a service confirms the save and links to cart items",()=>{
   assert.ok(nodes(tree,n=>n.props.href===model.CART_ITEMS_PATH&&label(n)==="View cart").length);
   button(tree,"Back to services").props.onClick();
   assert.equal(closed,1);
-  nodes(tree,n=>n.type==="button"&&n.props["aria-label"]===copy.cartCopy("en").quantity+" +1")[0].props.onClick();
-  assert.equal(quantity,2);
+  assert.equal(button(tree,"Added").props.disabled,true);
+  assert.equal(nodes(tree,n=>n.type==="output").length,0);
+  assert.equal(nodes(tree,n=>n.props.href===model.CART_ITEMS_PATH&&label(n)==="View cart").length,2);
+  assert.equal(quantity,1);
   assert.equal(opened,1);
  }finally{h.dispose();}
 });
