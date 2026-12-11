@@ -13,7 +13,7 @@ export type V2Envelope<T> = {
   };
 };
 export class ZuwaraV2Error extends Error {
-  constructor(public status: number, public code = "API_UNAVAILABLE", public requestId?: string, public validationFields: string[] = [], public consultationTypeHint?: string, public responseMessage?: string) {
+  constructor(public status: number, public code = "API_UNAVAILABLE", public requestId?: string, public validationFields: string[] = [], public consultationTypeHint?: string) {
     super(`Zuwara request failed: ${code}`);
     this.name = "ZuwaraV2Error";
   }
@@ -51,7 +51,9 @@ export async function zuwaraV2<T>(path: string, options: {
         if (key === "consultation_type") {
           const messages = Array.isArray(child) ? child : [child];
           const message = messages.find(value => typeof value === "string");
-          if (typeof message === "string" && /(?:\bconsultation(?:_| )type\b|^This consultant does not offer [a-z_]+ consultations\.?$)/i.test(message)) consultationTypeHint = message.slice(0, 300);
+          if (typeof message === "string" && /^This consultant does not offer [a-z_]+ consultations\.?$/i.test(message.trim())) {
+            consultationTypeHint = "This consultant does not offer these consultations.";
+          }
         }
         if ((key === "field" || key === "path") && typeof child === "string" && bookingFields.has(child)) fields.add(child);
         collectFields(child, depth + 1);
@@ -59,7 +61,7 @@ export async function zuwaraV2<T>(path: string, options: {
     }
     collectFields(payload?.error);
     collectFields(payload?.errors);
-    throw new ZuwaraV2Error(response.status, payload?.error?.code ?? "API_UNAVAILABLE", payload?.meta?.request_id, [...fields], consultationTypeHint, typeof payload?.error?.message === "string" ? payload.error.message : undefined);
+    throw new ZuwaraV2Error(response.status, payload?.error?.code ?? "API_UNAVAILABLE", payload?.meta?.request_id, [...fields], consultationTypeHint);
   }
   return payload as V2Envelope<T>;
 }

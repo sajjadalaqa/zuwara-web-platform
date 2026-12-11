@@ -365,7 +365,7 @@ export async function previewRescheduleAction(input: RescheduleInput) {
     };
   } catch (error) {
     if (error instanceof ZuwaraV2Error && error.status === 409 && error.code === "RESCHEDULE_NOT_ALLOWED") {
-      return { ok: false as const, error: error.code, message: error.responseMessage };
+      return { ok: false as const, error: error.code };
     }
     return failure(error);
   }

@@ -105,8 +105,7 @@ export default function RescheduleForm({
       });
       if (result.ok) setQuote(result.quote);
       else if (result.error === "RESCHEDULE_NOT_ALLOWED") {
-        setError(("message" in result && result.message) ||
-          (ar ? "لا يمكن طلب إعادة جدولة هذه الجلسة." : "This therapy session cannot request rescheduling."));
+        setError(ar ? "لا يمكن طلب إعادة جدولة هذه الجلسة." : "This therapy session cannot request rescheduling.");
       } else setError("Preview rejected: " + result.error);
     } catch {
       setError(uiText("Preview could not be loaded."));

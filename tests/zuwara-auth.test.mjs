@@ -29,7 +29,7 @@ test("booking validation retains rejected field names without exposing submitted
   try {
     globalThis.fetch = async () => Response.json({
       success: false,
-      error: { code: "VALIDATION_FAILED", message: "Private symptom text", details: { errors: { consultation_type: ["Private rejected value"], time: ["Private appointment detail"] } } },
+      error: { code: "VALIDATION_FAILED", message: "Private symptom text", details: { errors: { consultation_type: ["Private rejected consultation type value"], time: ["Private appointment detail"] } } },
       meta: { request_id: "validation-reference" },
     }, { status: 422 });
     await assert.rejects(zuwaraV2("/appointments/preview", { method: "POST", body: {} }), error => {
@@ -38,6 +38,7 @@ test("booking validation retains rejected field names without exposing submitted
       assert.deepEqual(error.validationFields, ["consultation_type", "time"]);
       assert.equal(JSON.stringify(error).includes("Private"), false);
       assert.equal(error.message.includes("Private"), false);
+      assert.equal(error.consultationTypeHint, undefined);
       return true;
     });
   } finally { globalThis.fetch = originalFetch; }

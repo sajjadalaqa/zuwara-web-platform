@@ -1,4 +1,9 @@
 {
+  "Back to appointments": "العودة إلى المواعيد",
+  "This service could not be loaded": "تعذّر تحميل هذه الخدمة",
+  "Request ID": "رقم الطلب",
+  "Resume original request": "متابعة الطلب الأصلي",
+  "Confirm reschedule request and any required payment": "تأكيد طلب إعادة الجدولة وأي دفعة مطلوبة",
   "Sign In": "تسجيل الدخول",
   "Sign Up": "إنشاء حساب",
   "Welcome back.": "مرحباً بعودتك.",
