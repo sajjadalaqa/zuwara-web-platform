@@ -205,3 +205,20 @@ test('clock mode retains resolved zones as quote metadata while sending only sav
  const quote=await api.previewCart({lines,providerId:67,addressId:3,date,time:'10:17',notes:''},'en');assert.equal(quote.resolvedZoneId,2);await api.createCart(quote.token,'en');
  const writes=calls.filter(c=>c.method==='POST');assert.deepEqual(writes.map(c=>c.body.address_id),[3,3,3]);assert.ok(writes.every(c=>!('zone_id' in c.body)));assert.equal(writes[1].body.time,'10:17');assert.deepEqual(writes[2].body,writes[1].body);
 });
+
+test('cart items expire independently 24 hours after being added',()=>{
+  const start = 1_800_000_000_000;
+  const hour = model.CART_ITEM_TTL_MS / 24;
+  const first = {serviceId:1,quantity:1,name:'Service',unitHalalas:100};
+  const second = {packageId:2,quantity:1,name:'Package',unitHalalas:200};
+  let state = model.changeQuantity(model.EMPTY_CART,first,1,start);
+  state = model.changeQuantity(state,second,1,start+hour);
+  state = model.changeQuantity(state,first,2,start+2*hour);
+  const raw = JSON.stringify(state);
+  assert.equal(model.readCart(raw,start+24*hour-1).items[0].quantity,2);
+  assert.deepEqual(model.readCart(raw,start+24*hour).items.map(model.itemKey),['package:2']);
+  assert.equal(model.readCart(raw,start+25*hour).items.length,0);
+  assert.equal(model.changeQuantity(model.EMPTY_CART,state.items[0],3,start+24*hour).items.length,0);
+  const readded = model.changeQuantity(model.readCart(raw,start+25*hour),first,1,start+25*hour);
+  assert.equal(readded.items[0].addedAt,start+25*hour);
+});

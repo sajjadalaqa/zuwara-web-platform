@@ -85,8 +85,9 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
   const pendingCheckout=!!recovery;
   const showReceipt=!!group&&!viewItems;
   const showRecovery=!!recovery&&!group&&!viewItems;
-  const showDetails=!viewItems&&!group&&!recovery&&step==="details";
-  const showProvider=!viewItems&&!group&&!recovery&&step==="provider"&&!!identity&&!!lines.length;
+  const stale=!!options&&key!==optionsKey;
+  const showDetails=!viewItems&&!group&&!recovery&&step==="details"&&!stale&&!!lines.length;
+  const showProvider=!viewItems&&!group&&!recovery&&(step==="provider"||(step==="details"&&stale))&&!!identity&&!!lines.length;
   const showCheckout=showProvider||showDetails;
   const showReview=showDetails&&!!quote;
   useEffect(()=>{
@@ -94,7 +95,7 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
     if(showReview&&dialog&&!dialog.open)dialog.showModal();
   },[showReview]);
   const showCart=!showReceipt&&!showRecovery&&!showCheckout;
-  const stale=!!options&&key!==optionsKey,locked=busy||pendingCheckout;
+  const locked=busy||pendingCheckout;
   const backToCart=ar?"العودة إلى السلة":"Back to cart";
   const browseMore=ar?"تصفح المزيد من الخدمات":"Browse more services";
   const resumePayment=ar?"متابعة الدفع":"Resume payment";
