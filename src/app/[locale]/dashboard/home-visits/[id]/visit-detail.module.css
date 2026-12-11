@@ -159,7 +159,7 @@
 .facts { gap: 10px; }
 .facts div { display: grid; gap: 3px; min-width: 0; }
 .facts + .paymentAction { margin-block-start: 12px; }
-.identifier { font-family: ui-monospace, monospace; font-size: .76rem; color: #5b4670; }
+.identifier { font-size: .76rem; color: #5b4670; }
 .timeline { margin: 0; padding: 0; list-style: none; }
 .timeline li {
   position: relative;
