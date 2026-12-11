@@ -37,6 +37,7 @@
   color: var(--ink); font: inherit; font-size: 13.5px; outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
+.search input::-webkit-search-cancel-button { display: none; }
 .search input:focus { border-color: var(--p-600); box-shadow: 0 0 0 3px rgba(109, 53, 166, 0.12); }
 .clear {
   position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%);
