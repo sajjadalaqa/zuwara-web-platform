@@ -1,27 +1,26 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { sendMessageAction } from "./actions";
 import type { Copy } from "./copy";
-import { TOPICS, initialFormState } from "./types";
+import { TOPICS, initialFormState, type FormState } from "./types";
 import { LIMITS } from "./validation";
 import s from "./help.module.css";
 
 export default function ContactForm({ t }: { t: Copy }) {
-  const [state, action, pending] = useActionState(sendMessageAction, initialFormState);
   const [topic, setTopic] = useState("");
   const [message, setMessage] = useState("");
   const [showOk, setShowOk] = useState(false);
-
-  // success: clear the form and show the confirmation until the user types again
-  useEffect(() => {
-    if (state.ok) {
+  const [state, action, pending] = useActionState(async (previous: FormState, formData: FormData) => {
+    const result = await sendMessageAction(previous, formData);
+    if (result.ok) {
       setTopic("");
       setMessage("");
       setShowOk(true);
     }
-  }, [state]);
+    return result;
+  }, initialFormState);
 
   const err = (key: "topic" | "message" | "_form") => {
     const code = state.errors?.[key];

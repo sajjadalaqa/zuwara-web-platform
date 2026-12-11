@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, CalendarClock, CalendarDays, Clock, Hash, Info, Timer } from "lucide-react";
 import { getUiText } from "@/i18n/server-ui-text";
-import { isTherapyAppointment, loadAppointment, startsAt, type AppointmentResource } from "@/lib/api/zuwara/appointments";
+import { hasAppointmentStarted, isTherapyAppointment, loadAppointment, startsAt, type AppointmentResource } from "@/lib/api/zuwara/appointments";
 import { ZuwaraV2Error } from "@/lib/api/zuwara/v2";
 import { numericId } from "@/lib/api/zuwara/care";
 import { pendingCareIntent } from "../../../_care/commands";
@@ -45,7 +45,7 @@ export default async function ReschedulePage({
   const plan = data.therapy?.plan_id || null;
   const eligible = !awaitingAcceptance && (Boolean(pending) || (isTherapy ? data.status.code === 1 : [0, 1].includes(data.status.code)));
   const scheduled = startsAt(data);
-  const appointmentPassed = Date.parse(scheduled) <= Date.now();
+  const appointmentPassed = hasAppointmentStarted(scheduled);
   const canChooseTime = data.doctor && eligible && (pending || (!appointmentPassed && (!isTherapy || plan)));
   const walletBalance = canChooseTime && !pending ? await loadWalletBalance() : null;
   const duration = data.scheduled.duration_minutes;

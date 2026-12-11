@@ -1,3 +1,4 @@
+import { hasAppointmentStarted } from "@/lib/api/zuwara/appointments";
 import { getUiText } from "@/i18n/server-ui-text";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -192,7 +193,7 @@ export default async function AppointmentDetailPage({
               <h2>{t.actions}</h2>
             </div>
             <div className={s.stack}>
-              {(a.status === "accepted" || a.status === "pending") && Date.parse(a.startsAt) <= Date.now() ? (
+              {(a.status === "accepted" || a.status === "pending") && hasAppointmentStarted(a.startsAt) ? (
                 <p className={s.actionNotice}>{isAr ? "انقضى وقت الموعد الأصلي. لا يمكن إعادة جدولة موعد مضى." : "The original appointment time has passed. Past appointments cannot be rescheduled."}</p>
               ) : a.isTherapy && a.status === "pending" ? (
                 <p className={s.actionNotice}>{isAr ? "تتوفر إعادة الجدولة بعد قبول الاستشاري لهذه الجلسة." : "Rescheduling becomes available after the consultant accepts this session."}</p>

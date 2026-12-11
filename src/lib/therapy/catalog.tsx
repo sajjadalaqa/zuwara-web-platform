@@ -51,15 +51,16 @@ export function TherapySearch({ query, action, ar }: { query: string; action: st
 
 export function TherapyPlanImage({ src }: { src: string | null }) {
   if (!src) return null;
+  let url: URL;
   try {
-    const url = new URL(src, "https://dashboard.zuwara.sa");
-    if (url.origin !== "https://dashboard.zuwara.sa" || url.username || url.password || !/^\/(storage|asset)\//.test(url.pathname)) return null;
-    return (
-      <div className={s.image}>
-        <SafeImage src={url.href} alt="" fill sizes="(max-width: 650px) 100vw, (max-width: 1100px) 50vw, 33vw" fallbackIcon="heart" />
-      </div>
-    );
+    url = new URL(src, "https://dashboard.zuwara.sa");
   } catch {
     return null;
   }
+  if (url.origin !== "https://dashboard.zuwara.sa" || url.username || url.password || !/^\/(storage|asset)\//.test(url.pathname)) return null;
+  return (
+    <div className={s.image}>
+      <SafeImage src={url.href} alt="" fill sizes="(max-width: 650px) 100vw, (max-width: 1100px) 50vw, 33vw" fallbackIcon="heart" />
+    </div>
+  );
 }

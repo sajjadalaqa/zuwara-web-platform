@@ -1,12 +1,16 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const test = require('node:test');
-const ts = require('typescript');
-const arabic = require('../messages/ui-ar.json');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+
+const testDirectory = path.dirname(fileURLToPath(import.meta.url));
+const readCatalog = name => JSON.parse(fs.readFileSync(new URL('../messages/' + name + '.json', import.meta.url), 'utf8'));
+const arabic = readCatalog('ui-ar');
 
 function loadModule(filename, dependencies) {
-  const source = fs.readFileSync(path.join(__dirname, '..', filename), 'utf8');
+  const source = fs.readFileSync(path.join(testDirectory, '..', filename), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true } });
   const exports = {};
   new Function('require', 'exports', compiled.outputText)((name) => dependencies[name], exports);
@@ -40,12 +44,12 @@ function filesIn(directory) {
 
 test('next-intl namespaces and message keys remain stable in both languages', () => {
   const catalogs = {
-    en: require('../messages/en.json'),
-    ar: require('../messages/ar.json'),
+    en: readCatalog('en'),
+    ar: readCatalog('ar'),
   };
   const failures = [];
   const lookup = (catalog, key) => key.split('.').reduce((value, part) => value?.[part], catalog);
-  for (const filename of filesIn(path.join(__dirname, '../src')).filter(name => /\.tsx?$/.test(name))) {
+  for (const filename of filesIn(path.join(testDirectory, '../src')).filter(name => /\.tsx?$/.test(name))) {
     const tree = ts.createSourceFile(filename, fs.readFileSync(filename, 'utf8'), ts.ScriptTarget.Latest, true, filename.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
     const bindings = new Map();
     function scopeOf(node) {
@@ -110,7 +114,7 @@ test('every static UI translation has Arabic copy and client directives precede 
     assert.match(translated, /[\u0600-\u06ff]/, `Arabic translation was lost or corrupted: ${source}`);
   }
   const missing = [];
-  for (const filename of filesIn(path.join(__dirname, '../src')).filter(name => name.endsWith('.tsx'))) {
+  for (const filename of filesIn(path.join(testDirectory, '../src')).filter(name => name.endsWith('.tsx'))) {
     const source = fs.readFileSync(filename, 'utf8');
     const tree = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const directiveIndex = tree.statements.findIndex(node => ts.isExpressionStatement(node) && ts.isStringLiteral(node.expression) && node.expression.text === 'use client');

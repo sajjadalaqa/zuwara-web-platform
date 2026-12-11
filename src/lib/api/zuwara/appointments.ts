@@ -74,6 +74,10 @@ export const loadAppointment = cache(async (id: string): Promise<AppointmentReso
   return appointment;
 });
 
+export function hasAppointmentStarted(startsAt: string): boolean {
+  return Date.parse(startsAt) <= Date.now();
+}
+
 export const upcomingAppointmentCount = cache(async () => {
   const rows = await allAppointments(), now = Date.now();
   return rows.filter(a => [0, 1, 5, 6].includes(a.status.code) && Date.parse(startsAt(a)) > now).length;

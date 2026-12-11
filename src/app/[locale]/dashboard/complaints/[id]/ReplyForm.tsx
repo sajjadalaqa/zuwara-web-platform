@@ -4,21 +4,21 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { replyAction } from "../actions";
 import type { Copy } from "../copy";
-import { initialFormState } from "../types";
+import { initialFormState, type FormState } from "../types";
 import { LIMITS } from "../validation";
 import s from "../complaints.module.css";
 
 export default function ReplyForm({ complaintId, t }: { complaintId: string; t: Copy }) {
   const router = useRouter();
-  const [state, action, pending] = useActionState(replyAction, initialFormState);
   const [message, setMessage] = useState("");
+  const [state, action, pending] = useActionState(async (previous: FormState, formData: FormData) => {
+    const result = await replyAction(previous, formData);
+    if (result.ok) setMessage("");
+    return result;
+  }, initialFormState);
 
-  // success: clear the box and reload the conversation
   useEffect(() => {
-    if (state.ok) {
-      setMessage("");
-      router.refresh();
-    }
+    if (state.ok) router.refresh();
   }, [state, router]);
 
   const messageError = state.errors?.message ? t.errors[state.errors.message] : undefined;

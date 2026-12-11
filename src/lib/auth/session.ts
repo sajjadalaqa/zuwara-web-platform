@@ -49,10 +49,10 @@ export async function readSession() {
   if (!(Date.parse(data.session.refresh_expires_at) > Date.now())) return null;
   return data;
 }
-export async function readHeaderSession() {
+export async function readHeaderSession(minValidityMs = 0) {
   const session = await readSession();
   const sessionExpiresAt = session ? Date.parse(session.session.access_expires_at) : 0;
-  return { signedIn: sessionExpiresAt > Date.now(), sessionExpiresAt };
+  return { signedIn: sessionExpiresAt > Date.now() + minValidityMs, sessionExpiresAt };
 }
 export async function saveSession(data: SessionData) {
   if (!data?.user?.id || !data.session?.access_token || !data.session.refresh_token ||

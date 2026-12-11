@@ -7,7 +7,7 @@ import optionsStyles from "./consultation-options.module.css";
 import profileStyles from "./profile-content.module.css";
 import SaveProvider from "@/components/SaveProvider";
 import BookingSignInSuccess from "@/components/healthcare/BookingSignInSuccess";
-import { readSession } from "@/lib/auth/session";
+import { readHeaderSession } from "@/lib/auth/session";
 import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
 import { DoctorPhoto } from "@/components/healthcare/DoctorPhoto";
@@ -83,8 +83,7 @@ export default async function DoctorProfilePage({ params, searchParams }: Props)
   const durations = (profile.durationOptions ?? []).filter((item) => item.enabled);
   const isAr = (await getLocale()) === "ar";
   const bookingHref = canonical + "/book";
-  const session = await readSession();
-  const signedIn = !!session && Date.parse(session.session.access_expires_at) > Date.now() + 15_000;
+  const { signedIn } = await readHeaderSession(15_000);
   const instantBookingHref = `/dashboard/instant?consultant=${profile.id}`;
   const instantRequestHref = signedIn ? instantBookingHref : `/login-page?consultantReturn=${encodeURIComponent(canonical)}&bookingFlow=instant`;
   const showSignInSuccess = first(query.bookingSignIn) === "success" && signedIn;
