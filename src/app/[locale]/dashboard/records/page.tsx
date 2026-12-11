@@ -9,6 +9,7 @@ import { fullDate, number } from "../appointments/format";
 import SearchBar from "./SearchBar";
 import { categoryIcon } from "./categories";
 import { copy } from "./copy";
+import { calendarDate } from "@/lib/cart/scheduling";
 import { getRecords } from "./service";
 import { CATEGORIES, type CategoryFilter } from "./types";
 import { formatSize } from "./validation";
@@ -25,7 +26,7 @@ const catTone = {
   other: s.tAmber,
 } as const;
 
-type SearchParams = { source?: string; category?: string; q?: string; page?: string };
+type SearchParams = { source?: string; category?: string; q?: string; date?: string; page?: string };
 
 export default async function RecordsPage({
   params,
@@ -45,10 +46,11 @@ export default async function RecordsPage({
     ? (sp.category as CategoryFilter)
     : "all";
   const q = (sp.q ?? "").slice(0, 80);
+  const date = calendarDate(sp.date) ? sp.date : "";
   const requestedPage = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
 
   const source = sp.source === "d4h" ? "d4h" : "zuwara";
-  const data = await getRecords({ source, category, q, page: requestedPage }, locale);
+  const data = await getRecords({ source, category, q, date, page: requestedPage }, locale);
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
   const hasPrev = data.page > 1;
   const hasNext = data.page < pages;
@@ -58,12 +60,13 @@ export default async function RecordsPage({
     const c = opts.category ?? category;
     if (c !== "all") u.set("category", c);
     if (q) u.set("q", q);
+    if (date) u.set("date", date);
     if (opts.page && opts.page > 1) u.set("page", String(opts.page));
     const qs = u.toString();
     return `${prefix}/dashboard/records${qs ? `?${qs}` : ""}`;
   };
 
-  const nothingAtAll = data.counts.all === 0 && !q;
+  const nothingAtAll = data.counts.all === 0 && !q && !date;
   const empty = nothingAtAll ? t.empty.all : t.empty.filtered;
 
   return (
@@ -86,7 +89,7 @@ export default async function RecordsPage({
         </nav>
         {!nothingAtAll && (
           <>
-            <SearchBar source={source} q={q} category={category} placeholder={t.search} clearLabel={t.clear} />
+            <SearchBar key={source} source={source} q={q} date={date} category={category} placeholder={t.search} clearLabel={t.clear} dateLabel={isAr ? "تاريخ التقرير" : "Report date"} clearDateLabel={isAr ? "مسح التاريخ" : "Clear date"} />
 
             <nav className={s.tabs} aria-label={uiText("Categories")}>
               {ORDER.map((c) => (

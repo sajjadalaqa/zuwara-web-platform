@@ -18,7 +18,7 @@ export type MedicalRecord = {
   uploadedAt: string; // ISO 8601
 };
 
-export type RecordFilters = { source?: "zuwara" | "d4h"; category: CategoryFilter; q: string; page: number };
+export type RecordFilters = { source?: "zuwara" | "d4h"; category: CategoryFilter; q: string; date?: string; page: number };
 
 export type RecordsResult = {
   items: MedicalRecord[];

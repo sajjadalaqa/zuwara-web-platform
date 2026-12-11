@@ -12,7 +12,8 @@ export async function getRecords(filters: RecordFilters, locale: string): Promis
     .replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15))
     .replace(/[\u200e\u200f\u061c]/g, "");
   const dateQuery = normalizeDate(q);
-  const all = records.filter(r => !q ||
+  const all = records.filter(r => !filters.date || r.recordDate === filters.date)
+    .filter(r => !q ||
     [r.title, r.provider ?? "", r.notes ?? "", r.appointmentNumber ?? ""].some(v => v.toLocaleLowerCase(locale).includes(q)) ||
     (!!dateQuery && (r.recordDate.includes(dateQuery) ||
       normalizeDate(fullDate(r.recordDate + "T12:00:00Z", locale).toLocaleLowerCase(locale)).includes(dateQuery))))

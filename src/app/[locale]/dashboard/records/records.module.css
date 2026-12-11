@@ -340,3 +340,35 @@
   .libraryHero { border-radius: 17px; }
   .libraryFilters,.library .card { padding: 12px; }
 }
+
+.searchTools { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: stretch; }
+.dateFilter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #faf7fd;
+  color: var(--p-700);
+  font-size: 12px;
+  font-weight: 650;
+}
+.dateFilter label { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.dateFilter input { min-height: 40px; background: transparent; color: var(--ink); font: inherit; }
+.dateFilter button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--p-100);
+  color: var(--p-700);
+  cursor: pointer;
+}
+@media (max-width: 620px) {
+  .searchTools { grid-template-columns: minmax(0,1fr); }
+  .dateFilter label { flex: 1; }
+}

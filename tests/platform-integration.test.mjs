@@ -196,4 +196,8 @@ test("Medical Records searches report dates in ISO and displayed formats", async
     const result = await api.getRecords({ q, page: 1, category: "all" }, locale);
     assert.deepEqual(result.items.map(record => record.id), ["one"]);
   }
+  const selected = await api.getRecords({ q: "Prescription", date: "2026-11-01", page: 1, category: "all" }, "en");
+  assert.deepEqual(selected.items.map(record => record.id), ["two"]);
+  const noMatch = await api.getRecords({ q: "APT001", date: "2026-11-01", page: 1, category: "all" }, "en");
+  assert.equal(noMatch.total, 0);
 });
