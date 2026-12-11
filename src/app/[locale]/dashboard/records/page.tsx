@@ -140,6 +140,7 @@ export default async function RecordsPage({
                   <div className={s.meta}>
                     <span><CalendarDays size={13} />{fullDate(`${r.recordDate}T12:00:00Z`, locale)}</span>
                     {r.provider && <span><Stethoscope size={13} />{r.provider}</span>}
+                    {r.appointmentNumber && <span><CalendarDays size={13} aria-hidden="true" />{isAr ? "رقم الموعد" : "Appointment number"} <bdi>{r.appointmentNumber}</bdi></span>}
                     <span><FileIcon size={13} />{r.fileSize === null ? "PDF" : formatSize(r.fileSize, locale)}</span>
                   </div>
 

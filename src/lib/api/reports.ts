@@ -1,4 +1,4 @@
-﻿import "server-only";
+import "server-only";
 import { cache } from "react";
 import { patientApi, requireSession } from "@/lib/auth/session";
 import { d4hPatientApi } from "./d4h/patient";
@@ -7,7 +7,7 @@ import type { MedicalRecord } from "@/app/[locale]/dashboard/records/types";
 type Report = {
   id: string; source_record_id: number; document_type: string; category?: string; title?: string;
   doctor?: { name: { en: string | null; ar: string | null } }; service?: { name: string };
-  reference?: string; issued_at: string; size_bytes?: number;
+  appointment_number?: string | null; reference?: string; issued_at: string; size_bytes?: number;
 };
 export type ReportSource = "zuwara" | "d4h";
 function card(row: Report, source: ReportSource, locale: string): MedicalRecord {
@@ -19,6 +19,7 @@ function card(row: Report, source: ReportSource, locale: string): MedicalRecord 
   const title = row.title || (type === "prescription" ? ar ? "وصفة طبية" : "Prescription" : type === "consultation_summary" ? ar ? "ملخص الاستشارة" : "Consultation summary" : ar ? "نتيجة طبية" : "Medical result");
   const id = source + ":" + type + ":" + row.source_record_id;
   return { id, title, category, recordDate: row.issued_at.slice(0, 10),
+    appointmentNumber: typeof row.appointment_number === "string" ? row.appointment_number.trim() || undefined : undefined,
     provider: row.doctor?.name[ar ? "ar" : "en"] || row.doctor?.name.en || row.service?.name,
     fileName: type + "-" + row.source_record_id + ".pdf", fileType: "application/pdf",
     fileSize: row.size_bytes ?? null, uploadedAt: row.issued_at, notes: row.reference };

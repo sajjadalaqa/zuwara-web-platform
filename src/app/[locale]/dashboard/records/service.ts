@@ -7,7 +7,7 @@ export const PAGE_SIZE = 6;
 export async function getRecords(filters: RecordFilters, locale: string): Promise<RecordsResult> {
   const records = await getSourceReports(filters.source ?? "zuwara", locale);
   const q = filters.q.trim().toLocaleLowerCase(locale);
-  const all = records.filter(r => !q || [r.title, r.provider ?? "", r.notes ?? ""].some(v => v.toLocaleLowerCase(locale).includes(q)))
+  const all = records.filter(r => !q || [r.title, r.provider ?? "", r.notes ?? "", r.appointmentNumber ?? ""].some(v => v.toLocaleLowerCase(locale).includes(q)))
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt) || a.id.localeCompare(b.id));
   const counts = { all: all.length, ...Object.fromEntries(CATEGORIES.map(c => [c, all.filter(r => r.category === c).length])) } as Record<CategoryFilter, number>;
   const filtered = filters.category === "all" ? all : all.filter(r => r.category === filters.category);

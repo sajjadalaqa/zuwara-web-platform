@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
@@ -48,12 +48,13 @@ test("reports use independent backend tokens, never trust download URLs, and rej
   const calls = [];
   const api = await load("src/lib/api/reports.ts", {
     cache: fn=>fn, pagination, requireSession: async()=>({}),
-    patientApi: async path => { calls.push(["zuwara",path]); return envelope([{ id:"ignored", source_record_id:51, document_type:"prescription", issued_at:"2026-10-14T12:00:00+03:00", download_url:"https://evil.example/private", doctor:{name:{en:"Doctor",ar:null}} }]); },
+    patientApi: async path => { calls.push(["zuwara",path]); return envelope([{ id:"ignored", source_record_id:51, appointment_number:"APT00051", document_type:"prescription", issued_at:"2026-10-14T12:00:00+03:00", download_url:"https://evil.example/private", doctor:{name:{en:"Doctor",ar:null}} }]); },
     d4hPatientApi: async path => { calls.push(["d4h",path]); throw new ApiError(503); },
   });
   const reports = await api.getSourceReports("zuwara","en");
   assert.equal(reports[0].id,"zuwara:prescription:51");
   assert.equal(reports[0].fileSize,null);
+  assert.equal(reports[0].appointmentNumber,"APT00051");
   assert.equal(JSON.stringify(reports).includes("evil.example"),false);
   assert.deepEqual(api.reportPath(reports[0].id),{ source:"zuwara",path:"/reports/prescription/51/download",filename:"prescription-51.pdf" });
   for(const id of ["rec_1","d4h:prescription:51","zuwara:d4h_result:51","zuwara:prescription:../1","https://evil.example"]) assert.equal(api.reportPath(id),null);

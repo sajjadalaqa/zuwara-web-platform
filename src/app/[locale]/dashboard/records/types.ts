@@ -10,6 +10,7 @@ export type MedicalRecord = {
   category: RecordCategory;
   recordDate: string; // "YYYY-MM-DD"
   provider?: string; // doctor or facility
+  appointmentNumber?: string;
   notes?: string;
   fileName: string;
   fileType: string; // "application/pdf" | "image/jpeg" | ...
