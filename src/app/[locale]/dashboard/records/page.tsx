@@ -67,10 +67,10 @@ export default async function RecordsPage({
   const empty = nothingAtAll ? t.empty.all : t.empty.filtered;
 
   return (
-    <div className={s.page}>
-      <header className={s.head}>
+    <div className={s.page+" "+s.library}>
+      <header className={s.head+" "+s.libraryHero}>
         <div>
-          <h2>{t.title}</h2>
+          <h2><FolderOpen size={26} aria-hidden="true"/>{t.title}</h2>
           <p>{t.subtitle}</p>
         </div>
         <Link href={`${prefix}/dashboard/records/new`} className={s.newBtn}>
@@ -79,30 +79,32 @@ export default async function RecordsPage({
         </Link>
       </header>
 
-      <nav className={s.tabs} aria-label={isAr ? "مصدر التقارير" : "Report source"}>
-        <Link className={s.tab + (source === "zuwara" ? " " + s.tabActive : "")} href={prefix + "/dashboard/records?source=zuwara"}>{isAr ? "تقارير الاستشارات" : "Consultation reports"}</Link>
-        <Link className={s.tab + (source === "d4h" ? " " + s.tabActive : "")} href={prefix + "/dashboard/records?source=d4h"}>{isAr ? "نتائج الزيارات المنزلية" : "Home-service results"}</Link>
-      </nav>
-      {!nothingAtAll && (
-        <>
-          <SearchBar source={source} q={q} category={category} placeholder={t.search} clearLabel={t.clear} />
+      <div className={s.libraryFilters}>
+        <nav className={s.tabs+" "+s.sourceTabs} aria-label={isAr ? "مصدر التقارير" : "Report source"}>
+          <Link aria-current={source === "zuwara" ? "page" : undefined} className={s.tab + (source === "zuwara" ? " " + s.tabActive : "")} href={prefix + "/dashboard/records?source=zuwara"}>{isAr ? "تقارير الاستشارات" : "Consultation reports"}</Link>
+          <Link aria-current={source === "d4h" ? "page" : undefined} className={s.tab + (source === "d4h" ? " " + s.tabActive : "")} href={prefix + "/dashboard/records?source=d4h"}>{isAr ? "نتائج الزيارات المنزلية" : "Home-service results"}</Link>
+        </nav>
+        {!nothingAtAll && (
+          <>
+            <SearchBar source={source} q={q} category={category} placeholder={t.search} clearLabel={t.clear} />
 
-          <nav className={s.tabs} aria-label={uiText("Categories")}>
-            {ORDER.map((c) => (
-              <Link
-                key={c}
-                href={href({ category: c })}
-                scroll={false}
-                className={`${s.tab} ${c === category ? s.tabActive : ""}`}
-              >
-                <span>{t.tabs[c]}</span>
-                <span className={s.count}>{number(data.counts[c] ?? 0, locale)}</span>
-              </Link>
-            ))}
-          </nav>
-        </>
-      )}
+            <nav className={s.tabs} aria-label={uiText("Categories")}>
+              {ORDER.map((c) => (
+                <Link
+                  key={c}
+                  href={href({ category: c })}
+                  scroll={false}
+                  className={`${s.tab} ${c === category ? s.tabActive : ""}`}
+                >
+                  <span>{t.tabs[c]}</span>
+                  <span className={s.count}>{number(data.counts[c] ?? 0, locale)}</span>
+                </Link>
+              ))}
+            </nav>
+          </>
+        )}
 
+      </div>
       {data.items.length === 0 ? (
         <div className={s.empty}>
           <span className={s.emptyIcon}><FolderOpen size={26} /></span>
@@ -140,9 +142,17 @@ export default async function RecordsPage({
                   <div className={s.meta}>
                     <span><CalendarDays size={13} />{fullDate(`${r.recordDate}T12:00:00Z`, locale)}</span>
                     {r.provider && <span><Stethoscope size={13} />{r.provider}</span>}
-                    {r.appointmentNumber && <span><CalendarDays size={13} aria-hidden="true" />{isAr ? "رقم الموعد" : "Appointment number"} <bdi>{r.appointmentNumber}</bdi></span>}
+
                     <span><FileIcon size={13} />{r.fileSize === null ? "PDF" : formatSize(r.fileSize, locale)}</span>
                   </div>
+
+                  {r.appointmentNumber && <div className={s.appointmentRef}>
+                    <CalendarDays size={17} aria-hidden="true" />
+                    <div>
+                      <span>{isAr ? "رقم الموعد" : "Appointment number"}</span>
+                      <strong><bdi>{r.appointmentNumber}</bdi></strong>
+                    </div>
+                  </div>}
 
                   <div className={s.bottom}>
                     <a

@@ -275,3 +275,67 @@
 @media (min-width: 1100px) {
   .formCard { max-width: 860px; }
 }
+/* Medical Records library */
+.library { gap: 16px; }
+.libraryHero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid #663e86;
+  border-radius: 22px;
+  background: linear-gradient(115deg,#321849,#603287 70%,#7d50a1);
+  box-shadow: 0 18px 30px -24px #35184c;
+}
+.libraryHero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -128px;
+  inset-inline-end: -32px;
+  width: 280px;
+  aspect-ratio: 1;
+  border: 1px solid #ffffff38;
+  border-radius: 50%;
+  box-shadow: 0 0 0 24px #ffffff15, 0 0 0 48px #ffffff0c;
+  pointer-events: none;
+}
+.libraryHero h2 { display: flex; align-items: center; gap: 10px; color: #fff; font-size: clamp(23px, 3vw, 32px); line-height: 1.2; }
+.libraryHero h2 svg { flex: none; color: #ebd7fa; }
+.libraryHero p { margin-top: 6px; color: #f0e5f6; font-size: 14px; }
+.libraryHero .newBtn { background: #fff; color: #54267b; box-shadow: none; }
+.libraryFilters {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: #fff;
+}
+.sourceTabs { padding-block-end: 10px; border-block-end: 1px solid var(--line); }
+.libraryFilters .search input { background: #faf7fd; }
+.library .grid { gap: 14px; }
+.library .card { gap: 12px; padding: 16px; box-shadow: 0 11px 24px -22px #3b146699; }
+.library .titleBlock h3 { font-size: 16px; }
+.library .bottom { border-block-start-style: solid; gap: 8px; }
+.library .bottom .btn { min-height: 42px; }
+.appointmentRef {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid #e8d9f1;
+  border-radius: 11px;
+  background: #f7f0fb;
+  color: var(--p-700);
+}
+.appointmentRef svg { flex: none; }
+.appointmentRef span,.appointmentRef strong { display: block; line-height: 1.4; }
+.appointmentRef span { font-size: 11.5px; color: var(--muted); }
+.appointmentRef strong { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .library { gap: 12px; }
+  .libraryHero { border-radius: 17px; }
+  .libraryFilters,.library .card { padding: 12px; }
+}
