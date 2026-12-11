@@ -182,3 +182,18 @@ test("home visits use owned addresses and stored service durations, and payment 
     await assert.rejects(api.previewHome({providerId:67,serviceId:650,addressId:999,date:"2026-11-02",time:"10:00",notes:"Test"}));
   }finally{if(oldSecret===undefined)delete process.env.NEXT_SERVER_SESSION_SECRET;else process.env.NEXT_SERVER_SESSION_SECRET=oldSecret;}
 });
+
+test("Medical Records searches report dates in ISO and displayed formats", async () => {
+  const { fullDate } = await load("src/app/[locale]/dashboard/appointments/format.ts");
+  const api = await load("src/app/[locale]/dashboard/records/service.ts", {
+    fullDate, CATEGORIES: ["prescription"],
+    getSourceReports: async () => [
+      { id: "one", title: "Prescription", category: "prescription", recordDate: "2026-12-01", uploadedAt: "2026-12-01T09:00:00Z", appointmentNumber: "APT001" },
+      { id: "two", title: "Prescription", category: "prescription", recordDate: "2026-11-01", uploadedAt: "2026-11-01T09:00:00Z" },
+    ],
+  });
+  for (const [q, locale] of [["2026-12-01", "en"], ["1 Dec 2026", "en"], ["٢٠٢٦-١٢-٠١", "ar"], ["APT001", "en"]]) {
+    const result = await api.getRecords({ q, page: 1, category: "all" }, locale);
+    assert.deepEqual(result.items.map(record => record.id), ["one"]);
+  }
+});
