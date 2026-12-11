@@ -26,24 +26,60 @@
 .back:hover { text-decoration: underline; }
 
 /* ---------- Search + tabs ---------- */
-.search { position: relative; }
-.searchIcon {
-  position: absolute; inset-inline-start: 12px; top: 50%;
-  transform: translateY(-50%); color: #9a90b3; pointer-events: none;
-}
-.search input {
-  width: 100%; height: 42px; padding-inline: 38px;
-  border: 1px solid var(--line); border-radius: 14px; background: #fff;
-  color: var(--ink); font: inherit; font-size: 13.5px; outline: none;
+.search, .dateFilter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(45, 17, 74, 0.05);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-.search input::-webkit-search-cancel-button { display: none; }
-.search input:focus { border-color: var(--p-600); box-shadow: 0 0 0 3px rgba(109, 53, 166, 0.12); }
-.clear {
-  position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%);
-  display: grid; place-items: center; width: 26px; height: 26px;
-  border: 0; border-radius: 50%; background: var(--p-100); color: var(--p-700); cursor: pointer;
+.search:hover, .dateFilter:hover { border-color: #cbb6e0; }
+.search:focus-within, .dateFilter:focus-within {
+  border-color: var(--p-600);
+  box-shadow: 0 0 0 3px rgba(109, 53, 166, 0.12);
 }
+.searchIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 9px;
+  background: var(--p-100);
+  color: var(--p-700);
+}
+.search input, .dateFilter input {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.search input { flex: 1; min-height: 36px; outline: none; }
+.search input::placeholder { color: var(--muted); }
+.search input::-webkit-search-cancel-button { display: none; }
+.clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--p-50);
+  color: var(--p-700);
+  cursor: pointer;
+}
+.clear:hover { background: var(--p-100); }
+.clear:focus-visible { outline: 2px solid var(--p-600); outline-offset: 2px; }
 .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
@@ -341,34 +377,27 @@
   .libraryFilters,.library .card { padding: 12px; }
 }
 
-.searchTools { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: stretch; }
-.dateFilter {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-inline: 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #faf7fd;
+.searchTools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 14rem);
+  gap: 10px;
+}
+.dateFilter { padding-inline-start: 14px; }
+.dateFilter label {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.dateFilter label span {
   color: var(--p-700);
   font-size: 12px;
   font-weight: 650;
+  line-height: 1.2;
 }
-.dateFilter label { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
-.dateFilter input { min-height: 40px; background: transparent; color: var(--ink); font: inherit; }
-.dateFilter button {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--p-100);
-  color: var(--p-700);
-  cursor: pointer;
-}
+.dateFilter input { width: 100%; min-height: 22px; outline: none; }
+.dateFilter input::-webkit-calendar-picker-indicator { opacity: 0.75; cursor: pointer; }
+
 @media (max-width: 620px) {
-  .searchTools { grid-template-columns: minmax(0,1fr); }
-  .dateFilter label { flex: 1; }
+  .searchTools { grid-template-columns: minmax(0, 1fr); }
 }

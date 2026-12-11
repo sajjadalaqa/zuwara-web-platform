@@ -42,7 +42,7 @@ export default function SearchBar({
   return (
     <div className={s.searchTools}>
       <div className={s.search}>
-        <Search size={17} className={s.searchIcon} />
+        <span className={s.searchIcon} aria-hidden="true"><Search size={17} /></span>
         <input
           type="search"
           value={value}
@@ -61,7 +61,7 @@ export default function SearchBar({
           <span>{dateLabel}</span>
           <input type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} />
         </label>
-        {selectedDate && <button type="button" onClick={() => setSelectedDate("")} aria-label={clearDateLabel}>
+        {selectedDate && <button type="button" className={s.clear} onClick={() => setSelectedDate("")} aria-label={clearDateLabel}>
           <X size={15} aria-hidden="true" />
         </button>}
       </div>
