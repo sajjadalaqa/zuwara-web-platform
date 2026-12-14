@@ -67,7 +67,7 @@ test('current location visibly selects a pin and fills an editable address label
  const restore=setup(); globalThis.window.isSecureContext=true; const prior=Object.getOwnPropertyDescriptor(globalThis,'navigator');
  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{geolocation:{getCurrentPosition:success=>success({coords:{latitude:24.75,longitude:46.7}})}}});
  const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',mapboxToken:'pk.test-token',disabled:false,onSaved:()=>{},onBusyChange:()=>{}},{'@/app/[locale]/cart/actions':{lookupCartAddressAction:async()=>({ok:true,value:[{label:'King Fahd Road, Riyadh'}]})},'@/lib/cart/booking-copy':booking,'@/lib/cart/availability-errors':availabilityErrors,'@/lib/cart/copy':copy,'./Cart.module.css':css});
- try{let tree=h.render();assert.equal(button(tree,'Save address').props.disabled,true);await button(tree,'Use Current Location').props.onClick();await flush();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.75');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.7');assert.equal(button(tree,'Save address').props.disabled,false);assert.ok(renderToStaticMarkup(tree).includes('King Fahd Road, Riyadh'));assert.equal(nodes(tree,n=>n.props.name==='address')[0].props.value,'King Fahd Road, Riyadh');button(tree,'Choose from map').props.onClick();tree=h.render();const map=nodes(tree,n=>n.props.token==='pk.test-token'&&typeof n.props.onPick==='function')[0];assert.deepEqual(map.props.pin,{lat:24.75,long:46.7});map.props.onPick({lat:24.751,long:46.701});await flush();tree=h.render();assert.equal(button(tree,'Save address').props.disabled,false);button(tree,'Close').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.751');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.701');}finally{h.dispose();restore();if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator;}
+ try{let tree=h.render();assert.equal(button(tree,'Save address').props.disabled,true);await button(tree,'Use Current Location').props.onClick();await flush();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.75');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.7');assert.equal(button(tree,'Save address').props.disabled,false);assert.ok(renderToStaticMarkup(tree).includes('King Fahd Road, Riyadh'));assert.equal(nodes(tree,n=>n.props.name==='address')[0].props.value,'King Fahd Road, Riyadh');button(tree,'Choose from map').props.onClick();tree=h.render();const map=nodes(tree,n=>n.props.token==='pk.test-token'&&typeof n.props.onPick==='function')[0];assert.deepEqual(map.props.pin,{lat:24.75,long:46.7});map.props.onPick({lat:24.751,long:46.701});await flush();tree=h.render();assert.equal(button(tree,'Save address').props.disabled,false);button(tree,'Choose from map').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.751');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.701');}finally{h.dispose();restore();if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator;}
 });
 
 
@@ -182,6 +182,11 @@ test('hour and minute taps on the clock dial update the booking time',()=>{
  const props={schedule:{slots:[],timezone:'UTC'},date:'2030-06-16',time:'',locale:'en',now:Date.parse('2030-06-15T08:00Z'),onChange:time=>{props.time=time;}};
  const h=harness('src/components/cart/ClockTimeField.tsx',props,{'./BookingExperience.module.css':css});
  try{
+  const list=nodes(h.render(),node=>node.props['aria-label']==='Choose from time list')[0];
+  assert.ok(nodes(list,node=>node.type==='option'&&node.props.value==='13:15').length);
+  list.props.onChange({target:{value:'13:15'}});
+  assert.equal(props.time,'13:15');
+  props.time='';
   button(h.render(),'Choose with clock').props.onClick();
   button(h.render(),'14').props.onClick();
   assert.equal(props.time,'14:00');

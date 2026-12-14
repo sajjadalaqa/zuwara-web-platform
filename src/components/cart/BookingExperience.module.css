@@ -791,3 +791,27 @@
 }
 .timePeriod button[aria-pressed=true] { background:#653492; color:#fff; }
 .timePeriod button:focus-visible { outline:2px solid #8050a1; outline-offset:2px; }
+
+.timeOptions {
+  grid-column:2;
+  grid-row:1;
+  min-block-size:30px;
+  padding-inline:8px;
+  border:1px solid #e1d3eb;
+  border-radius:8px;
+  background:#fff;
+  color:#603384;
+  font:inherit;
+  cursor:pointer;
+}
+.timeOptions:focus-visible { outline:2px solid #8050a1; outline-offset:2px; }
+.addressMethods > button[aria-expanded=true],
+.addressMethods > button[aria-expanded=true]:hover:not(:disabled) {
+  border-color:#673594;
+  background:linear-gradient(135deg,#56277f,#783fa2);
+  color:#fff;
+}
+.addressMethods > button[aria-expanded=true] .addressMethodIcon {
+  background:#ffffff26;
+  color:inherit;
+}

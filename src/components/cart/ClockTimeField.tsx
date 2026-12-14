@@ -47,6 +47,11 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
    pick((Math.round(Math.atan2(x,-y)*30/Math.PI)+60)%60);
  }
  const hourLabel=ar?"الساعة":"Hour",minuteLabel=ar?"الدقيقة":"Minute";
+ const quickTimes=Array.from({length:96},(_,index)=>{
+   const h=Math.floor(index/4),m=(index%4)*15;
+   const value=pad(h)+":"+pad(m);
+   return {value,label:pad(h%12||12)+":"+pad(m)+" "+(h<12?(ar?"ص":"AM"):(ar?"م":"PM")),available:date>current.date||(date===current.date&&value>current.time)};
+ }).filter(option=>option.available);
  const suggestions=schedule.slots.filter(value=>futureBookingTime(date,value,schedule.timezone,now));
  return <div className={s.clockPicker} data-dialog-clock={presentation==="dialog"||undefined} data-keyboard={keyboard||undefined}>
    {!keyboard&&<div className={s.clockSettings}>
@@ -60,6 +65,11 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
    <div className={s.clockDisplay}>
    {keyboard?<div className={s.timeEntry}>
      <label htmlFor={timeInputId}>{t.clock}</label>
+     <select className={s.timeOptions} aria-label={ar?"اختر من قائمة الأوقات":"Choose from time list"}
+       value="" disabled={disabled||!quickTimes.length} onChange={event=>{if(event.target.value)onChange(event.target.value);}}>
+       <option value="" disabled>{ar?"الأوقات":"Times"}</option>
+       {quickTimes.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+     </select>
      <input id={timeInputId} type="text" inputMode="numeric" autoComplete="off" dir="ltr" placeholder="HH:MM"
        value={typedTime} disabled={disabled} aria-invalid={invalid||(typedTime.length===5&&!validInput.test(typedTime))}
        onChange={event=>typeTime(event.target.value,period)}/>

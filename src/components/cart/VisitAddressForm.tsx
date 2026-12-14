@@ -136,7 +136,7 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
      <span className={s.addressMethodIcon}><Pencil size={19} aria-hidden="true"/></span><span>{copy.manual}</span>
    </button>
    <button type="button" aria-expanded={showMap} data-active={showMap||undefined} onClick={()=>{setMap(!showMap);setMapFailed(false);}}>
-     <span className={s.addressMethodIcon}><MapIcon size={19} aria-hidden="true"/></span><span>{showMap?t.close:t.map}</span>
+     <span className={s.addressMethodIcon}><MapIcon size={19} aria-hidden="true"/></span><span>{t.map}</span>
    </button>
    <button type="button" disabled={locating} ref={node=>{
      if (!node || startedLocation.current) return;
