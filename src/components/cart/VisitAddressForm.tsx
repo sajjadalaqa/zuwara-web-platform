@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import dynamic from "next/dynamic";
-import {MapPin,Navigation,CheckCircle2,LoaderCircle,Plus,Minus,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Pencil,Map as MapIcon,MapPinOff} from "lucide-react";
+import {MapPin,Navigation,CheckCircle2,LoaderCircle,Plus,Minus,ArrowUp,ArrowDown,ArrowLeft,ArrowRight,Pencil,Search,Map as MapIcon,MapPinOff} from "lucide-react";
 import {lookupCartAddressAction,saveCartAddressAction} from "@/app/[locale]/cart/actions";
 import {legacyPinLabel} from "@/lib/cart/address-location";
 import {experienceCopy} from "@/lib/cart/experience-copy";
@@ -22,6 +22,7 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
  const t=bookingCopy(locale),u=experienceCopy(locale),[lat,setLat]=useState(editing?.legacyPin?.lat.toFixed(6)??""),[long,setLong]=useState(editing?.legacyPin?.long.toFixed(6)??""),[map,setMap]=useState(initialMode==="map"),[center,setCenter]=useState<Point>(editing?.legacyPin??{lat:24.7136,long:46.6753}),[zoom,setZoom]=useState(13),[busy,setBusy]=useState(false),[locating,setLocating]=useState(false),[error,setError]=useState("");
  const [address,setAddress]=useState(editing&&!legacyPinLabel(editing.label)?editing.label:"");
  const [details,setDetails]=useState("");
+ const [mapQuery,setMapQuery]=useState("");
  const [mapFailed,setMapFailed]=useState(false);
  const showMap=map&&!!mapboxToken&&!mapFailed;
  const ar=locale==="ar";
@@ -53,7 +54,7 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
  function choose(p:Point){
   setLat(String(p.lat));setLong(String(p.long));setMatches([]);setNeedsPin(false);setError("");
  }
- async function lookup(query:string|Point){
+ async function lookup(query:string|Point,showSearchResults=false){
   const search=typeof query==="string";
   const typedAddress=manualLabel.current?address.trim():"";
   setSearching(true);setError("");setMatches([]);onBusyChange(true);
@@ -63,7 +64,7 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
    if(search){
     if(!result.ok){setError(result.code==="D4H_SESSION_UNAVAILABLE"||result.code==="INVALID_ADDRESS"?cartError(result.code,locale):copy.lookupFailed);return;}
     const match=result.value.length===1?result.value[0]:undefined;
-    if(match&&!match.needsPin)return match;
+    if(match&&!match.needsPin&&!showSearchResults)return match;
     setMatches(result.value);
     if(!result.value.length)setError(copy.noMatches);
     return;
@@ -125,6 +126,31 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
  }
  function move(dx:number,dy:number){setCenter(current=>{const pixel=project(current,zoom);return unproject(pixel.x+dx,pixel.y+dy,zoom);});}
  async function locate(initialRequest?:Promise<VisitLocation>){const request=++locationRequest.current;setLocating(true);setError("");onBusyChange(true);try{const point=await (initialRequest??locateVisit(navigator.geolocation,window.isSecureContext));if(request!==locationRequest.current)return;choose(point);setCenter(point);setMap(false);await lookup(point);}catch(error){if(request!==locationRequest.current)return;const code=error instanceof VisitLocationError?error.code:"unavailable";setError(code==="denied"?u.permissionDenied:code==="timeout"?u.locationTimeout:code==="insecure"?u.locationInsecure:u.locationUnavailable);}finally{if(request===locationRequest.current){setLocating(false);onBusyChange(false);}}}
+ function searchMap(){
+  const query=mapQuery.trim();
+  if(query.length>=3&&!searching)void lookup(query,true);
+ }
+ function selectMatch(match:Match){
+  choose(match);
+  setCenter(match);
+  setZoom(17);
+  if(showMap){
+   setMapQuery(match.label);
+   setAddress(match.needsPin?"":match.label);
+   manualLabel.current=false;
+  }
+  if(match.needsPin){
+   setNeedsPin(true);
+   setMap(true);
+   setError(copy.refine);
+  }
+ }
+ const addressResults=matches.length>0&&<div className={s.addressResults} role="group" aria-label={copy.results}>
+   <strong>{copy.results}</strong>
+   {matches.map(match=><button key={JSON.stringify([match.lat,match.long,match.label])} type="button" className={s.secondary} onClick={()=>selectMatch(match)}>
+    <MapPin size={16} aria-hidden="true"/>{match.label}
+   </button>)}
+ </div>;
  const addressField=<label className={s.field+" "+s.addressField}>{valid&&!needsPin?labels.mapAddress:labels.address}<textarea ref={addressInput} name="address" maxLength={Math.max(0,1000-details.trim().length-(details.trim()?2:0))} value={address} onChange={event=>{manualLabel.current=!!event.target.value.trim();setAddress(event.target.value);setMatches([]);setError("");}} placeholder={valid?u.addressPlaceholder:ar?"رقم المنزل، اسم الشارع، الحي والمدينة":"House number, street, district, and city"}/></label>;
  const detailsField=<label className={s.field}>{labels.details}<input name="addressDetails" value={details} onChange={event=>setDetails(event.target.value)} placeholder={labels.detailsHint} maxLength={Math.max(0, Math.min(300,998-address.trim().length))}/></label>;
  const submitButton=<button type="submit" className={s.primary} disabled={needsPin||saveUnconfirmed||busy||locating||searching||(showMap?!valid:!address.trim())}>
@@ -169,17 +195,25 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
    </div>
    {!valid&&<p className={s.note}>{ar?"أضف اسم الشارع والحي والمدينة حتى نتمكن من تحديد موقع الزيارة.":"Include the street, district, and city so we can locate your visit."}</p>}
    {valid&&!needsPin&&detailsField}
-   {matches.length>0&&<div className={s.addressResults} role="group" aria-label={copy.results}>
-     <strong>{copy.results}</strong>
-     {matches.map((match,index)=><button key={index} type="button" className={s.secondary} onClick={()=>{
-       choose(match);setCenter(match);setZoom(17);
-       if(match.needsPin){setNeedsPin(true);setMap(true);setError(copy.refine);}
-     }}><MapPin size={16} aria-hidden="true"/>{match.label}</button>)}
-   </div>}
+   {addressResults}
  </div>}
  {error&&!showMap&&<p role="alert" className={s.alert}>{error}</p>}
  {(locating||searching)&&<p role="status" className={s.note}>{locating?u.findingLocation:labels.lookup}</p>}
- {showMap&&<div className={s.mapPicker}><div className={s.mapToolbar}><p>{u.pinHint}</p><div className={s.mapControls}><button type="button" aria-label="Zoom in" onClick={()=>setZoom(z=>Math.min(18,z+1))}><Plus/></button><button type="button" aria-label="Zoom out" onClick={()=>setZoom(z=>Math.max(3,z-1))}><Minus/></button><button type="button" aria-label="Move north" onClick={()=>move(0,-160)}><ArrowUp/></button><button type="button" aria-label="Move south" onClick={()=>move(0,160)}><ArrowDown/></button><button type="button" aria-label="Move west" onClick={()=>move(-160,0)}><ArrowLeft/></button><button type="button" aria-label="Move east" onClick={()=>move(160,0)}><ArrowRight/></button></div></div>
+ {showMap&&<div className={s.mapPicker}>
+ <div className={s.mapSearch}>
+   <label className={s.field}>
+     {ar?"ابحث على الخريطة":"Search the map"}
+     <input type="search" value={mapQuery} maxLength={1000}
+       placeholder={ar?"شارع أو حي أو مدينة":"Street, district, or city"}
+       onChange={event=>{setMapQuery(event.target.value);setMatches([]);setError("");}}
+       onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();searchMap();}}}/>
+   </label>
+   <button type="button" className={s.secondary} onClick={searchMap} disabled={mapQuery.trim().length<3||searching}>
+     <Search size={16} aria-hidden="true"/>{ar?"بحث":"Search"}
+   </button>
+ </div>
+ {addressResults}
+ <div className={s.mapToolbar}><p>{u.pinHint}</p><div className={s.mapControls}><button type="button" aria-label="Zoom in" onClick={()=>setZoom(z=>Math.min(18,z+1))}><Plus/></button><button type="button" aria-label="Zoom out" onClick={()=>setZoom(z=>Math.max(3,z-1))}><Minus/></button><button type="button" aria-label="Move north" onClick={()=>move(0,-160)}><ArrowUp/></button><button type="button" aria-label="Move south" onClick={()=>move(0,160)}><ArrowDown/></button><button type="button" aria-label="Move west" onClick={()=>move(-160,0)}><ArrowLeft/></button><button type="button" aria-label="Move east" onClick={()=>move(160,0)}><ArrowRight/></button></div></div>
  <CheckoutVectorMap className={s.mapCanvas} token={mapboxToken} locale={locale}
    center={center} zoom={zoom} pin={pin} label={t.pin} disabled={disabled||busy||locating||searching}
    onPick={point=>void placePin(point)} onCenterChange={setCenter} onError={()=>setMapFailed(true)}/>

@@ -414,6 +414,30 @@ test("adding a service confirms the save and links to cart items",()=>{
  }finally{h.dispose();}
 });
 
+test("map search centers the selected result and fills the visit address", async () => {
+ const match={label:"King Fahd Road, Riyadh",lat:24.75,long:46.7,needsPin:false};
+ const queries=[];
+ const h=harness('src/components/cart/VisitAddressForm.tsx',
+  {locale:'en',mapboxToken:'pk.test-token',disabled:false,initialMode:'map',onSaved:()=>{},onBusyChange:()=>{}},{
+   '@/app/[locale]/cart/actions':{lookupCartAddressAction:async query=>{queries.push(query);return {ok:true,value:[match]};}},
+   '@/lib/cart/booking-copy':booking,'@/lib/cart/copy':copy,'./Cart.module.css':css,
+  });
+ try{
+  nodes(h.render(),node=>node.props.type==='search')[0].props.onChange({target:{value:"King Fahd"}});
+  button(h.render(),"Search").props.onClick();
+  await flush();
+  const result=nodes(h.render(),node=>node.type==='button'&&label(node)===match.label)[0];
+  assert.ok(result);
+  result.props.onClick();
+  const tree=h.render();
+  const map=nodes(tree,node=>typeof node.props.onPick==='function')[0];
+  assert.deepEqual(queries,["King Fahd"]);
+  assert.equal(map.props.zoom,17);
+  assert.deepEqual(map.props.pin,{lat:match.lat,long:match.long});
+  assert.equal(nodes(tree,node=>node.props.name==='address')[0].props.value,match.label);
+ }finally{h.dispose();}
+});
+
 test("reverse lookup sends the site language and retains the selected pin", async () => {
  const originalFetch = globalThis.fetch;
  const calls = [];
