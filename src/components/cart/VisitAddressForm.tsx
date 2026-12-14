@@ -69,7 +69,16 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
     if(!result.value.length)setError(copy.noMatches);
     return;
    }
-   const match=result.ok?result.value[0]:undefined;
+   if(!result.ok){
+    const message=result.code==="D4H_SESSION_UNAVAILABLE"
+     ?cartError(result.code,locale)
+     :result.code==="GEOCODER_NO_ADDRESS"
+      ?(ar?"لم نجد اسمًا لهذا الموقع. أدخل عنوان الزيارة يدويًا.":"No address was found for this location. Enter the visit address manually.")
+      :(ar?"تعذر تحديد اسم الموقع. حاول مرة أخرى أو أدخل عنوان الزيارة.":"Could not look up the address. Try again or enter the visit address manually.");
+    setError(`${message} ${ar?"المرجع":"Reference"} ${result.requestId}`);
+    return;
+   }
+   const match=result.value[0];
    if(match&&!legacyPinLabel(match.label)){
     if(typedAddress&&typedAddress!==match.label)setDetails(current=>current?[current,typedAddress].join(", "):typedAddress);
     setAddress(match.label);

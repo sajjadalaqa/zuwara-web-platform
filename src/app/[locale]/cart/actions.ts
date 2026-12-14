@@ -22,7 +22,8 @@ export async function payCartAction(receipt:string){return action(locale=>payCar
 export async function resumeCartAction(receipt:string){return action(()=>resumeCart(receipt));}
 
 export async function lookupCartAddressAction(query: string | { lat: number; long: number }) {
-  return action(async locale => {
+  const requestId = randomUUID();
+  const result = await action(async locale => {
     const { readD4hSession, requireSession } = await import("@/lib/auth/session");
     await requireSession();
     const patient = await readD4hSession();
@@ -50,7 +51,6 @@ export async function lookupCartAddressAction(query: string | { lat: number; lon
       url.searchParams.set("lat", String(query.lat));
       url.searchParams.set("lon", String(query.long));
     }
-    const requestId = randomUUID();
     const operation = search ? "search" : "reverse";
     const response = await fetch(url, {
       headers: { Accept: "application/json", Authorization: `Bearer ${patient.access_token}`, "X-Request-ID": requestId },
@@ -81,9 +81,13 @@ export async function lookupCartAddressAction(query: string | { lat: number; lon
     });
     if (!search && !matches.length) {
       console.warn("[checkout-geocoder]", { requestId, operation, outcome: "no-address-label" });
+      throw new CartError("GEOCODER_NO_ADDRESS");
     }
     return matches;
   });
+  if (result.ok) return result;
+  console.warn("[checkout-geocoder]", { requestId, operation: typeof query === "string" ? "search" : "reverse", code: result.code });
+  return { ...result, requestId };
 }
 
 function structuredAddressLabel(value: unknown, allowLocality: boolean) {
