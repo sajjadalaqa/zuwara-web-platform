@@ -56,7 +56,6 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
  const hourLabel=ar?"الساعة":"Hour",minuteLabel=ar?"الدقيقة":"Minute";
  const listHour=time?hour%12||12:12;
  const listMinute=time?minute:0;
- const periods=["AM","PM"] as const;
  function pickListTime(h:number,m:number,nextPeriod:"AM"|"PM"){
    typeTime(pad(h)+":"+pad(m),nextPeriod);
  }
@@ -71,12 +70,12 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
    <p className={s.clockHint}>{hours?(ar?"اختر الساعة":"Choose an hour"):(ar?"اختر الدقيقة على القرص":"Choose a minute on the dial")}</p>
    </div>}
    <div className={s.clockDisplay}>
-   {keyboard?<div className={s.timeEntry} onKeyDown={event=>{if(event.key==="Escape"&&listOpen){event.preventDefault();event.stopPropagation();closeTimeList();}}}>
+   {keyboard?<div className={s.timeEntry} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setListOpen(false);}} onKeyDown={event=>{if(event.key==="Escape"&&listOpen){event.preventDefault();event.stopPropagation();closeTimeList();}}}>
      <label htmlFor={timeInputId}>{t.clock}</label>
      <div className={s.timeInputControl} dir="ltr">
        <input id={timeInputId} type="text" inputMode="numeric" autoComplete="off" dir="ltr" placeholder="HH:MM"
        value={typedTime} disabled={disabled} aria-invalid={invalid||(typedTime.length===5&&!validInput.test(typedTime))}
-       onChange={event=>typeTime(event.target.value,period)}/>
+       onClick={()=>setListOpen(true)} onChange={event=>typeTime(event.target.value,period)}/>
        <button type="button" ref={timeListTrigger} className={s.timeOptions}
        aria-label={ar?"اختر من قائمة الأوقات":"Choose from time list"} aria-expanded={listOpen}
        aria-controls={timeListId} disabled={disabled}
@@ -92,26 +91,19 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
      </div>
      <div id={timeListId} className={s.timeOptionsList} hidden={!listOpen} role="group" aria-label={ar?"الأوقات":"Times"}>
        {listOpen&&<>
-         <div className={s.timeOptionColumn} role="group" aria-label={hourLabel}>
-           <span>{hourLabel}</span>
-           {Array.from({length:12},(_,i)=>i+1).map(value=><button type="button" key={value}
-             disabled={disabled} aria-pressed={!!time&&value===listHour}
-             onClick={()=>pickListTime(value,listMinute,period)}>{pad(value)}</button>)}
-         </div>
-         <div className={s.timeOptionColumn} role="group" aria-label={minuteLabel}>
-           <span>{minuteLabel}</span>
-           {Array.from({length:60},(_,i)=>i).map(value=><button type="button" key={value}
-             disabled={disabled} aria-pressed={!!time&&value===listMinute}
-             onClick={()=>pickListTime(listHour,value,period)}>{pad(value)}</button>)}
-         </div>
-         <div className={s.timeOptionColumn} role="group" aria-label={ar?"الفترة":"AM or PM"}>
-           <span>{ar?"الفترة":"Period"}</span>
-           {periods.map(value=><button type="button" key={value}
-             disabled={disabled} aria-pressed={value===period}
-             onClick={()=>time?pickListTime(listHour,listMinute,value):typeTime(typedTime,value)}>
-             {ar?(value==="AM"?"ص":"م"):value}
-           </button>)}
-         </div>
+         <label>
+           {hourLabel}
+           <select value={listHour} disabled={disabled} onChange={event=>pickListTime(Number(event.target.value),listMinute,period)}>
+             {Array.from({length:12},(_,i)=>i+1).map(value=><option key={value} value={value}>{pad(value)}</option>)}
+           </select>
+         </label>
+         <label>
+           {minuteLabel}
+           <select value={listMinute} disabled={disabled} onChange={event=>pickListTime(listHour,Number(event.target.value),period)}>
+             {Array.from({length:60},(_,i)=>i).map(value=><option key={value} value={value}>{pad(value)}</option>)}
+           </select>
+         </label>
+         <button type="button" className={s.timeOptionsDone} onClick={closeTimeList}>{ar?"تم":"Done"}</button>
        </>}
      </div>
    </div>:
