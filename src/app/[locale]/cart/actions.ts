@@ -37,12 +37,12 @@ export async function lookupCartAddressAction(query: string | { lat: number; lon
 
     const search = typeof query === "string";
     url.pathname = url.pathname.replace(/\/$/, "") + (search ? "/search" : "/reverse");
-    url.searchParams.set("format", "json");
+    url.searchParams.set("language", locale === "ar" ? "ar" : "en");
     if (search) {
       const text = query.trim();
       if (text.length < 3 || text.length > 1000) throw new CartError("INVALID_ADDRESS");
       url.searchParams.set("q", text);
-      url.searchParams.set("language", locale === "ar" ? "ar" : "en");
+      url.searchParams.set("format", "json");
     } else {
       if (!query || !Number.isFinite(query.lat) || !Number.isFinite(query.long) || Math.abs(query.lat) > 90 || Math.abs(query.long) > 180) {
         throw new CartError("INVALID_ADDRESS");

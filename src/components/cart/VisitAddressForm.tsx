@@ -52,7 +52,7 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
  const pixel=project(center,zoom),tileX=Math.floor(pixel.x/tileSize),tileY=Math.floor(pixel.y/tileSize);
  const pin=valid?project({lat:Number(lat),long:Number(long)},zoom):null;
  function choose(p:Point){
-  setLat(p.lat.toFixed(6));setLong(p.long.toFixed(6));setMatches([]);setNeedsPin(false);setError("");
+  setLat(String(p.lat));setLong(String(p.long));setMatches([]);setNeedsPin(false);setError("");
  }
  async function lookup(query:string|Point){
   const search=typeof query==="string";
@@ -97,8 +97,8 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
   let point=valid?{lat:Number(lat),long:Number(long)}:undefined;
   if(!point&&!showMap)point=await lookup(label);
   if(!point)return;
-  fd.set("lat",point.lat.toFixed(6));
-  fd.set("long",point.long.toFixed(6));
+  fd.set("lat",String(point.lat));
+  fd.set("long",String(point.long));
   setBusy(true);onBusyChange(true);setError("");
   try{
    const fullAddress=extra&&extra!==label?extra+", "+label:label;
