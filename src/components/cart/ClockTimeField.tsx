@@ -15,7 +15,16 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
  const [hour,minute]=(time||"00:00").split(":").map(Number);
  const hours=unit==="hour",selected=hours?hour:minute;
  const choices=Array.from({length:hours?24:12},(_,i)=>hours?i:i*5);
- const minimum=date===current.date?current.time:undefined;
+ const [draft,setDraft]=useState({text:time,committed:time});
+ const typedTime=draft.committed===time?draft.text:time;
+ function typeTime(text:string){
+   const normalized=text.replace(/[٠-٩۰-۹]/g,digit=>String(digit.charCodeAt(0)%16));
+   const digits=normalized.replace(/[^0-9]/g,"").slice(0,4);
+   const formatted=digits.length>2?digits.slice(0,2)+":"+digits.slice(2):digits;
+   const committed=/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(formatted)?formatted:"";
+   setDraft({text:formatted,committed});
+   onChange(committed);
+ }
  const allowed=(h:number,m:number)=>futureBookingTime(date,pad(h)+":"+pad(m),schedule.timezone,now);
  const hourAllowed=(h:number)=>allowed(h,59);
  const invalid=!!time&&!allowed(hour,minute);
@@ -46,7 +55,13 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
    <p className={s.clockHint}>{hours?(ar?"اختر الساعة":"Choose an hour"):(ar?"اختر الدقيقة على القرص":"Choose a minute on the dial")}</p>
    </div>}
    <div className={s.clockDisplay}>
-   {keyboard?<label className={s.field}>{t.clock}<input type="time" step={60} value={time} disabled={disabled} min={minimum} aria-invalid={invalid} onChange={event=>onChange(event.target.value)}/></label>:
+   {keyboard?<label className={s.timeEntry}>
+     <span>{t.clock}</span>
+     <input type="text" inputMode="numeric" autoComplete="off" dir="ltr" placeholder="HH:MM"
+       value={typedTime} disabled={disabled} aria-invalid={invalid||(typedTime.length===5&&!time)}
+       onChange={event=>typeTime(event.target.value)}/>
+     <small>{ar?"نظام ٢٤ ساعة":"24-hour time"}</small>
+   </label>:
    <div className={s.clockDial} data-unit={unit} dir="ltr" role="group" aria-label={hours?hourLabel:minuteLabel} onPointerUp={pickBetweenMarks}>
      <span className={s.dialTicks} aria-hidden="true"/>
      {time&&<i aria-hidden="true" style={{height:hours&&selected>=12?"26%":"40%",transform:"translateX(-50%) rotate("+((selected%(hours?12:60))*(hours?30:6))+"deg)"}}/>}

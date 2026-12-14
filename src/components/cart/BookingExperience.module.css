@@ -725,3 +725,47 @@
   font-weight:600;
 }
 .clockPicker > .clockMode:hover:not(:disabled) { background:#f2e9f8; }
+
+.timeDialog[data-clock-layout] { width:min(100% - 24px, 460px); }
+.timeDialog[data-clock-layout] .dialogHeading {
+  padding:10px 14px;
+  background:#f8f3fb;
+  color:#392147;
+  border-bottom:1px solid #ebdff3;
+}
+.timeDialog[data-clock-layout] .dialogHeading > .secondary {
+  color:#603384;
+  background:#fff;
+  border-color:#e8daf0;
+}
+.timeDialog[data-clock-layout] .dialogIcon { background:#efe3f7; color:#603384; }
+.timeDialog[data-clock-layout] .dialogBody { padding:12px 14px; }
+.clockPicker[data-dialog-clock] { gap:8px; padding:10px; background:#fcfafe; }
+.clockPicker[data-dialog-clock]:not([data-keyboard]) .clockDial { width:min(100%, 210px); }
+.clockPicker[data-dialog-clock] .clockReadout button { padding:7px 4px; font-size:1.25rem; }
+.timeEntry {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) auto;
+  align-items:center;
+  gap:5px 10px;
+  color:#4c345e;
+  font-size:.8rem;
+  font-weight:650;
+}
+.timeEntry input {
+  grid-column:1/-1;
+  grid-row:2;
+  width:100%;
+  min-height:42px;
+  padding:6px 12px;
+  border:1px solid #e1d3eb;
+  border-radius:9px;
+  background:#fff;
+  color:#3c224e;
+  font:inherit;
+  font-size:1.125rem;
+  font-variant-numeric:tabular-nums;
+}
+.timeEntry input:focus-visible { outline:2px solid #8050a1; outline-offset:1px; }
+.timeEntry input[aria-invalid=true] { border-color:#b74762; }
+.timeEntry small { grid-column:2; grid-row:1; font-size:.72rem; font-weight:500; color:#705b7e; }
