@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, CheckCircle2, MapPin, MapPinned, Pencil, Plus, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, MapPin, MapPinned, Pencil, Plus, Trash2, X } from "lucide-react";
 import VisitAddressForm from "@/components/cart/VisitAddressForm";
 import { addressLocationState, legacyPinLabel } from "@/lib/cart/address-location";
 import type { Address } from "@/lib/api/patient-dashboard";
-import Form from "../_patient/Form";
+import { mutate } from "../_patient/actions";
 import s from "./addresses.module.css";
 
 export function AddressesLayout({ ar, children }: { ar: boolean; children: ReactNode }) {
@@ -28,7 +28,13 @@ export default function AddressesUI({ rows, ar, mapboxToken }: { rows: Address[]
  const [editingId, setEditingId] = useState<number | null>(null);
  const [editorVersion, setEditorVersion] = useState(0);
  const [busy, setBusy] = useState(false);
- const [notice, setNotice] = useState("");
+ const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
+ const deleting = useRef(false);
+ useEffect(() => {
+   if (!notice || notice.error) return;
+   const timer = window.setTimeout(() => setNotice(null), 4500);
+   return () => window.clearTimeout(timer);
+ }, [notice]);
  const heading = useRef<HTMLHeadingElement>(null);
  const editing = rows.find(row => row.id === editingId);
  const t = (en: string, arabic: string) => ar ? arabic : en;
@@ -37,11 +43,53 @@ export default function AddressesUI({ rows, ar, mapboxToken }: { rows: Address[]
  function openEditor(id: number | null) {
    setEditingId(id);
    setEditorVersion(version => version + 1);
-   setNotice("");
+   setNotice(null);
    heading.current?.focus();
  }
 
+ function removeAddress(id: number) {
+   if (disabled || deleting.current || !window.confirm(t("Remove this saved address?", "هل تريد حذف هذا العنوان المحفوظ؟"))) return;
+   deleting.current = true;
+   const fields = new FormData();
+   fields.set("op", "address-delete");
+   fields.set("source", "d4h");
+   fields.set("id", String(id));
+   startRefresh(async () => {
+     try {
+       const result = await mutate({ ok: false }, fields);
+       if (!result.ok) {
+         const text = result.uncertain
+           ? t("Could not confirm removal. Check the saved addresses before trying again.", "تعذر تأكيد الحذف. تحقق من العناوين المحفوظة قبل المحاولة مجددًا.")
+           : t("Could not remove the address. Please try again.", "تعذر حذف العنوان. حاول مرة أخرى.");
+         setNotice({ text, error: true });
+         if (result.uncertain) router.refresh();
+         return;
+       }
+       if (editingId === id) {
+         setEditingId(null);
+         setEditorVersion(version => version + 1);
+       }
+       setNotice({ text: t("Address deleted.", "تم حذف العنوان.") });
+       router.refresh();
+     } catch {
+       setNotice({ text: t("Could not confirm removal. Check the saved addresses before trying again.", "تعذر تأكيد الحذف. تحقق من العناوين المحفوظة قبل المحاولة مجددًا."), error: true });
+       router.refresh();
+     } finally {
+       deleting.current = false;
+     }
+   });
+ }
+
  return <div className={s.workspace}>
+   {notice && <div className={s.toast} data-error={notice.error || undefined}>
+     <div className={s.toastMessage} role={notice.error ? "alert" : "status"}>
+       {notice.error ? <AlertCircle size={21} aria-hidden="true"/> : <CheckCircle2 size={21} aria-hidden="true"/>}
+       <span>{notice.text}</span>
+     </div>
+     <button type="button" className={s.toastClose} onClick={() => setNotice(null)} aria-label={t("Dismiss notification", "إغلاق الإشعار")}>
+       <X size={17} aria-hidden="true"/>
+     </button>
+   </div>}
    <section id="add-address" className={s.editor} aria-labelledby="address-editor-title">
      <div className={s.sectionHead}>
        <div>
@@ -54,7 +102,6 @@ export default function AddressesUI({ rows, ar, mapboxToken }: { rows: Address[]
          <X size={15} aria-hidden="true"/>{t("Cancel", "إلغاء")}
        </button>}
      </div>
-     {notice && <p className={s.notice} role="status"><CheckCircle2 size={17} aria-hidden="true"/>{notice}</p>}
      <VisitAddressForm
        key={editingId + ":" + editorVersion}
        locale={ar ? "ar" : "en"}
@@ -74,7 +121,7 @@ export default function AddressesUI({ rows, ar, mapboxToken }: { rows: Address[]
        onSaved={() => {
          setEditingId(null);
          setEditorVersion(version => version + 1);
-         setNotice(t("Address saved.", "تم حفظ العنوان."));
+         setNotice({ text: editing ? t("Address updated.", "تم تحديث العنوان.") : t("Address saved.", "تم حفظ العنوان.") });
          startRefresh(() => router.refresh());
        }}
      />
@@ -98,13 +145,15 @@ export default function AddressesUI({ rows, ar, mapboxToken }: { rows: Address[]
            </div>
          </div>
          <div className={s.cardActions}>
-           <button type="button" className={s.secondary} aria-pressed={selected} disabled={disabled} onClick={() => openEditor(row.id)}>
-             <Pencil size={15} aria-hidden="true"/>{t("Edit address", "تعديل العنوان")}
+           <button type="button" className={s.iconButton} aria-pressed={selected} disabled={disabled}
+             aria-label={t("Edit address", "تعديل العنوان")} title={t("Edit address", "تعديل العنوان")}
+             onClick={() => openEditor(row.id)}>
+             <Pencil size={17} aria-hidden="true"/>
            </button>
-           <div className={s.archive}>
-             <Archive size={15} aria-hidden="true"/>
-             <Form op="address-delete" source="d4h" id={row.id} label={t("Archive address", "أرشفة العنوان")}/>
-           </div>
+           <button type="button" className={s.deleteButton} aria-label={t("Delete address", "حذف العنوان")}
+             title={t("Delete address", "حذف العنوان")} disabled={disabled} onClick={() => removeAddress(row.id)}>
+             <Trash2 size={18} aria-hidden="true"/>
+           </button>
          </div>
        </article>;
      })}</div> : <div className={s.empty}>

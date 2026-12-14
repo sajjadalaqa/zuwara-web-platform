@@ -414,6 +414,37 @@ test("adding a service confirms the save and links to cart items",()=>{
  }finally{h.dispose();}
 });
 
+test("saved address actions announce saving, editing and confirmed deletion", async () => {
+ const restore=setup();
+ globalThis.window.confirm=()=>true;
+ globalThis.window.setTimeout=()=>1;
+ globalThis.window.clearTimeout=()=>{};
+ const editor=()=>null;
+ const row={id:7,address:"King Fahd Road, Riyadh",lat:24.7,long:46.7};
+ let removed;
+ const h=harness('src/app/[locale]/dashboard/addresses/AddressesUI.tsx',{rows:[row],ar:false},{
+  'next/navigation':{useRouter:()=>({refresh(){}})},
+  '@/components/cart/VisitAddressForm':{default:editor},
+  '../_patient/actions':{mutate:async(_state,fields)=>{removed=fields.get('id');return {ok:true};}},
+  './addresses.module.css':{default:css},
+ });
+ try{
+  const form=tree=>nodes(tree,node=>node.type===editor)[0];
+  const icon=(tree,name)=>nodes(tree,node=>node.type==='button'&&node.props['aria-label']===name)[0];
+  const status=tree=>label(nodes(tree,node=>node.props.role==='status')[0]);
+  form(h.render()).props.onSaved();
+  assert.equal(status(h.render()),"Address saved.");
+  icon(h.render(),"Edit address").props.onClick();
+  assert.equal(form(h.render()).props.editing.id,row.id);
+  form(h.render()).props.onSaved();
+  assert.equal(status(h.render()),"Address updated.");
+  icon(h.render(),"Delete address").props.onClick();
+  await flush();
+  assert.equal(removed,"7");
+  assert.equal(status(h.render()),"Address deleted.");
+ }finally{h.dispose();restore();}
+});
+
 test("map search centers the selected result and fills the visit address", async () => {
  const match={label:"King Fahd Road, Riyadh",lat:24.75,long:46.7,needsPin:false};
  const queries=[];
