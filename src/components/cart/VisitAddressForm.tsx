@@ -152,7 +152,8 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
  </div>}
  {!showMap&&<div className={s.addressSearchPanel}>
    {valid&&!needsPin&&<div className={s.locationStatus} role="status">
-     <CheckCircle2 size={19} aria-hidden="true"/><div><strong>{u.locationFound}</strong><p>{u.locationReady}</p></div>
+     <CheckCircle2 size={19} aria-hidden="true"/><div><strong>{searching?labels.lookup:address.trim()||u.locationFound}</strong>
+       <p>{address.trim()?u.locationReady:<bdi>{lat}, {long}</bdi>}</p></div>
    </div>}
    <div className={!valid?s.addressSearchRow:undefined}>
      {addressField}
