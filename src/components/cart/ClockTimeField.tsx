@@ -73,15 +73,17 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
    <div className={s.clockDisplay}>
    {keyboard?<div className={s.timeEntry} onKeyDown={event=>{if(event.key==="Escape"&&listOpen){event.preventDefault();event.stopPropagation();closeTimeList();}}}>
      <label htmlFor={timeInputId}>{t.clock}</label>
-     <button type="button" ref={timeListTrigger} className={s.timeOptions}
+     <div className={s.timeInputControl} dir="ltr">
+       <input id={timeInputId} type="text" inputMode="numeric" autoComplete="off" dir="ltr" placeholder="HH:MM"
+       value={typedTime} disabled={disabled} aria-invalid={invalid||(typedTime.length===5&&!validInput.test(typedTime))}
+       onChange={event=>typeTime(event.target.value,period)}/>
+       <button type="button" ref={timeListTrigger} className={s.timeOptions}
        aria-label={ar?"اختر من قائمة الأوقات":"Choose from time list"} aria-expanded={listOpen}
        aria-controls={timeListId} disabled={disabled}
        onClick={()=>setListOpen(open=>!open)}>
-       {ar?"الأوقات":"Times"} <ChevronDown size={14} aria-hidden="true"/>
+       <ChevronDown size={16} aria-hidden="true"/>
      </button>
-     <input id={timeInputId} type="text" inputMode="numeric" autoComplete="off" dir="ltr" placeholder="HH:MM"
-       value={typedTime} disabled={disabled} aria-invalid={invalid||(typedTime.length===5&&!validInput.test(typedTime))}
-       onChange={event=>typeTime(event.target.value,period)}/>
+     </div>
      <div className={s.timePeriod} role="group" aria-label={ar?"الفترة":"AM or PM"}>
        {(["AM","PM"] as const).map(value=><button key={value} type="button" disabled={disabled}
           aria-pressed={value===period} onClick={()=>typeTime(typedTime,value)}>

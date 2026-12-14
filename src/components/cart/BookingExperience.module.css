@@ -752,9 +752,8 @@
   font-size:.8rem;
   font-weight:650;
 }
+.timeInputControl { position:relative; grid-column:1; grid-row:2; min-width:0; }
 .timeEntry input {
-  grid-column:1;
-  grid-row:2;
   min-width:0;
   width:100%;
   min-height:42px;
@@ -793,21 +792,21 @@
 .timePeriod button:focus-visible { outline:2px solid #8050a1; outline-offset:2px; }
 
 .timeOptions {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:5px;
-  grid-column:2;
-  grid-row:1;
-  min-block-size:30px;
-  padding-inline:8px;
-  border:1px solid #e1d3eb;
-  border-radius:8px;
-  background:#fff;
+  position:absolute;
+  inset-inline-end:4px;
+  inset-block:4px;
+  display:grid;
+  place-items:center;
+  inline-size:34px;
+  padding:0;
+  border:0;
+  border-radius:6px;
+  background:transparent;
   color:#603384;
-  font:inherit;
   cursor:pointer;
 }
+.timeEntry .timeInputControl input { padding-inline-end:44px; }
+.timeOptions:hover:not(:disabled) { background:#f3eaf8; }
 .timeOptions:focus-visible { outline:2px solid #8050a1; outline-offset:2px; }
 .addressMethods > button[aria-expanded=true],
 .addressMethods > button[aria-expanded=true]:hover:not(:disabled) {
