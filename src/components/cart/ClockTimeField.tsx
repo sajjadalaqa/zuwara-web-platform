@@ -10,7 +10,7 @@ const pad=(value:number)=>String(value).padStart(2,"0");
 export default function ClockTimeField({schedule,date,time,locale,now,disabled=false,presentation="inline",onChange}:{schedule:BookingSchedule;date:string;time:string;locale:string;now:number;disabled?:boolean;presentation?:"inline"|"dialog";onChange:(time:string)=>void}){
  const t=schedulingCopy(locale),ar=locale==="ar";
  const [unit,setUnit]=useState<"hour"|"minute">("hour");
- const [keyboard,setKeyboard]=useState(false);
+ const [keyboard,setKeyboard]=useState(true);
  const current=zonedDateTime(schedule.timezone,now);
  const [hour,minute]=(time||"00:00").split(":").map(Number);
  const hours=unit==="hour",selected=hours?hour:minute;
@@ -36,19 +36,15 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
  }
  const hourLabel=ar?"الساعة":"Hour",minuteLabel=ar?"الدقيقة":"Minute";
  const suggestions=schedule.slots.filter(value=>futureBookingTime(date,value,schedule.timezone,now));
- return <div className={s.clockPicker} data-dialog-clock={presentation==="dialog"||undefined}>
-   <div className={s.clockSettings}>
+ return <div className={s.clockPicker} data-dialog-clock={presentation==="dialog"||undefined} data-keyboard={keyboard||undefined}>
+   {!keyboard&&<div className={s.clockSettings}>
    <div className={s.clockReadout} dir="ltr">
      <button type="button" aria-label={hourLabel} aria-pressed={hours} disabled={disabled} onClick={()=>{setUnit("hour");setKeyboard(false);}}>{time?pad(hour):"––"}</button>
      <span aria-hidden="true">:</span>
      <button type="button" aria-label={minuteLabel} aria-pressed={!hours} disabled={disabled||!time} onClick={()=>{setUnit("minute");setKeyboard(false);}}>{time?pad(minute):"––"}</button>
    </div>
    <p className={s.clockHint}>{hours?(ar?"اختر الساعة":"Choose an hour"):(ar?"اختر الدقيقة على القرص":"Choose a minute on the dial")}</p>
-   <button type="button" className={s.clockMode} disabled={disabled} onClick={()=>setKeyboard(!keyboard)}>
-     {keyboard?<Clock3 size={17}/>:<Keyboard size={17}/>}
-     {keyboard?(ar?"استخدم القرص":"Use clock dial"):(ar?"أدخل الوقت بلوحة المفاتيح":"Enter time with keyboard")}
-   </button>
-   </div>
+   </div>}
    <div className={s.clockDisplay}>
    {keyboard?<label className={s.field}>{t.clock}<input type="time" step={60} value={time} disabled={disabled} min={minimum} aria-invalid={invalid} onChange={event=>onChange(event.target.value)}/></label>:
    <div className={s.clockDial} data-unit={unit} dir="ltr" role="group" aria-label={hours?hourLabel:minuteLabel} onPointerUp={pickBetweenMarks}>
@@ -62,6 +58,10 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
      })}
    </div>}
    </div>
+   <button type="button" className={s.clockMode} disabled={disabled} onClick={()=>setKeyboard(current=>!current)}>
+     {keyboard?<Clock3 size={17}/>:<Keyboard size={17}/>}
+     {keyboard?(ar?"استخدم القرص":"Choose with clock"):(ar?"أدخل الوقت بلوحة المفاتيح":"Enter time with keyboard")}
+   </button>
    {invalid&&<p className={s.alert} role="alert">{t.future}</p>}
    {!!suggestions.length&&<div className={s.slots} role="group" aria-label={t.suggestions}>{suggestions.map(value=><button type="button" className={value===time?s.primary:s.secondary} aria-pressed={value===time} key={value} disabled={disabled} onClick={()=>onChange(value)}>{value}</button>)}</div>}
  </div>;
