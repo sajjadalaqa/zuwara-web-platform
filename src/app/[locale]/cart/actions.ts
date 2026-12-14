@@ -69,7 +69,7 @@ export async function lookupCartAddressAction(query: string | { lat: number; lon
       const row = value as Record<string, unknown>;
       const label = [row.display_name, row.formatted_address, row.label, row.address]
         .find((value): value is string => typeof value === "string" && !!value.trim())
-        ?? structuredAddressLabel(row.address);
+        ?? (structuredAddressLabel(row.address, !search) || (!search ? structuredAddressLabel(row, true) : ""));
       if (typeof label !== "string" || !label.trim()) return [];
       const point = search ? { lat: coordinate(row.lat ?? row.latitude), long: coordinate(row.lon ?? row.lng ?? row.longitude) } : { lat: query.lat, long: query.long };
       if (!Number.isFinite(point.lat) || !Number.isFinite(point.long) || Math.abs(point.lat) > 90 || Math.abs(point.long) > 180) return [];
@@ -78,14 +78,15 @@ export async function lookupCartAddressAction(query: string | { lat: number; lon
   });
 }
 
-function structuredAddressLabel(value: unknown) {
+function structuredAddressLabel(value: unknown, allowLocality: boolean) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return "";
   const address = value as Record<string, unknown>;
   const text = (part: unknown) => typeof part === "string" ? part.trim() : "";
   const street = [text(address.house_number), text(address.road) || text(address.street)].filter(Boolean).join(" ");
-  if (!street) return "";
+  if (!street && !allowLocality) return "";
   const district = text(address.neighbourhood) || text(address.suburb) || text(address.city_district);
-  const city = text(address.city) || text(address.town) || text(address.village) || text(address.municipality);
+  const city = text(address.city) || text(address.town) || text(address.village) || text(address.municipality) || text(address.locality) || text(address.county);
+  if (!street && !district && !city) return "";
   return [...new Set([street, district, city, text(address.postcode), text(address.country)].filter(Boolean))].join(", ");
 }
 
