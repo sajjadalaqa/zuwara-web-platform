@@ -245,7 +245,10 @@ export default async function PatientFeature({
     } else if (feature === "addresses") {
       const { data } = await request<Address[]>("d4h", "/patients/addresses");
       if (!Array.isArray(data)) throw Error(uiText("Invalid addresses."));
-      content = <AddressesUI rows={data} ar={ar} />;
+      const env = process.env;
+      const mapboxToken = [env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN, env.NEXT_PUBLIC_MAPBOX_TOKEN]
+        .map(value => value?.trim()).find(value => value && /^pk\.[\w.-]+$/.test(value));
+      content = <AddressesUI rows={data} ar={ar} mapboxToken={mapboxToken} />;
     } else if (feature === "referral") {
       const [loyalty, history] = await Promise.all([
         request<Loyalty>("d4h", "/loyalty"),
