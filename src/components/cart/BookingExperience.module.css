@@ -753,8 +753,9 @@
   font-weight:650;
 }
 .timeEntry input {
-  grid-column:1/-1;
+  grid-column:1;
   grid-row:2;
+  min-width:0;
   width:100%;
   min-height:42px;
   padding:6px 12px;
@@ -768,4 +769,25 @@
 }
 .timeEntry input:focus-visible { outline:2px solid #8050a1; outline-offset:1px; }
 .timeEntry input[aria-invalid=true] { border-color:#b74762; }
-.timeEntry small { grid-column:2; grid-row:1; font-size:.72rem; font-weight:500; color:#705b7e; }
+.timePeriod {
+  grid-column:2;
+  grid-row:2;
+  display:flex;
+  align-self:stretch;
+  gap:2px;
+  padding:3px;
+  border:1px solid #e1d3eb;
+  border-radius:9px;
+  background:#f4edf8;
+}
+.timePeriod button {
+  min-inline-size:36px;
+  padding-inline:6px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:#604372;
+  cursor:pointer;
+}
+.timePeriod button[aria-pressed=true] { background:#653492; color:#fff; }
+.timePeriod button:focus-visible { outline:2px solid #8050a1; outline-offset:2px; }
