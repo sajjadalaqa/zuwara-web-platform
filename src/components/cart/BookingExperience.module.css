@@ -793,6 +793,10 @@
 .timePeriod button:focus-visible { outline:2px solid #8050a1; outline-offset:2px; }
 
 .timeOptions {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
   grid-column:2;
   grid-row:1;
   min-block-size:30px;
@@ -815,3 +819,38 @@
   background:#ffffff26;
   color:inherit;
 }
+
+.timeOptions[aria-expanded=true] { background:#eee3f6; border-color:#bd9bd5; }
+.timeOptions[aria-expanded=true] svg { transform:rotate(180deg); }
+.timeOptionsList {
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr));
+  gap:5px;
+  max-block-size:152px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:6px;
+  border:1px solid #e6d8ef;
+  border-radius:10px;
+  background:#fff;
+  scrollbar-color:#cbb2de transparent;
+}
+.timeOptionsList[hidden] { display:none; }
+.timeOptionsList button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-block-size:36px;
+  padding-inline:4px;
+  border:1px solid transparent;
+  border-radius:7px;
+  background:#f8f3fb;
+  color:#503364;
+  font:inherit;
+  cursor:pointer;
+}
+.timeOptionsList button:hover:not(:disabled):not([aria-pressed=true]) { background:#eee2f6; }
+.timeOptionsList button[aria-pressed=true] { background:#653492; color:#fff; }
+.timeOptionsList button:focus-visible { outline:2px solid #8050a1; outline-offset:-2px; }

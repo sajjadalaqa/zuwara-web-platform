@@ -1,6 +1,6 @@
 "use client";
-import {useId,useState,type PointerEvent} from "react";
-import {Clock3,Keyboard} from "lucide-react";
+import {useId,useRef,useState,type PointerEvent} from "react";
+import {Check,ChevronDown,Clock3,Keyboard} from "lucide-react";
 import {futureBookingTime,zonedDateTime,type BookingSchedule} from "@/lib/cart/scheduling";
 import {schedulingCopy} from "@/lib/cart/scheduling-copy";
 import s from "./BookingExperience.module.css";
@@ -12,6 +12,13 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
  const [unit,setUnit]=useState<"hour"|"minute">("hour");
  const [keyboard,setKeyboard]=useState(true);
  const timeInputId=useId();
+ const timeListId=useId();
+ const timeListTrigger=useRef<HTMLButtonElement>(null);
+ const [listOpen,setListOpen]=useState(false);
+ function closeTimeList(){
+   setListOpen(false);
+   timeListTrigger.current?.focus();
+ }
  const current=zonedDateTime(schedule.timezone,now);
  const [hour,minute]=(time||"00:00").split(":").map(Number);
  const hours=unit==="hour",selected=hours?hour:minute;
@@ -63,13 +70,14 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
    <p className={s.clockHint}>{hours?(ar?"اختر الساعة":"Choose an hour"):(ar?"اختر الدقيقة على القرص":"Choose a minute on the dial")}</p>
    </div>}
    <div className={s.clockDisplay}>
-   {keyboard?<div className={s.timeEntry}>
+   {keyboard?<div className={s.timeEntry} onKeyDown={event=>{if(event.key==="Escape"&&listOpen){event.preventDefault();event.stopPropagation();closeTimeList();}}}>
      <label htmlFor={timeInputId}>{t.clock}</label>
-     <select className={s.timeOptions} aria-label={ar?"اختر من قائمة الأوقات":"Choose from time list"}
-       value="" disabled={disabled||!quickTimes.length} onChange={event=>{if(event.target.value)onChange(event.target.value);}}>
-       <option value="" disabled>{ar?"الأوقات":"Times"}</option>
-       {quickTimes.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
-     </select>
+     <button type="button" ref={timeListTrigger} className={s.timeOptions}
+       aria-label={ar?"اختر من قائمة الأوقات":"Choose from time list"} aria-expanded={listOpen}
+       aria-controls={timeListId} disabled={disabled||!quickTimes.length}
+       onClick={()=>setListOpen(open=>!open)}>
+       {ar?"الأوقات":"Times"} <ChevronDown size={14} aria-hidden="true"/>
+     </button>
      <input id={timeInputId} type="text" inputMode="numeric" autoComplete="off" dir="ltr" placeholder="HH:MM"
        value={typedTime} disabled={disabled} aria-invalid={invalid||(typedTime.length===5&&!validInput.test(typedTime))}
        onChange={event=>typeTime(event.target.value,period)}/>
@@ -77,6 +85,13 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
        {(["AM","PM"] as const).map(value=><button key={value} type="button" disabled={disabled}
           aria-pressed={value===period} onClick={()=>typeTime(typedTime,value)}>
          {ar?(value==="AM"?"ص":"م"):value}
+       </button>)}
+     </div>
+     <div id={timeListId} className={s.timeOptionsList} hidden={!listOpen} role="group" aria-label={ar?"الأوقات":"Times"}>
+       {listOpen&&quickTimes.map(option=><button type="button" key={option.value}
+         disabled={disabled} aria-pressed={time===option.value}
+         onClick={()=>{onChange(option.value);closeTimeList();}}>
+         <bdi>{option.label}</bdi>{time===option.value&&<Check size={13} aria-hidden="true"/>}
        </button>)}
      </div>
    </div>:
@@ -91,7 +106,7 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
      })}
    </div>}
    </div>
-   <button type="button" className={s.clockMode} disabled={disabled} onClick={()=>setKeyboard(current=>!current)}>
+   <button type="button" className={s.clockMode} disabled={disabled} onClick={()=>{setListOpen(false);setKeyboard(current=>!current);}}>
      {keyboard?<Clock3 size={17}/>:<Keyboard size={17}/>}
      {keyboard?(ar?"استخدم القرص":"Choose with clock"):(ar?"أدخل الوقت بلوحة المفاتيح":"Enter time with keyboard")}
    </button>

@@ -183,8 +183,10 @@ test('hour and minute taps on the clock dial update the booking time',()=>{
  const h=harness('src/components/cart/ClockTimeField.tsx',props,{'./BookingExperience.module.css':css});
  try{
   const list=nodes(h.render(),node=>node.props['aria-label']==='Choose from time list')[0];
-  assert.ok(nodes(list,node=>node.type==='option'&&node.props.value==='13:15').length);
-  list.props.onChange({target:{value:'13:15'}});
+  assert.equal(list.props['aria-expanded'],false);
+  list.props.onClick();
+  button(h.render(),'01:15 PM').props.onClick();
+  assert.equal(nodes(h.render(),node=>node.props['aria-label']==='Choose from time list')[0].props['aria-expanded'],false);
   assert.equal(props.time,'13:15');
   props.time='';
   button(h.render(),'Choose with clock').props.onClick();
