@@ -182,7 +182,7 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
  {showMap&&<div className={s.mapPicker}><div className={s.mapToolbar}><p>{u.pinHint}</p><div className={s.mapControls}><button type="button" aria-label="Zoom in" onClick={()=>setZoom(z=>Math.min(18,z+1))}><Plus/></button><button type="button" aria-label="Zoom out" onClick={()=>setZoom(z=>Math.max(3,z-1))}><Minus/></button><button type="button" aria-label="Move north" onClick={()=>move(0,-160)}><ArrowUp/></button><button type="button" aria-label="Move south" onClick={()=>move(0,160)}><ArrowDown/></button><button type="button" aria-label="Move west" onClick={()=>move(-160,0)}><ArrowLeft/></button><button type="button" aria-label="Move east" onClick={()=>move(160,0)}><ArrowRight/></button></div></div>
  <CheckoutVectorMap className={s.mapCanvas} token={mapboxToken} locale={locale}
    center={center} zoom={zoom} pin={pin} label={t.pin} disabled={disabled||busy||locating||searching}
-   onPick={point=>void placePin(point)} onError={()=>setMapFailed(true)}/>
+   onPick={point=>void placePin(point)} onCenterChange={setCenter} onError={()=>setMapFailed(true)}/>
   {valid&&!needsPin&&<>{addressField}{detailsField}</>}
  {error&&<p role="alert" className={s.alert}>{error}</p>}
  {submitButton}</div>}

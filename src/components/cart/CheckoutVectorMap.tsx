@@ -16,11 +16,12 @@ type Props = {
   label: string;
   className: string;
   onPick: (point: Point) => void;
+  onCenterChange: (point: Point) => void;
   onError: () => void;
 };
 
 export default function CheckoutVectorMap({
-  token, locale, center, zoom, pin, disabled, label, className, onPick, onError,
+  token, locale, center, zoom, pin, disabled, label, className, onPick, onCenterChange, onError,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
@@ -28,6 +29,11 @@ export default function CheckoutVectorMap({
   const language = locale === "ar" ? "ar" : "en";
   const initialView = useEffectEvent(() => ({ center: [center.long, center.lat] as [number, number], zoom, language }));
   const reportError = useEffectEvent(onError);
+  const syncCenter = useEffectEvent((mapCenter: mapboxgl.LngLat) => {
+    if (Math.abs(mapCenter.lat - center.lat) > 1e-7 || Math.abs(mapCenter.lng - center.long) > 1e-7) {
+      onCenterChange({ lat: mapCenter.lat, long: mapCenter.lng });
+    }
+  });
   const pick = useEffectEvent((coordinates: mapboxgl.LngLat) => {
     if (!disabled) {
       const point = coordinates.wrap();
@@ -47,7 +53,7 @@ export default function CheckoutVectorMap({
         minZoom: 3,
         maxZoom: 18,
         interactive: true,
-        dragPan: false,
+        dragPan: true,
         dragRotate: false,
         touchZoomRotate: false,
         scrollZoom: false,
@@ -63,6 +69,9 @@ export default function CheckoutVectorMap({
     instance.getCanvas().style.cursor = "pointer";
     instance.getCanvas().tabIndex = -1;
     instance.on("click", event => pick(event.lngLat));
+    instance.on("dragstart", () => { instance.getCanvas().style.cursor = "grabbing"; });
+    instance.on("dragend", () => { instance.getCanvas().style.cursor = "pointer"; });
+    instance.on("moveend", () => syncCenter(instance.getCenter()));
     instance.on("error", event => {
       if (!instance.isStyleLoaded() && [401, 403, 404].includes(
         (event.error as { status?: number } | undefined)?.status ?? 0,
@@ -86,7 +95,12 @@ export default function CheckoutVectorMap({
   }, [language, token]);
 
   useEffect(() => {
-    map.current?.jumpTo({ center: [center.long, center.lat], zoom });
+    const instance = map.current;
+    if (!instance) return;
+    const current = instance.getCenter();
+    if (Math.abs(current.lat - center.lat) > 1e-7 || Math.abs(current.lng - center.long) > 1e-7 || instance.getZoom() !== zoom) {
+      instance.jumpTo({ center: [center.long, center.lat], zoom });
+    }
   }, [center.lat, center.long, zoom, token]);
 
   useEffect(() => {
