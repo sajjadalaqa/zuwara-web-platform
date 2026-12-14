@@ -185,9 +185,13 @@ test('hour and minute taps on the clock dial update the booking time',()=>{
   const list=nodes(h.render(),node=>node.props['aria-label']==='Choose from time list')[0];
   assert.equal(list.props['aria-expanded'],false);
   list.props.onClick();
-  button(h.render(),'01:15 PM').props.onClick();
+  const group=(label)=>nodes(h.render(),node=>node.props.role==='group'&&node.props['aria-label']===label).at(-1);
+  button(group('Hour'),'01').props.onClick();
+  button(group('Minute'),'17').props.onClick();
+  button(group('AM or PM'),'PM').props.onClick();
+  nodes(h.render(),node=>node.props['aria-label']==='Choose from time list')[0].props.onClick();
   assert.equal(nodes(h.render(),node=>node.props['aria-label']==='Choose from time list')[0].props['aria-expanded'],false);
-  assert.equal(props.time,'13:15');
+  assert.equal(props.time,'13:17');
   props.time='';
   button(h.render(),'Choose with clock').props.onClick();
   button(h.render(),'14').props.onClick();

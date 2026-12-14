@@ -1,6 +1,6 @@
 "use client";
 import {useId,useRef,useState,type PointerEvent} from "react";
-import {Check,ChevronDown,Clock3,Keyboard} from "lucide-react";
+import {ChevronDown,Clock3,Keyboard} from "lucide-react";
 import {futureBookingTime,zonedDateTime,type BookingSchedule} from "@/lib/cart/scheduling";
 import {schedulingCopy} from "@/lib/cart/scheduling-copy";
 import s from "./BookingExperience.module.css";
@@ -54,11 +54,12 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
    pick((Math.round(Math.atan2(x,-y)*30/Math.PI)+60)%60);
  }
  const hourLabel=ar?"الساعة":"Hour",minuteLabel=ar?"الدقيقة":"Minute";
- const quickTimes=Array.from({length:96},(_,index)=>{
-   const h=Math.floor(index/4),m=(index%4)*15;
-   const value=pad(h)+":"+pad(m);
-   return {value,label:pad(h%12||12)+":"+pad(m)+" "+(h<12?(ar?"ص":"AM"):(ar?"م":"PM")),available:date>current.date||(date===current.date&&value>current.time)};
- }).filter(option=>option.available);
+ const listHour=time?hour%12||12:12;
+ const listMinute=time?minute:0;
+ const periods=["AM","PM"] as const;
+ function pickListTime(h:number,m:number,nextPeriod:"AM"|"PM"){
+   typeTime(pad(h)+":"+pad(m),nextPeriod);
+ }
  const suggestions=schedule.slots.filter(value=>futureBookingTime(date,value,schedule.timezone,now));
  return <div className={s.clockPicker} data-dialog-clock={presentation==="dialog"||undefined} data-keyboard={keyboard||undefined}>
    {!keyboard&&<div className={s.clockSettings}>
@@ -74,7 +75,7 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
      <label htmlFor={timeInputId}>{t.clock}</label>
      <button type="button" ref={timeListTrigger} className={s.timeOptions}
        aria-label={ar?"اختر من قائمة الأوقات":"Choose from time list"} aria-expanded={listOpen}
-       aria-controls={timeListId} disabled={disabled||!quickTimes.length}
+       aria-controls={timeListId} disabled={disabled}
        onClick={()=>setListOpen(open=>!open)}>
        {ar?"الأوقات":"Times"} <ChevronDown size={14} aria-hidden="true"/>
      </button>
@@ -88,11 +89,28 @@ export default function ClockTimeField({schedule,date,time,locale,now,disabled=f
        </button>)}
      </div>
      <div id={timeListId} className={s.timeOptionsList} hidden={!listOpen} role="group" aria-label={ar?"الأوقات":"Times"}>
-       {listOpen&&quickTimes.map(option=><button type="button" key={option.value}
-         disabled={disabled} aria-pressed={time===option.value}
-         onClick={()=>{onChange(option.value);closeTimeList();}}>
-         <bdi>{option.label}</bdi>{time===option.value&&<Check size={13} aria-hidden="true"/>}
-       </button>)}
+       {listOpen&&<>
+         <div className={s.timeOptionColumn} role="group" aria-label={hourLabel}>
+           <span>{hourLabel}</span>
+           {Array.from({length:12},(_,i)=>i+1).map(value=><button type="button" key={value}
+             disabled={disabled} aria-pressed={!!time&&value===listHour}
+             onClick={()=>pickListTime(value,listMinute,period)}>{pad(value)}</button>)}
+         </div>
+         <div className={s.timeOptionColumn} role="group" aria-label={minuteLabel}>
+           <span>{minuteLabel}</span>
+           {Array.from({length:60},(_,i)=>i).map(value=><button type="button" key={value}
+             disabled={disabled} aria-pressed={!!time&&value===listMinute}
+             onClick={()=>pickListTime(listHour,value,period)}>{pad(value)}</button>)}
+         </div>
+         <div className={s.timeOptionColumn} role="group" aria-label={ar?"الفترة":"AM or PM"}>
+           <span>{ar?"الفترة":"Period"}</span>
+           {periods.map(value=><button type="button" key={value}
+             disabled={disabled} aria-pressed={value===period}
+             onClick={()=>time?pickListTime(listHour,listMinute,value):typeTime(typedTime,value)}>
+             {ar?(value==="AM"?"ص":"م"):value}
+           </button>)}
+         </div>
+       </>}
      </div>
    </div>:
    <div className={s.clockDial} data-unit={unit} dir="ltr" role="group" aria-label={hours?hourLabel:minuteLabel} onPointerUp={pickBetweenMarks}>

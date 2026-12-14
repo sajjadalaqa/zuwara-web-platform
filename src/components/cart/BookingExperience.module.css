@@ -825,11 +825,8 @@
 .timeOptionsList {
   grid-column:1/-1;
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr));
-  gap:5px;
-  max-block-size:152px;
-  overflow:auto;
-  overscroll-behavior:contain;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;
   padding:6px;
   border:1px solid #e6d8ef;
   border-radius:10px;
@@ -854,3 +851,23 @@
 .timeOptionsList button:hover:not(:disabled):not([aria-pressed=true]) { background:#eee2f6; }
 .timeOptionsList button[aria-pressed=true] { background:#653492; color:#fff; }
 .timeOptionsList button:focus-visible { outline:2px solid #8050a1; outline-offset:-2px; }
+
+.timeOptionColumn {
+  display:grid;
+  align-content:start;
+  gap:4px;
+  max-block-size:146px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#cbb2de transparent;
+}
+.timeOptionColumn > span {
+  position:sticky;
+  inset-block-start:0;
+  z-index:1;
+  padding-block:4px;
+  background:#fff;
+  text-align:center;
+  font-size:.75rem;
+}
