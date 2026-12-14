@@ -13,7 +13,14 @@ import type {HomeAddress} from "@/lib/api/d4h/bookings";
 import baseStyles from "./Cart.module.css";
 const s={...baseStyles,...premium};
 const tileSize=256;
-const mapboxTiles="https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles";
+const arabicMapStyle = process.env.NEXT_PUBLIC_MAPBOX_ARABIC_STYLE?.trim();
+
+function mapboxTileRoot(locale: string) {
+ const style = locale === "ar" && arabicMapStyle && /^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/.test(arabicMapStyle)
+  ? arabicMapStyle
+  : "mapbox/streets-v12";
+ return "https://api.mapbox.com/styles/v1/" + style + "/tiles";
+}
 type Point={lat:number;long:number};
 type Match=Point & {label:string;needsPin:boolean};
 const project=(p:Point,z:number)=>{const scale=tileSize*2**z,lat=Math.max(-85,Math.min(85,p.lat))*Math.PI/180;return {x:(p.long+180)/360*scale,y:(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2*scale};};
@@ -187,7 +194,7 @@ export default function VisitAddressForm({locale,disabled,editing,mapboxToken=""
    if(y<0||y>=tileCount)return null;
    const wrappedX=(x%tileCount+tileCount)%tileCount;
    return <img key={zoom+"/"+x+"/"+y}
-     src={mapboxTiles+"/"+tileSize+"/"+zoom+"/"+wrappedX+"/"+y+"?access_token="+encodeURIComponent(mapboxToken)}
+     src={mapboxTileRoot(locale)+"/"+tileSize+"/"+zoom+"/"+wrappedX+"/"+y+"?access_token="+encodeURIComponent(mapboxToken)}
      alt="" draggable={false} width={tileSize} height={tileSize}
      onError={x===tileX&&y===tileY?()=>setMapFailed(true):undefined}
      style={{left:"calc(50% + "+(x*tileSize-pixel.x)+"px)",top:"calc(50% + "+(y*tileSize-pixel.y)+"px)"}}/>;
