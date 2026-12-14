@@ -134,3 +134,58 @@
 .toastClose:hover { background:#0000000a; }
 @keyframes addressToastIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
 @media (prefers-reduced-motion:reduce) { .toast { animation:none; } }
+
+.deleteDialog {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  width:min(400px,calc(100% - 24px));
+  max-height:calc(100dvh - 24px);
+  overflow:auto;
+  padding:20px;
+  border:1px solid #e9dce9;
+  border-radius:16px;
+  background:#fff;
+  color:#281b37;
+  box-shadow:0 18px 56px #24133345;
+}
+.deleteDialog::backdrop { background:#26163570; backdrop-filter:blur(2px); }
+.deleteDialogIcon {
+  display:grid;
+  place-items:center;
+  width:42px;
+  height:42px;
+  border-radius:11px;
+  background:#fff1f3;
+  color:#a92742;
+}
+.deleteDialog h2 { margin:12px 0 4px; font-size:1.18rem; }
+.deleteDialog p { margin:0; font-size:.875rem; color:#675674; }
+.deleteAddressPreview {
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  margin-block-start:13px;
+  padding:10px;
+  border:1px solid #eee3f1;
+  border-radius:8px;
+  background:#faf7fc;
+  font-size:.875rem;
+  overflow-wrap:anywhere;
+}
+.deleteAddressPreview svg { flex:none; margin-block-start:2px; color:#724d89; }
+.deleteDialogActions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-block-start:16px; }
+.confirmDelete {
+  min-height:40px;
+  padding:6px 9px;
+  border:1px solid #a92742;
+  border-radius:8px;
+  background:#a92742;
+  color:#fff;
+  font:inherit;
+  font-size:.825rem;
+  font-weight:650;
+  cursor:pointer;
+}
+.confirmDelete:hover:not(:disabled) { background:#8d1e36; }
+.confirmDelete:disabled { opacity:.55; cursor:default; }

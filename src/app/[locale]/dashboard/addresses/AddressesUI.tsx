@@ -30,6 +30,16 @@ export default function AddressesUI({ rows, ar, mapboxToken }: { rows: Address[]
  const [busy, setBusy] = useState(false);
  const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
  const deleting = useRef(false);
+ const [pendingRemoval, setPendingRemoval] = useState<Address | null>(null);
+ const deleteDialog = useRef<HTMLDialogElement>(null);
+ const cancelDelete = useRef<HTMLButtonElement>(null);
+ useEffect(() => {
+   const dialog = deleteDialog.current;
+   if (pendingRemoval && dialog && !dialog.open) {
+     dialog.showModal();
+     cancelDelete.current?.focus();
+   }
+ }, [pendingRemoval]);
  useEffect(() => {
    if (!notice || notice.error) return;
    const timer = window.setTimeout(() => setNotice(null), 4500);
@@ -48,7 +58,9 @@ export default function AddressesUI({ rows, ar, mapboxToken }: { rows: Address[]
  }
 
  function removeAddress(id: number) {
-   if (disabled || deleting.current || !window.confirm(t("Remove this saved address?", "هل تريد حذف هذا العنوان المحفوظ؟"))) return;
+   if (disabled || deleting.current) return;
+   deleteDialog.current?.close();
+   setPendingRemoval(null);
    deleting.current = true;
    const fields = new FormData();
    fields.set("op", "address-delete");
@@ -81,6 +93,25 @@ export default function AddressesUI({ rows, ar, mapboxToken }: { rows: Address[]
  }
 
  return <div className={s.workspace}>
+   <dialog ref={deleteDialog} className={s.deleteDialog} aria-labelledby="delete-address-title"
+     aria-describedby="delete-address-description" onClose={() => setPendingRemoval(null)}>
+     <span className={s.deleteDialogIcon}><Trash2 size={23} aria-hidden="true"/></span>
+     <h2 id="delete-address-title">{t("Delete this address?", "هل تريد حذف هذا العنوان؟")}</h2>
+     <p id="delete-address-description">{t("This address will be removed from your saved locations.", "سيُحذف هذا العنوان من مواقعك المحفوظة.")}</p>
+     {pendingRemoval && <div className={s.deleteAddressPreview}>
+       <MapPin size={16} aria-hidden="true"/>
+       <bdi>{legacyPinLabel(pendingRemoval.address) ? t("Saved map pin", "موقع محفوظ على الخريطة") : pendingRemoval.address}</bdi>
+     </div>}
+     <div className={s.deleteDialogActions}>
+       <button type="button" ref={cancelDelete} className={s.secondary} onClick={() => deleteDialog.current?.close()}>
+         {t("Cancel", "إلغاء")}
+       </button>
+       <button type="button" className={s.confirmDelete} disabled={disabled || !pendingRemoval}
+         onClick={() => { if (pendingRemoval) removeAddress(pendingRemoval.id); }}>
+         {t("Delete address", "حذف العنوان")}
+       </button>
+     </div>
+   </dialog>
    {notice && <div className={s.toast} data-error={notice.error || undefined}>
      <div className={s.toastMessage} role={notice.error ? "alert" : "status"}>
        {notice.error ? <AlertCircle size={21} aria-hidden="true"/> : <CheckCircle2 size={21} aria-hidden="true"/>}
@@ -151,7 +182,7 @@ export default function AddressesUI({ rows, ar, mapboxToken }: { rows: Address[]
              <Pencil size={17} aria-hidden="true"/>
            </button>
            <button type="button" className={s.deleteButton} aria-label={t("Delete address", "حذف العنوان")}
-             title={t("Delete address", "حذف العنوان")} disabled={disabled} onClick={() => removeAddress(row.id)}>
+             title={t("Delete address", "حذف العنوان")} disabled={disabled} onClick={() => setPendingRemoval(row)}>
              <Trash2 size={18} aria-hidden="true"/>
            </button>
          </div>

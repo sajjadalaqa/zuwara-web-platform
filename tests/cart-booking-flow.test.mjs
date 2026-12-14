@@ -416,7 +416,6 @@ test("adding a service confirms the save and links to cart items",()=>{
 
 test("saved address actions announce saving, editing and confirmed deletion", async () => {
  const restore=setup();
- globalThis.window.confirm=()=>true;
  globalThis.window.setTimeout=()=>1;
  globalThis.window.clearTimeout=()=>{};
  const editor=()=>null;
@@ -439,6 +438,10 @@ test("saved address actions announce saving, editing and confirmed deletion", as
   form(h.render()).props.onSaved();
   assert.equal(status(h.render()),"Address updated.");
   icon(h.render(),"Delete address").props.onClick();
+  assert.equal(removed,undefined);
+  const dialog=nodes(h.render(),node=>node.type==="dialog")[0];
+  assert.match(renderToStaticMarkup(dialog),/King Fahd Road, Riyadh/);
+  button(dialog,"Delete address").props.onClick();
   await flush();
   assert.equal(removed,"7");
   assert.equal(status(h.render()),"Address deleted.");
