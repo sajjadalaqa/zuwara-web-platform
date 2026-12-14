@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { useServiceCart, useCartReady, setCartQuantity, completeCart } from "@/components/cart/store";
 import BookingTimePicker from "@/components/cart/BookingTimePicker";
 import VisitAddressForm from "@/components/cart/VisitAddressForm";
+import { locateVisit, type VisitLocation } from "@/lib/cart/geolocation";
 import {legacyPinLabel} from "@/lib/cart/address-location";
 import {schedulingCopy} from "@/lib/cart/scheduling-copy";
 import { experienceCopy } from "@/lib/cart/experience-copy";
@@ -70,6 +71,7 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
     time:"Time",addressNeeded:"Add a street address",lookingUp:"Looking up street address…",switchAddress:"Change address",editTime:"Edit date and time",
   };
   const [quote,setQuote]=useState<CartQuote|null>(null),[recovery,setRecovery]=useState<Recovery|null>(null),[group,setGroup]=useState<CartGroup|null>(null);
+  const checkoutLocation = useRef<Promise<VisitLocation> | null>(null);
   const reviewDialog=useRef<HTMLDialogElement>(null);
   const [payments,setPayments]=useState<PendingPayment[]>([]);
   useEffect(()=>{
@@ -212,7 +214,19 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
       window.history.replaceState(null,"",url);
     }
   }
+  function requestCheckoutLocation() {
+    const request = locateVisit(navigator.geolocation, window.isSecureContext);
+    checkoutLocation.current = request;
+    // The address form may not be mounted when the browser answers.
+    void request.catch(() => undefined);
+  }
+  function takeCheckoutLocation() {
+    const request = checkoutLocation.current;
+    checkoutLocation.current = null;
+    return request;
+  }
   function startCheckout(){
+    requestCheckoutLocation();
     leaveItemsView();
     setGroup(null);
     setOptions(null);
@@ -221,6 +235,7 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
     window.scrollTo({top:0,behavior:"smooth"});
   }
   function continueToDetails(){
+    if (!checkoutLocation.current) requestCheckoutLocation();
     setStep("details");
     window.scrollTo({top:0,behavior:"smooth"});
   }
@@ -333,7 +348,7 @@ export default function CartView({locale,identity,walletBalance=null,mapboxToken
           <button type="button" className={styles.iconAction} disabled={addressLocked||addingAddress} title={needsLocation?ui.locate:ui.changeAddress} aria-label={needsLocation?ui.locate:ui.changeAddress} onClick={()=>editAddress(true)}><Pencil size={18}/></button>
         </div>}
         {(!options.addresses.length||addingAddress)?<>
-          <VisitAddressForm key={(editingAddress?addressId:"new")+":"+addressSource} locale={locale} mapboxToken={mapboxToken} initialMode={addressSource} editing={editingAddress&&selectedAddress?{...selectedAddress,label:resolvedPin??selectedAddress.label}:undefined} disabled={busy||!!quote} onBusyChange={setAddressSaving} onSaved={address=>{
+          <VisitAddressForm key={(editingAddress?addressId:"new")+":"+addressSource} locale={locale} mapboxToken={mapboxToken} initialMode={addressSource} takeInitialLocation={!options.addresses.length ? takeCheckoutLocation : undefined} editing={editingAddress&&selectedAddress?{...selectedAddress,label:resolvedPin??selectedAddress.label}:undefined} disabled={busy||!!quote} onBusyChange={setAddressSaving} onSaved={address=>{
             setOptions(current=>current?{...current,addresses:current.addresses.some(a=>a.id===address.id)?current.addresses.map(a=>a.id===address.id?address:a):[address,...current.addresses]}:current);
             setAddressId(address.id);setAddingAddress(false);setEditingAddress(false);setAddressSource("text");resetTimes();
           }}/>

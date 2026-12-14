@@ -68,7 +68,7 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
-            value: "camera=(self), microphone=(self), geolocation=()",
+            value: "camera=(self), microphone=(self), geolocation=(self)",
           },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           // Applies to every response (pages, images, files) and overrides page-level robots meta.
