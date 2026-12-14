@@ -51,12 +51,16 @@ export async function lookupCartAddressAction(query: string | { lat: number; lon
       url.searchParams.set("lon", String(query.long));
     }
     const requestId = randomUUID();
+    const operation = search ? "search" : "reverse";
     const response = await fetch(url, {
       headers: { Accept: "application/json", Authorization: `Bearer ${patient.access_token}`, "X-Request-ID": requestId },
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
+    }).catch(error => {
+      console.error("[checkout-geocoder]", { requestId, operation, outcome: error instanceof Error && error.name === "TimeoutError" ? "timeout" : "network-error" });
+      throw new CartError("GEOCODER_UNAVAILABLE");
     });
     if (!response.ok) {
-      console.error("[checkout-geocoder]", { requestId, operation: search ? "search" : "reverse", status: response.status });
+      console.error("[checkout-geocoder]", { requestId, operation, status: response.status });
       throw new CartError("GEOCODER_UNAVAILABLE");
     }
     const data: unknown = await response.json().catch(() => null);
@@ -64,7 +68,7 @@ export async function lookupCartAddressAction(query: string | { lat: number; lon
       throw new CartError("GEOCODER_UNAVAILABLE");
     }
     const rows: unknown[] = Array.isArray(data) ? data : [data];
-    return rows.slice(0, 5).flatMap(value => {
+    const matches = rows.slice(0, 5).flatMap(value => {
       if (!value || typeof value !== "object") return [];
       const row = value as Record<string, unknown>;
       const label = [row.display_name, row.formatted_address, row.label, row.address]
@@ -75,6 +79,10 @@ export async function lookupCartAddressAction(query: string | { lat: number; lon
       if (!Number.isFinite(point.lat) || !Number.isFinite(point.long) || Math.abs(point.lat) > 90 || Math.abs(point.long) > 180) return [];
       return [{ label: label.trim().slice(0, 1000), ...point, needsPin: row.needs_pin === true || coordinate(row.place_rank) < 26 }];
     });
+    if (!search && !matches.length) {
+      console.warn("[checkout-geocoder]", { requestId, operation, outcome: "no-address-label" });
+    }
+    return matches;
   });
 }
 
