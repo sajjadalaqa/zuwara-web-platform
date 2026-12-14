@@ -21,7 +21,7 @@ function harness(path,props,mocks){let index=0,effects=[];const hooks=[];const s
  useRef(initial){const i=index++;hooks[i]??={value:{current:initial}};return hooks[i].value;},
  useMemo(fn,deps){const i=index++;if(!same(hooks[i]?.deps,deps))hooks[i]={value:fn(),deps};return hooks[i].value;},
  useEffect(fn,deps){const i=index++;if(!same(hooks[i]?.deps,deps)){hooks[i]?.cleanup?.();hooks[i]={deps};effects.push(()=>hooks[i].cleanup=fn());}}
-};const Component=load(path,{react,'@/lib/cart/scheduling':scheduling,'@/lib/cart/scheduling-copy':scheduleCopy,'./ClockTimeField':{default:ClockTimeField},'@/components/cart/ClockTimeField':{default:ClockTimeField},'@/lib/cart/experience-copy':experience,'@/lib/cart/geolocation':geolocation,'@/lib/cart/address-location':addressLocation,'./BookingExperience.module.css':css,'@/components/cart/BookingExperience.module.css':css,...mocks}).default;return {render(){index=0;const tree=Component(props);const pending=effects;effects=[];for(const run of pending)run();return tree;},dispose(){for(const hook of hooks)hook?.cleanup?.();}};}
+};const Component=load(path,{react,'@/lib/cart/scheduling':scheduling,'@/lib/cart/scheduling-copy':scheduleCopy,'./ClockTimeField':{default:ClockTimeField},'@/components/cart/ClockTimeField':{default:ClockTimeField},'@/lib/cart/experience-copy':experience,'@/lib/cart/geolocation':geolocation,'@/lib/cart/address-location':addressLocation,'./BookingExperience.module.css':css,'@/components/cart/BookingExperience.module.css':css,'next/dynamic':{default:()=>function TestVectorMap(){return null;}},...mocks}).default;return {render(){index=0;const tree=Component(props);const pending=effects;effects=[];for(const run of pending)run();return tree;},dispose(){for(const hook of hooks)hook?.cleanup?.();}};}
 function nodes(tree,predicate){if(tree==null||typeof tree==='boolean')return [];if(Array.isArray(tree))return tree.flatMap(t=>nodes(t,predicate));if(!React.isValidElement(tree))return [];return [...(predicate(tree)?[tree]:[]),...nodes(tree.props.children,predicate)];}
 const label=node=>typeof node==='string'?node:Array.isArray(node)?node.map(label).join(''):React.isValidElement(node)?label(node.props.children):'';
 const button=(tree,text)=>nodes(tree,n=>n.type==='button'&&label(n)===text)[0];
@@ -64,10 +64,10 @@ test('empty availability and backend coverage errors remain distinct',async()=>{
 
 
 test('current location visibly selects a pin and fills an editable address label before saving',async()=>{
- const prior=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+ const restore=setup(); globalThis.window.isSecureContext=true; const prior=Object.getOwnPropertyDescriptor(globalThis,'navigator');
  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{geolocation:{getCurrentPosition:success=>success({coords:{latitude:24.75,longitude:46.7}})}}});
  const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',mapboxToken:'pk.test-token',disabled:false,onSaved:()=>{},onBusyChange:()=>{}},{'@/app/[locale]/cart/actions':{lookupCartAddressAction:async()=>({ok:true,value:[{label:'King Fahd Road, Riyadh'}]})},'@/lib/cart/booking-copy':booking,'@/lib/cart/availability-errors':availabilityErrors,'@/lib/cart/copy':copy,'./Cart.module.css':css});
- try{let tree=h.render();assert.equal(button(tree,'Save address').props.disabled,true);await button(tree,'Use Current Location').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.750000');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.700000');assert.equal(button(tree,'Save address').props.disabled,false);assert.ok(renderToStaticMarkup(tree).includes('Location captured'));assert.equal(nodes(tree,n=>n.props.name==='address')[0].props.value,'King Fahd Road, Riyadh');button(tree,'Choose from map').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.type==='img'&&n.props.src?.startsWith('https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/')&&n.props.src.endsWith('access_token=pk.test-token')).length,15);const map=nodes(tree,n=>n.type==='button'&&n.props['aria-label']==='Click the map to select your visit location.')[0];map.props.onClick({clientX:256,clientY:160,currentTarget:{getBoundingClientRect:()=>({left:0,top:0,width:512,height:320})}});await flush();tree=h.render();assert.equal(button(tree,'Save address').props.disabled,false);button(tree,'Close').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.750000');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.700000');}finally{h.dispose();if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator;}
+ try{let tree=h.render();assert.equal(button(tree,'Save address').props.disabled,true);await button(tree,'Use Current Location').props.onClick();await flush();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.75');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.7');assert.equal(button(tree,'Save address').props.disabled,false);assert.ok(renderToStaticMarkup(tree).includes('King Fahd Road, Riyadh'));assert.equal(nodes(tree,n=>n.props.name==='address')[0].props.value,'King Fahd Road, Riyadh');button(tree,'Choose from map').props.onClick();tree=h.render();const map=nodes(tree,n=>n.props.token==='pk.test-token'&&typeof n.props.onPick==='function')[0];assert.deepEqual(map.props.pin,{lat:24.75,long:46.7});map.props.onPick({lat:24.751,long:46.701});await flush();tree=h.render();assert.equal(button(tree,'Save address').props.disabled,false);button(tree,'Close').props.onClick();tree=h.render();assert.equal(nodes(tree,n=>n.props.name==='lat')[0].props.value,'24.751');assert.equal(nodes(tree,n=>n.props.name==='long')[0].props.value,'46.701');}finally{h.dispose();restore();if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator;}
 });
 
 
@@ -109,16 +109,16 @@ test('location permission denial is not retried and blocked or insecure contexts
  await assert.rejects(()=>geolocation.locateVisit({getCurrentPosition(_success,failure){failure({code:3});}}),error=>error.code==='timeout');
 });
 test('denied location permission displays actionable browser guidance while leaving map selection usable',async()=>{
- const prior=Object.getOwnPropertyDescriptor(globalThis,'navigator');Object.defineProperty(globalThis,'navigator',{configurable:true,value:{geolocation:{getCurrentPosition(_success,failure){failure({code:1});}}}});
+ const restore=setup(); globalThis.window.isSecureContext=true; const prior=Object.getOwnPropertyDescriptor(globalThis,'navigator');Object.defineProperty(globalThis,'navigator',{configurable:true,value:{geolocation:{getCurrentPosition(_success,failure){failure({code:1});}}}});
  const h=harness('src/components/cart/VisitAddressForm.tsx',{locale:'en',mapboxToken:'pk.test-token',disabled:false,onSaved:()=>{},onBusyChange:()=>{}},{'@/app/[locale]/cart/actions':{},'@/lib/cart/booking-copy':booking,'@/lib/cart/copy':copy,'./Cart.module.css':css});
- try{let tree=h.render();await button(tree,'Use Current Location').props.onClick();tree=h.render();const html=renderToStaticMarkup(tree);assert.ok(html.includes('Location access is blocked'));assert.ok(html.includes('browser address bar'));assert.equal(button(tree,'Save address').props.disabled,true);button(tree,'Choose from map').props.onClick();tree=h.render();assert.ok(nodes(tree,n=>n.props['aria-label']==='Click the map to select your visit location.').length);}finally{h.dispose();if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator;}
+ try{let tree=h.render();await button(tree,'Use Current Location').props.onClick();await flush();tree=h.render();const html=renderToStaticMarkup(tree);assert.ok(html.includes('Location access is blocked'));assert.ok(html.includes('browser address bar'));assert.equal(button(tree,'Save address').props.disabled,true);button(tree,'Choose from map').props.onClick();tree=h.render();assert.ok(nodes(tree,n=>n.props.label==='Click the map to select your visit location.' && typeof n.props.onPick==='function').length);}finally{h.dispose();restore();if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator;}
 });
 
 
 test('clock-picker mode allows an arbitrary future minute with empty configured slots and shows the returned timezone',async()=>{
  const value={slots:[],schedulingMode:'clock_picker',requiresConfiguredSlot:false,timezone:'UTC',serverTime:new Date().toISOString(),minutes:15,amountHalalas:15200,priceLines:[]};
  const {h,chosen}=slotHarness(async()=>({ok:true,value}));
- try{openTimes(h);await flush();let tree=h.render();assert.ok(renderToStaticMarkup(tree).includes('Choose an hour'));assert.ok(renderToStaticMarkup(tree).includes('Booking timezone: UTC'));assert.ok(!renderToStaticMarkup(tree).includes('No times available'));const tomorrow=scheduling.todayInTimezone('UTC',1);tree=selectDay(h,tomorrow);await flush();tree=h.render();const field=nodes(tree,n=>n.type===ClockTimeField)[0];field.props.onChange('10:17');tree=h.render();assert.equal(button(tree,'Use selected time').props.disabled,false);button(tree,'Use selected time').props.onClick();assert.equal(chosen()[0],tomorrow);assert.equal(chosen()[1],'10:17');assert.equal(chosen()[2].timezone,'UTC');}finally{h.dispose();}
+ try{openTimes(h);await flush();let tree=h.render();assert.ok(renderToStaticMarkup(tree).includes('Choose with clock'));assert.ok(renderToStaticMarkup(tree).includes('Booking timezone: UTC'));assert.ok(!renderToStaticMarkup(tree).includes('No times available'));const tomorrow=scheduling.todayInTimezone('UTC',1);tree=selectDay(h,tomorrow);await flush();tree=h.render();const field=nodes(tree,n=>n.type===ClockTimeField)[0];field.props.onChange('10:17');tree=h.render();assert.equal(button(tree,'Use selected time').props.disabled,false);button(tree,'Use selected time').props.onClick();assert.equal(chosen()[0],tomorrow);assert.equal(chosen()[1],'10:17');assert.equal(chosen()[2].timezone,'UTC');}finally{h.dispose();}
 });
 test('clock-picker mode rejects a past local time using server time rather than the browser timezone',async()=>{
  const value={slots:[],schedulingMode:'clock_picker',requiresConfiguredSlot:false,timezone:'UTC',serverTime:new Date().toISOString(),minutes:15,amountHalalas:15200,priceLines:[]};
@@ -159,7 +159,7 @@ test("typed addresses can be matched and saved with the selected coordinates",as
   await submit(tree,{});
   tree=h.render();
   assert.ok(button(tree,"Type address manually"));
-  assert.deepEqual(calls,['Building 22 Riyadh',{address:'Building 22 Riyadh',lat:'24.750000',long:'46.700000'}]);
+  assert.deepEqual(calls,['Building 22 Riyadh',{address:'Building 22 Riyadh',lat:'24.75',long:'46.7'}]);
   assert.deepEqual(saved,{id:12,label:'Building 22, Riyadh'});
  }finally{globalThis.FormData=OriginalFormData;h.dispose();}
 });
@@ -182,6 +182,7 @@ test('hour and minute taps on the clock dial update the booking time',()=>{
  const props={schedule:{slots:[],timezone:'UTC'},date:'2030-06-16',time:'',locale:'en',now:Date.parse('2030-06-15T08:00Z'),onChange:time=>{props.time=time;}};
  const h=harness('src/components/cart/ClockTimeField.tsx',props,{'./BookingExperience.module.css':css});
  try{
+  button(h.render(),'Choose with clock').props.onClick();
   button(h.render(),'14').props.onClick();
   assert.equal(props.time,'14:00');
   button(h.render(),'35').props.onClick({detail:0});
@@ -227,7 +228,7 @@ test("map populates the selected location and combines it with typed delivery de
     const submit=tree=>nodes(tree,n=>n.type==='form')[0].props.onSubmit({preventDefault(){},currentTarget:{}});
     let tree=h.render();
     assert.equal(button(tree,'Save address').props.disabled,true);
-    nodes(tree,n=>n.props['aria-label']===booking.bookingCopy('en').pin)[0].props.onKeyDown({key:'Enter',preventDefault(){}});
+    nodes(tree,n=>n.props.label===booking.bookingCopy('en').pin)[0].props.onPick({lat:24.7136,long:46.6753});
     await flush();
     tree=h.render();
     assert.equal(button(tree,'Save address').props.disabled,false);
@@ -235,12 +236,12 @@ test("map populates the selected location and combines it with typed delivery de
     const address=nodes(tree,n=>n.props.name==='address')[0];
     assert.equal(address.props.value,lookupWorks?'King Fahd Road, Riyadh':'');
     if(!lookupWorks){
-     assert.match(renderToStaticMarkup(tree),/Enter the street and building address/);
+     assert.match(renderToStaticMarkup(tree),/Could not look up the address/);
      address.props.onChange({target:{value:'Riyadh'}});
     }
     nodes(h.render(),n=>n.props.name==='addressDetails')[0].props.onChange({target:{value:'Building 22, Apartment 4'}});
     await submit(h.render());
-    assert.deepEqual(saved,{lat:'24.713600',long:'46.675300',address:lookupWorks?'Building 22, Apartment 4, King Fahd Road, Riyadh':'Building 22, Apartment 4, Riyadh'});
+    assert.deepEqual(saved,{lat:'24.7136',long:'46.6753',address:lookupWorks?'Building 22, Apartment 4, King Fahd Road, Riyadh':'Building 22, Apartment 4, Riyadh'});
    }finally{h.dispose();}
   }
  }finally{globalThis.FormData=OriginalFormData;restore();}
@@ -269,7 +270,7 @@ test("private address lookup uses the linked D4H bearer and the raw search and r
   assert.deepEqual((await api.lookupCartAddressAction(" Riyadh ")).value,[{label:"Riyadh",lat:24.7,long:46.7,needsPin:true}]);
   assert.deepEqual((await api.lookupCartAddressAction({lat:24.7,long:46.7})).value,[{label:"King Fahd Road, Riyadh",lat:24.7,long:46.7,needsPin:false}]);
   assert.deepEqual(Object.fromEntries(calls[0].url.searchParams),{format:"json",q:"Riyadh",language:"en"});
-  assert.deepEqual(Object.fromEntries(calls[1].url.searchParams),{format:"json",lat:"24.7",lon:"46.7"});
+  assert.deepEqual(Object.fromEntries(calls[1].url.searchParams),{language:'en',lat:"24.7",lon:"46.7"});
   assert.equal(calls[0].url.pathname,"/api/platform/v2/geocoder/search");
   assert.equal(calls[1].url.pathname,"/api/platform/v2/geocoder/reverse");
   assert.ok(calls.every(call=>call.options.headers.Authorization==="Bearer linked-d4h-token"&&call.options.redirect==="error"));
@@ -400,6 +401,40 @@ test("adding a service confirms the save and links to cart items",()=>{
   assert.equal(quantity,1);
   assert.equal(opened,1);
  }finally{h.dispose();}
+});
+
+test("reverse lookup sends the site language and retains the selected pin", async () => {
+ const originalFetch = globalThis.fetch;
+ const calls = [];
+ let locale = "en";
+ const api = load("src/app/[locale]/cart/actions.ts", {
+   "next-intl/server": { getLocale: async () => locale },
+   "next/navigation": { unstable_rethrow: () => {} },
+   "@/lib/cart/availability-errors": availabilityErrors,
+   "@/lib/api/d4h/cart": { CartError: class extends Error {} },
+   "@/lib/api/d4h/v2": { D4hV2Error: class extends Error {} },
+   "@/lib/auth/session": { requireSession: async () => {}, readD4hSession: async () => ({ access_token: "test-token" }) },
+ });
+ globalThis.fetch = async (url, options) => {
+   const language = url.searchParams.get("language");
+   calls.push(language);
+   assert.equal(url.pathname.endsWith("/geocoder/reverse"), true);
+   assert.equal(url.searchParams.get("lat"), "24.7136");
+   assert.equal(url.searchParams.get("lon"), "46.6753");
+   assert.equal(options.headers.Authorization, "Bearer test-token");
+   return Response.json({ lat: "24.71", lon: "46.67", display_name: language === "ar" ? "الرياض" : "Riyadh" });
+ };
+ try {
+   for (locale of ["en", "ar"]) {
+     const result = await api.lookupCartAddressAction({ lat: 24.7136, long: 46.6753 });
+     assert.deepEqual(result, { ok: true, value: [{
+       lat: 24.7136, long: 46.6753, label: locale === "ar" ? "الرياض" : "Riyadh", needsPin: false,
+     }] });
+   }
+   assert.deepEqual(calls, ["en", "ar"]);
+ } finally {
+   globalThis.fetch = originalFetch;
+ }
 });
 
 test("the checkout page passes only a browser-safe Mapbox token from the server environment",async()=>{
