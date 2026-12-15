@@ -57,7 +57,7 @@ function paymentUI(initial, ar = false, savedReference) {
   const Component=load("src/app/[locale]/dashboard/checkouts/[id]/Payment.tsx",{
     react:hooks,"next/script":{__esModule:true,default:Script},"next-intl":{useLocale:()=>ar?"ar":"en"},
     "@/i18n/use-ui-text":{useUiText:()=>value=>value},"@/i18n/navigation":{useRouter:()=>({refresh(){}})},
-    "@/lib/payments/myfatoorah":helpers,"./actions":actions,"@/app/[locale]/dashboard/wallet/wallet.module.css":{},
+    "@/lib/payments/myfatoorah":helpers,"./actions":actions,"./checkout.module.css":{},
   }).default;
   const render=()=>{cursor=0;return Component({initial,scriptUrl:"https://sa.myfatoorah.com/sessions/v1/session.js",hostedUrl:initial.gateway==="tamara"?"https://checkout.tamara.co/example":null});};
   function find(tree,predicate){if(!tree||typeof tree!=="object")return null;if(predicate(tree))return tree;for(const child of React.Children.toArray(tree.props?.children)){const found=find(child,predicate);if(found)return found;}return null;}
@@ -68,15 +68,15 @@ test("checkout UI hides new-payment controls in terminal/review states in Englis
   for(const ar of [false,true])for(const status of ["expired","verifying","review_required","paid"]){
     const h=paymentUI(row(status),ar);const html=renderToStaticMarkup(h.render());
     assert.ok(!html.includes("Open secure payment"));assert.ok(!html.includes("فتح الدفع الآمن"));assert.ok(!html.includes("Continue payment"));
-    assert.ok(html.includes(ar?"تحديث الحالة":"Refresh status"));
+    if(status === "paid") assert.ok(html.includes(ar?"عرض الموعد":"View appointment")); else assert.ok(html.includes(ar?"التحقق من حالة الدفع":"Check payment status"));
   }
   const h=paymentUI(row("pending","tamara"));
-  assert.ok(renderToStaticMarkup(h.render()).includes("Continue payment"));
+  assert.ok(renderToStaticMarkup(h.render()).includes("Pay securely"));
 });
 
 test("interactive MyFatoorah UI verifies redirect callback server-side before showing paid", async () => {
   const h=paymentUI(row());let tree=h.render();
-  const open=h.find(tree,item=>item.type==="button"&&item.props.children==="Open secure payment");
+  const open=h.find(tree,item=>item.type==="button"&&item.props["data-action"]==="pay");
   await open.props.onClick();tree=h.render();
   h.find(tree,item=>item.type===h.Script).props.onReady();
   assert.equal(h.sdk[0].sessionId,"session-1");
@@ -89,7 +89,7 @@ test("interactive MyFatoorah UI verifies redirect callback server-side before sh
 
 test("refresh recovery retains the same payment reference instead of collecting again", async () => {
   const h=paymentUI(row(),false,"original-payment");let tree=h.render();h.effects.forEach(fn=>fn());
-  const verify=h.find(tree,item=>item.type==="button"&&item.props.children==="Verify payment");
+  const verify=h.find(tree,item=>item.type==="button"&&item.props["data-action"]==="check-status");
   await verify.props.onClick();
   assert.equal(h.calls[0].paymentId,"original-payment");
   assert.ok(!h.calls.some(call=>call.kind==="session"));
@@ -159,7 +159,7 @@ test("real sandbox callback shape accepts only the matching trusted merchant ret
 
 test("checkout component forwards the observed merchant-return payment reference to server verification", async () => {
   const h=paymentUI(row());let tree=h.render();
-  await h.find(tree,item=>item.type==="button"&&item.props.children==="Open secure payment").props.onClick();
+  await h.find(tree,item=>item.type==="button"&&item.props["data-action"]==="pay").props.onClick();
   tree=h.render();h.find(tree,item=>item.type===h.Script).props.onReady();
   h.sdk[0].callback({sessionId:"session-1",paymentCompleted:true,isSuccess:true,redirectionUrl:"https://dashboard.zuwara.sa/api/booking-payments/"+row().checkout_id+"/return?paymentId=sandbox-merchant-return"});
   await new Promise(resolve=>setImmediate(resolve));
@@ -182,4 +182,22 @@ test("a preselected payment method is preserved without asking the patient to se
     assert.ok(!html.includes('<select'));
     assert.ok(!html.includes('type="radio"'));
   }
+});
+
+test("fresh checkout has one prominent payment action and collapsed recovery in both languages",()=>{
+  for(const ar of [false,true]) {
+    const h=paymentUI(row(),ar),tree=h.render();
+    assert.ok(h.find(tree,n=>n.type==="button"&&n.props["data-action"]==="pay"));
+    const recovery=h.find(tree,n=>n.type==="details");assert.ok(recovery);assert.equal(recovery.props.open,undefined);
+    const html=renderToStaticMarkup(tree);
+    assert.ok(html.includes(ar?"الدفع بأمان":"Pay securely"));
+    assert.ok(!html.includes('Refresh status'));assert.ok(!html.includes('Verify payment'));
+  }
+});
+test("opening the card form removes the extra primary button and keeps the same session",async()=>{
+  const h=paymentUI(row());let tree=h.render();
+  await h.find(tree,n=>n.type==="button"&&n.props["data-action"]==="pay").props.onClick();
+  tree=h.render();assert.equal(h.find(tree,n=>n.type==="button"&&n.props["data-action"]==="pay"),null);
+  h.find(tree,n=>n.type===h.Script).props.onReady();
+  assert.equal(h.sdk.length,1);assert.equal(h.calls.filter(c=>c.kind==="session").length,1);
 });

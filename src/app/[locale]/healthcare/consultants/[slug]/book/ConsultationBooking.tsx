@@ -26,6 +26,7 @@ export default function ConsultationBooking({ identity, doctor, dependents, toda
   const [quote, setQuote] = useState<{ token: string; payableHalalas: number; currency: string; breakdown?: { service:number;discount:number;subtotal:number;tax:number } } | null>(null);
   const [uncertain, setUncertain] = useState(false), request = useRef(0);
   const [slotLoading, setSlotLoading] = useState(true);
+  const [priceLoading, setPriceLoading] = useState(false);
   const recoveryKey = bookingRecoveryKey(identity, doctor.id);
   useEffect(() => {
     Promise.resolve().then(() => {
@@ -48,24 +49,28 @@ export default function ConsultationBooking({ identity, doctor, dependents, toda
     return () => { active = false; };
   }, [doctor.id, date, duration, ar, uiText]);
   function changed() { setQuote(null); setTime(""); setSlots([]); setSlotLoading(true); setUncertain(false); }
-  async function preview(e: React.FormEvent) {
-    e.preventDefault(); if (busy || !time) return;
-    if (!type || !consultationTypes.includes(type)) { setError(bookingPreviewError("VALIDATION_FAILED", ar, ["consultation_type"])); return; }
-    if (!problem.trim()) { setError(bookingPreviewError("VALIDATION_FAILED", ar, ["problem"])); return; }
-    setBusy(true); setError("");
-    try {
-      const result = await previewAction({ doctor_id: doctor.id, patient_id: patient, date, time, duration_minutes: duration, consultation_type: type, problem, payment_method: method, ...(couponCode.trim()?{coupon_code:couponCode.trim()}:{}) });
-      if (!result.ok) {
-        setQuote(null);
-        setError(bookingPreviewError(result.code, ar, result.fields, result.typeHint));
-        return;
-      }
-      setQuote(result.quote);
-    } catch { setError(bookingPreviewError("API_UNAVAILABLE", ar)); }
-    finally { setBusy(false); }
-  }
+  useEffect(() => {
+    if (busy || uncertain) return;
+    let active = true;
+    const ready = Boolean(time && type && problem.trim() && date && duration > 0);
+    Promise.resolve().then(() => { if (active) setPriceLoading(ready); });
+    if (!ready) return () => { active = false; };
+    const timer = setTimeout(async () => {
+      try {
+        const result = await previewAction({ doctor_id: doctor.id, patient_id: patient, date, time, duration_minutes: duration, consultation_type: type, problem, payment_method: method, ...(couponCode.trim() ? { coupon_code: couponCode.trim() } : {}) });
+        if (!active) return;
+        if (!result.ok) {
+          setQuote(null);
+          setError(bookingPreviewError(result.code, ar, result.fields, result.typeHint));
+        } else { setQuote(result.quote); setError(""); }
+      } catch {
+        if (active) { setQuote(null); setError(bookingPreviewError("API_UNAVAILABLE", ar)); }
+      } finally { if (active) setPriceLoading(false); }
+    }, 450);
+    return () => { active = false; clearTimeout(timer); };
+  }, [doctor.id, patient, date, time, duration, type, problem, method, couponCode, ar, busy, uncertain]);
   async function confirm() {
-    if (!quote || busy) return; setBusy(true); setError("");
+    if (!quote || busy || priceLoading) return; setBusy(true); setError("");
     try {
       retainBookingRecovery(sessionStorage, recoveryKey, quote);
       const result = await createBookingAction(quote.token);
@@ -108,7 +113,7 @@ export default function ConsultationBooking({ identity, doctor, dependents, toda
         </ol>
         <div className={s.layout}>
           <section className={s.card} aria-label={t("Appointment details", "\u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u0645\u0648\u0639\u062f")}>
-            <form id="consultation-booking-form" onSubmit={preview}>
+            <form id="consultation-booking-form" onSubmit={e => { e.preventDefault(); void confirm(); }}>
               <section className={s.section}>
                 <div className={s.sectionHead}><span className={s.sectionIcon}><CalendarDays size={20}/></span><div><h2>{t("Find your time", "\u0627\u062e\u062a\u0631 \u0648\u0642\u062a\u0643")}</h2><p>{t("Select your preferred date and consultation length.", "\u0627\u062e\u062a\u0631 \u0627\u0644\u062a\u0627\u0631\u064a\u062e \u0648\u0645\u062f\u0629 \u0627\u0644\u0627\u0633\u062a\u0634\u0627\u0631\u0629.")}</p></div></div>
                 <div className={s.two}>
@@ -132,7 +137,7 @@ export default function ConsultationBooking({ identity, doctor, dependents, toda
               <div className={s.formFoot}>
                 {uncertain && <p role="status">{ar ? "أعد محاولة الحجز نفسه أو تحقق من سجل المواعيد قبل إنشاء حجز آخر." : "Retry this same booking or check appointment history before creating another booking."} <Link href="/dashboard/appointments">{ar ? "سجل المواعيد" : "Appointment history"}</Link></p>}
                 {error && <p className={s.error} role="alert">{uiText(error)}</p>}
-                <p className={s.footHint}>{quote ? t("Price reviewed. Confirm in the booking summary to continue.", "تمت مراجعة السعر. أكّد الحجز من ملخص الحجز للمتابعة.") : t("Complete your details, then review the price in the booking summary.", "أكمل بياناتك ثم راجع السعر من ملخص الحجز.")}</p>
+                <p className={s.footHint}>{quote ? t("Your total is ready. Confirm once in the booking summary to continue.", "الإجمالي جاهز. أكّد مرة واحدة من ملخص الحجز للمتابعة.") : t("Your total updates automatically when you complete or change your details.", "يتم تحديث الإجمالي تلقائياً عند إكمال بياناتك أو تعديلها.")}</p>
               </div>
             </form>
           </section>
@@ -145,12 +150,12 @@ export default function ConsultationBooking({ identity, doctor, dependents, toda
               <div><dt>{t("Patient", "\u0627\u0644\u0645\u0631\u064a\u0636")}</dt><dd>{patient ? t("Saved patient #", "\u0627\u0644\u0645\u0631\u064a\u0636 #")+patient : t("Myself", "\u0623\u0646\u0627")}</dd></div>
               <div><dt>{t("Payment", "\u0627\u0644\u062f\u0641\u0639")}</dt><dd>{paymentLabels[method]}</dd></div>
             </dl>
-            {quote ? <div className={s.quote} aria-live="polite">{quote.breakdown && <dl className={s.breakdown}>{([[t("Service", "\u0627\u0644\u062e\u062f\u0645\u0629"),quote.breakdown.service],[t("Discount", "\u0627\u0644\u062e\u0635\u0645"),-quote.breakdown.discount],[t("Subtotal", "\u0627\u0644\u0645\u062c\u0645\u0648\u0639"),quote.breakdown.subtotal],[t("Tax", "\u0627\u0644\u0636\u0631\u064a\u0628\u0629"),quote.breakdown.tax]] as [string,number][]).map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{money(amount,quote.currency)}</dd></div>)}</dl>}<div className={s.total}><span>{t("Total to pay", "\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a")}</span><strong>{money(quote.payableHalalas,quote.currency)}</strong></div></div> : <div className={s.priceHint}><Ticket size={18}/><p>{t("Your final price will appear here after you review your appointment.", "\u0633\u064a\u0638\u0647\u0631 \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0646\u0647\u0627\u0626\u064a \u0647\u0646\u0627 \u0628\u0639\u062f \u0645\u0631\u0627\u062c\u0639\u0629 \u0627\u0644\u0645\u0648\u0639\u062f.")}</p></div>}
-            <button type={quote ? "button" : "submit"} form={quote ? undefined : "consultation-booking-form"} className={s.primary} disabled={quote ? busy : busy || !time || !type || !consultationTypes.includes(type) || uncertain || slotLoading} onClick={quote ? confirm : undefined}>
-              {busy && <LoaderCircle size={18} className={s.spinner}/>}
-              {busy ? t("Please wait...", "يرجى الانتظار...") : uncertain ? t("Retry this booking", "إعادة محاولة هذا الحجز") : !quote ? t("Review appointment price", "مراجعة سعر الموعد") : method === "wallet" ? t("Confirm booking & pay", "تأكيد الحجز والدفع") : t("Continue to secure payment", "المتابعة إلى الدفع الآمن")}<ArrowRight size={17} className={s.directional}/>
+            {quote ? <div className={s.quote} aria-live="polite">{quote.breakdown && <dl className={s.breakdown}>{([[t("Service", "\u0627\u0644\u062e\u062f\u0645\u0629"),quote.breakdown.service],[t("Discount", "\u0627\u0644\u062e\u0635\u0645"),-quote.breakdown.discount],[t("Subtotal", "\u0627\u0644\u0645\u062c\u0645\u0648\u0639"),quote.breakdown.subtotal],[t("Tax", "\u0627\u0644\u0636\u0631\u064a\u0628\u0629"),quote.breakdown.tax]] as [string,number][]).map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{money(amount,quote.currency)}</dd></div>)}</dl>}<div className={s.total}><span>{t("Total to pay", "\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a")}</span><strong>{money(quote.payableHalalas,quote.currency)}</strong></div></div> : <div className={s.priceHint}><Ticket size={18}/><p>{t("Choose an available time and complete your details to see the total.", "اختر وقتاً متاحاً وأكمل بياناتك لعرض الإجمالي.")}</p></div>}
+            <button type="submit" form="consultation-booking-form" className={s.primary} disabled={busy || priceLoading || !quote || (!uncertain && (slotLoading || !time || !type))}>
+              {(busy || priceLoading) && <LoaderCircle size={18} className={s.spinner}/>}
+              {busy ? t("Please wait...", "يرجى الانتظار...") : uncertain ? t("Retry this booking", "إعادة محاولة هذا الحجز") : priceLoading ? t("Calculating total...", "جارٍ حساب الإجمالي...") : !quote ? t("Complete appointment details", "أكمل تفاصيل الموعد") : method === "wallet" ? t("Confirm booking & pay", "تأكيد الحجز والدفع") : t("Continue to secure payment", "المتابعة إلى الدفع الآمن")}<ArrowRight size={17} className={s.directional}/>
             </button>
-            <p className={s.footHint}>{quote ? t("Final step: confirm the reviewed amount and continue with your selected payment method.", "الخطوة الأخيرة: أكّد المبلغ بعد مراجعته وتابع بطريقة الدفع التي اخترتها.") : t("Step 1 of 2: review the total before confirming. No payment is taken at this step.", "الخطوة ١ من ٢: راجع الإجمالي قبل التأكيد. لن يتم خصم أي مبلغ في هذه الخطوة.")}</p>
+            <p className={s.footHint}>{quote ? t("Confirm once to book and continue with your selected payment method.", "أكّد مرة واحدة للحجز والمتابعة بطريقة الدفع التي اخترتها.") : t("The total is calculated automatically. Nothing is charged until you confirm.", "يتم حساب الإجمالي تلقائياً. لن يُخصم أي مبلغ حتى تؤكد الحجز.")}</p>
             <div className={s.security}><ShieldCheck size={18}/><p>{t("Your time is reserved only after your booking is confirmed.", "\u064a\u062a\u0645 \u062d\u062c\u0632 \u0627\u0644\u0648\u0642\u062a \u0641\u0642\u0637 \u0628\u0639\u062f \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632.")}</p></div>
             </div>
           </aside>
