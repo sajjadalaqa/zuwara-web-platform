@@ -77,7 +77,7 @@ export default function ConsultationBooking({ identity, doctor, dependents, toda
       }
       sessionStorage.removeItem(recoveryKey);
       try { sessionStorage.setItem("zuwara-created-appointment:" + result.booking.id, "1"); } catch { /* Booking remains successful if browser storage is unavailable. */ }
-      router.push("/dashboard/appointments/" + result.booking.id + (result.booking.requiresPayment ? "/pay?method=" + result.booking.paymentMethod : ""));
+      router.push(result.booking.checkoutId ? "/dashboard/checkouts/" + result.booking.checkoutId : "/dashboard/appointments/" + result.booking.id + (result.booking.requiresPayment ? "/pay?method=" + result.booking.paymentMethod : ""));
       router.refresh();
     } catch { setUncertain(true); setError(ar ? "لم يتم تأكيد الحجز. أعد المحاولة بنفس الطلب أو تحقق من سجل المواعيد قبل بدء حجز جديد." : "The booking was not confirmed. Retry this request or check appointment history before starting another booking."); }
     finally { setBusy(false); }
@@ -108,7 +108,7 @@ export default function ConsultationBooking({ identity, doctor, dependents, toda
         </ol>
         <div className={s.layout}>
           <section className={s.card} aria-label={t("Appointment details", "\u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u0645\u0648\u0639\u062f")}>
-            <form onSubmit={preview}>
+            <form id="consultation-booking-form" onSubmit={preview}>
               <section className={s.section}>
                 <div className={s.sectionHead}><span className={s.sectionIcon}><CalendarDays size={20}/></span><div><h2>{t("Find your time", "\u0627\u062e\u062a\u0631 \u0648\u0642\u062a\u0643")}</h2><p>{t("Select your preferred date and consultation length.", "\u0627\u062e\u062a\u0631 \u0627\u0644\u062a\u0627\u0631\u064a\u062e \u0648\u0645\u062f\u0629 \u0627\u0644\u0627\u0633\u062a\u0634\u0627\u0631\u0629.")}</p></div></div>
                 <div className={s.two}>
@@ -132,8 +132,7 @@ export default function ConsultationBooking({ identity, doctor, dependents, toda
               <div className={s.formFoot}>
                 {uncertain && <p role="status">{ar ? "أعد محاولة الحجز نفسه أو تحقق من سجل المواعيد قبل إنشاء حجز آخر." : "Retry this same booking or check appointment history before creating another booking."} <Link href="/dashboard/appointments">{ar ? "سجل المواعيد" : "Appointment history"}</Link></p>}
                 {error && <p className={s.error} role="alert">{uiText(error)}</p>}
-                <button type="submit" className={s.primary} disabled={busy || !time || !type || !consultationTypes.includes(type) || uncertain || slotLoading}>{busy ? <LoaderCircle size={18} className={s.spinner}/> : null}{busy ? t("Please wait...", "\u064a\u0631\u062c\u0649 \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631...") : t("Review appointment price", "\u0645\u0631\u0627\u062c\u0639\u0629 \u0633\u0639\u0631 \u0627\u0644\u0645\u0648\u0639\u062f")}<ArrowRight size={17} className={s.directional}/></button>
-                <p className={s.footHint}>{t("Review the total before confirming your booking.", "\u0631\u0627\u062c\u0639 \u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a \u0642\u0628\u0644 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632.")}</p>
+                <p className={s.footHint}>{quote ? t("Price reviewed. Confirm in the booking summary to continue.", "تمت مراجعة السعر. أكّد الحجز من ملخص الحجز للمتابعة.") : t("Complete your details, then review the price in the booking summary.", "أكمل بياناتك ثم راجع السعر من ملخص الحجز.")}</p>
               </div>
             </form>
           </section>
@@ -146,7 +145,12 @@ export default function ConsultationBooking({ identity, doctor, dependents, toda
               <div><dt>{t("Patient", "\u0627\u0644\u0645\u0631\u064a\u0636")}</dt><dd>{patient ? t("Saved patient #", "\u0627\u0644\u0645\u0631\u064a\u0636 #")+patient : t("Myself", "\u0623\u0646\u0627")}</dd></div>
               <div><dt>{t("Payment", "\u0627\u0644\u062f\u0641\u0639")}</dt><dd>{paymentLabels[method]}</dd></div>
             </dl>
-            {quote ? <div className={s.quote} aria-live="polite">{quote.breakdown && <dl className={s.breakdown}>{([[t("Service", "\u0627\u0644\u062e\u062f\u0645\u0629"),quote.breakdown.service],[t("Discount", "\u0627\u0644\u062e\u0635\u0645"),-quote.breakdown.discount],[t("Subtotal", "\u0627\u0644\u0645\u062c\u0645\u0648\u0639"),quote.breakdown.subtotal],[t("Tax", "\u0627\u0644\u0636\u0631\u064a\u0628\u0629"),quote.breakdown.tax]] as [string,number][]).map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{money(amount,quote.currency)}</dd></div>)}</dl>}<div className={s.total}><span>{t("Total to pay", "\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a")}</span><strong>{money(quote.payableHalalas,quote.currency)}</strong></div><button type="button" className={s.primary} disabled={busy} onClick={confirm}>{busy ? t("Please wait...", "\u064a\u0631\u062c\u0649 \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631...") : uncertain ? t("Retry this booking", "\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629") : t("Confirm booking & pay", "\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632 \u0648\u0627\u0644\u062f\u0641\u0639")}<ArrowRight size={16} className={s.directional}/></button></div> : <div className={s.priceHint}><Ticket size={18}/><p>{t("Your final price will appear here after you review your appointment.", "\u0633\u064a\u0638\u0647\u0631 \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0646\u0647\u0627\u0626\u064a \u0647\u0646\u0627 \u0628\u0639\u062f \u0645\u0631\u0627\u062c\u0639\u0629 \u0627\u0644\u0645\u0648\u0639\u062f.")}</p></div>}
+            {quote ? <div className={s.quote} aria-live="polite">{quote.breakdown && <dl className={s.breakdown}>{([[t("Service", "\u0627\u0644\u062e\u062f\u0645\u0629"),quote.breakdown.service],[t("Discount", "\u0627\u0644\u062e\u0635\u0645"),-quote.breakdown.discount],[t("Subtotal", "\u0627\u0644\u0645\u062c\u0645\u0648\u0639"),quote.breakdown.subtotal],[t("Tax", "\u0627\u0644\u0636\u0631\u064a\u0628\u0629"),quote.breakdown.tax]] as [string,number][]).map(([label,amount])=><div key={label}><dt>{label}</dt><dd>{money(amount,quote.currency)}</dd></div>)}</dl>}<div className={s.total}><span>{t("Total to pay", "\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a")}</span><strong>{money(quote.payableHalalas,quote.currency)}</strong></div></div> : <div className={s.priceHint}><Ticket size={18}/><p>{t("Your final price will appear here after you review your appointment.", "\u0633\u064a\u0638\u0647\u0631 \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0646\u0647\u0627\u0626\u064a \u0647\u0646\u0627 \u0628\u0639\u062f \u0645\u0631\u0627\u062c\u0639\u0629 \u0627\u0644\u0645\u0648\u0639\u062f.")}</p></div>}
+            <button type={quote ? "button" : "submit"} form={quote ? undefined : "consultation-booking-form"} className={s.primary} disabled={quote ? busy : busy || !time || !type || !consultationTypes.includes(type) || uncertain || slotLoading} onClick={quote ? confirm : undefined}>
+              {busy && <LoaderCircle size={18} className={s.spinner}/>}
+              {busy ? t("Please wait...", "يرجى الانتظار...") : uncertain ? t("Retry this booking", "إعادة محاولة هذا الحجز") : !quote ? t("Review appointment price", "مراجعة سعر الموعد") : method === "wallet" ? t("Confirm booking & pay", "تأكيد الحجز والدفع") : t("Continue to secure payment", "المتابعة إلى الدفع الآمن")}<ArrowRight size={17} className={s.directional}/>
+            </button>
+            <p className={s.footHint}>{quote ? t("Final step: confirm the reviewed amount and continue with your selected payment method.", "الخطوة الأخيرة: أكّد المبلغ بعد مراجعته وتابع بطريقة الدفع التي اخترتها.") : t("Step 1 of 2: review the total before confirming. No payment is taken at this step.", "الخطوة ١ من ٢: راجع الإجمالي قبل التأكيد. لن يتم خصم أي مبلغ في هذه الخطوة.")}</p>
             <div className={s.security}><ShieldCheck size={18}/><p>{t("Your time is reserved only after your booking is confirmed.", "\u064a\u062a\u0645 \u062d\u062c\u0632 \u0627\u0644\u0648\u0642\u062a \u0641\u0642\u0637 \u0628\u0639\u062f \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632.")}</p></div>
             </div>
           </aside>

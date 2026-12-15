@@ -135,8 +135,8 @@ test("existing appointment form offers wallet only for normal unpaid bookings", 
     const ui=load("src/app/[locale]/dashboard/appointments/[id]/pay/page.tsx",{
       "next/navigation":{redirect(){throw Error("redirect");}},"next-intl/server":{getLocale:async()=>"en"},
       "@/lib/api/zuwara/checkouts":{},"@/lib/api/zuwara/v2":{ZuwaraV2Error:class extends Error{}},
-      "@/lib/api/zuwara/appointments":{loadAppointment:async()=>({kind,status:{code:7}}),isTherapyAppointment:row=>row.kind==="therapy"},
-      "@/lib/auth/session":{requireSession:async()=>({})},"@/app/[locale]/dashboard/wallet/wallet.module.css":{},
+      "@/lib/api/zuwara/appointments":{loadAppointment:async()=>({kind,status:{code:7},appointment_number:"APT-123",amount:{payable_halalas:300}}),isTherapyAppointment:row=>row.kind==="therapy"},
+      "@/lib/auth/session":{requireSession:async()=>({})},"./payment.module.css":{},"./PaymentSubmit":{__esModule:true,default:()=>React.createElement("button",null,"Continue to payment")},
     });
     const html=renderToStaticMarkup(await ui.default({params:Promise.resolve({id:"123",locale:"en"}),searchParams:Promise.resolve({})}));
     assert.equal(html.includes('value="wallet"'),kind==="normal");
@@ -165,4 +165,21 @@ test("checkout component forwards the observed merchant-return payment reference
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(h.calls.find(call=>call.kind==="verify"),{kind:"verify",id:row().checkout_id,paymentId:"sandbox-merchant-return"});
   assert.ok(renderToStaticMarkup(h.render()).includes("Payment confirmed"));
+});
+
+test("a preselected payment method is preserved without asking the patient to select again", async () => {
+  const ui=load("src/app/[locale]/dashboard/appointments/[id]/pay/page.tsx",{
+    "next/navigation":{redirect(){throw Error("redirect");}},"next-intl/server":{getLocale:async()=>"en"},
+    "@/lib/api/zuwara/checkouts":{},"@/lib/api/zuwara/v2":{ZuwaraV2Error:class extends Error{}},
+    "@/lib/api/zuwara/appointments":{loadAppointment:async()=>({kind:"normal",status:{code:7},appointment_number:"APT-123",amount:{payable_halalas:300}}),isTherapyAppointment:()=>false},
+    "@/lib/auth/session":{requireSession:async()=>({})},"./payment.module.css":{},"./PaymentSubmit":{__esModule:true,default:()=>React.createElement("button",null,"Continue to payment")},
+  });
+  for(const method of ["myfatoorah","tamara"]) {
+    const html=renderToStaticMarkup(await ui.default({params:Promise.resolve({id:"123",locale:"en"}),searchParams:Promise.resolve({method})}));
+    assert.ok(html.includes('name="method" value="'+method+'"'));
+    assert.ok(html.includes('Selected payment method'));
+    assert.ok(html.includes('APT-123'));
+    assert.ok(!html.includes('<select'));
+    assert.ok(!html.includes('type="radio"'));
+  }
 });

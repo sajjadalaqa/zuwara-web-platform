@@ -4,7 +4,10 @@ import { startCheckout, payAppointmentWallet } from "@/lib/api/zuwara/checkouts"
 import { loadAppointment, isTherapyAppointment } from "@/lib/api/zuwara/appointments";
 import { ZuwaraV2Error } from "@/lib/api/zuwara/v2";
 import { requireSession } from "@/lib/auth/session";
-import s from "@/app/[locale]/dashboard/wallet/wallet.module.css";
+import Link from "next/link";
+import { CreditCard, Wallet, ShieldCheck, ArrowLeft } from "lucide-react";
+import PaymentSubmit from "./PaymentSubmit";
+import s from "./payment.module.css";
 const errors: Record<string, [string, string]> = {
   INSUFFICIENT_WALLET_BALANCE: ["Insufficient wallet balance. Recharge your wallet, then retry this appointment.", "رصيد المحفظة غير كافٍ. اشحن المحفظة ثم أعد دفع هذا الموعد."],
   EXISTING_GATEWAY_PAYMENT: ["A checkout or invoice already exists. Verify that payment before paying again.", "توجد عملية دفع أو فاتورة سابقة. تحقق من حالتها قبل الدفع مرة أخرى."],
@@ -30,7 +33,7 @@ async function continuePayment(form: FormData) {
     }
   } catch (error) {
     if (!(error instanceof ZuwaraV2Error)) throw error;
-    destination = prefix + "/dashboard/appointments/" + id + "/pay?error=" + (errors[error.code] ? error.code : "PAYMENT_REVIEW_REQUIRED");
+    destination = prefix + "/dashboard/appointments/" + id + "/pay?error=" + (errors[error.code] ? error.code : "PAYMENT_REVIEW_REQUIRED") + (["wallet", "myfatoorah", "tamara"].includes(method) ? "&method=" + method : "");
   }
   redirect(destination);
 }
@@ -41,13 +44,21 @@ export default async function PayAppointment({ params, searchParams }: { params:
   const prefix = ar ? "/ar" : "";
   if (appointment.status.code !== 7) redirect(prefix + "/dashboard/appointments/" + id);
   const message = query.error ? errors[query.error] : undefined;
-  return <section className={s.card}><h1>{ar ? "متابعة دفع الموعد" : "Continue appointment payment"}</h1>
-    {message && <p role="alert">{message[ar ? 1 : 0]}</p>}
-    <form action={continuePayment}><input type="hidden" name="appointment" value={id} />
-      <select name="method" defaultValue={query.method === "tamara" ? "tamara" : "myfatoorah"}>
-        {!isTherapyAppointment(appointment) && <option value="wallet">{ar ? "المحفظة" : "Wallet"}</option>}
-        <option value="myfatoorah">{ar ? "بطاقة / دفع إلكتروني" : "Card / digital payment"}</option><option value="tamara">{ar ? "الدفع بالتقسيط" : "Pay in instalments"}</option>
-      </select>
-      <button className={s.addBtn}>{ar ? "متابعة" : "Continue"}</button>
-    </form></section>;
+  const labels: Record<string, string> = { wallet: ar ? "المحفظة" : "Wallet", myfatoorah: ar ? "بطاقة / دفع إلكتروني" : "Card / digital payment", tamara: ar ? "الدفع بالتقسيط" : "Pay in instalments" };
+  const methods = isTherapyAppointment(appointment) ? ["myfatoorah", "tamara"] : ["wallet", "myfatoorah", "tamara"];
+  const selected = query.method && methods.includes(query.method) ? query.method : null;
+  const amount = new Intl.NumberFormat(ar ? "ar-SA" : "en-GB", { style: "currency", currency: "SAR" }).format(appointment.amount.payable_halalas / 100);
+  return <section className={s.page} dir={ar ? "rtl" : "ltr"}>
+    <Link className={s.back} href={prefix + "/dashboard/appointments/" + id}><ArrowLeft size={16}/>{ar ? "العودة إلى الموعد" : "Back to appointment"}</Link>
+    <div className={s.card}>
+      <header className={s.header}><span className={s.icon}><ShieldCheck size={25}/></span><div><h1>{ar ? "إتمام الدفع" : "Complete your payment"}</h1><p>{selected ? (ar ? "تم حفظ موعدك. تابع بطريقة الدفع التي اخترتها." : "Your appointment is saved. Continue with your selected payment method.") : (ar ? "اختر طريقة الدفع لإكمال موعدك المحفوظ." : "Choose how to pay for your saved appointment.")}</p></div></header>
+      <div className={s.summary}><div><span>{ar ? "رقم الموعد" : "Appointment"}</span><strong>{appointment.appointment_number}</strong></div><div><span>{ar ? "الإجمالي المستحق" : "Total to pay"}</span><strong className={s.amount}><bdi>{amount}</bdi></strong></div></div>
+      {message && <p className={s.error} role="alert">{message[ar ? 1 : 0]}</p>}
+      <form action={continuePayment}><input type="hidden" name="appointment" value={id}/>
+        {selected ? <><input type="hidden" name="method" value={selected}/><div className={s.selected}><CreditCard size={22}/><div><span>{ar ? "طريقة الدفع المحددة" : "Selected payment method"}</span><strong>{labels[selected]}</strong></div></div></> : <fieldset className={s.methods}><legend>{ar ? "طريقة الدفع" : "Payment method"}</legend>{methods.map(method => <label className={s.method} key={method}><input type="radio" name="method" value={method} defaultChecked={method === "myfatoorah"}/>{method === "wallet" ? <Wallet size={21}/> : <CreditCard size={21}/>}<span>{labels[method]}</span></label>)}</fieldset>}
+        <PaymentSubmit ar={ar}/>
+      </form>
+      <p className={s.note}><ShieldCheck size={16}/>{ar ? "يتم تأكيد الدفع بأمان قبل إرسال الموعد إلى الاستشاري." : "Payment is securely verified before your appointment is sent to the consultant."}</p>
+    </div>
+  </section>;
 }
