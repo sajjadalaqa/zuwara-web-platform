@@ -7,6 +7,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 const dependency = createRequire(import.meta.url);
 function load(path, mocks = {}) {
+  mocks = {"./v2":{ZuwaraV2Error:class extends Error{constructor(status,code){super(code);this.status=status;this.code=code;}}},...mocks};
   const source = fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
   const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } });
   const exports = {};
@@ -133,8 +134,8 @@ test("existing unpaid wallet payment uses its saved booking and verifies the ser
 test("existing appointment form offers wallet only for normal unpaid bookings", async () => {
   for(const kind of ["normal","therapy"]) {
     const ui=load("src/app/[locale]/dashboard/appointments/[id]/pay/page.tsx",{
-      "next/navigation":{redirect(){throw Error("redirect");}},"next-intl/server":{getLocale:async()=>"en"},
-      "@/lib/api/zuwara/checkouts":{},"@/lib/api/zuwara/v2":{ZuwaraV2Error:class extends Error{}},
+      "next/navigation":{redirect(){throw Error("redirect");},unstable_rethrow(){}},"next-intl/server":{getLocale:async()=>"en"},
+      "@/lib/api/zuwara/checkouts":{readPaymentOptions:async()=>({appointment_id:123,can_switch_method:false,has_invoice:false,checkout:null})},"@/lib/api/zuwara/v2":{ZuwaraV2Error:class extends Error{}},
       "@/lib/api/zuwara/appointments":{loadAppointment:async()=>({kind,status:{code:7},appointment_number:"APT-123",amount:{payable_halalas:300}}),isTherapyAppointment:row=>row.kind==="therapy"},
       "@/lib/auth/session":{requireSession:async()=>({})},"./payment.module.css":{},"./PaymentSubmit":{__esModule:true,default:()=>React.createElement("button",null,"Continue to payment")},
     });
@@ -169,8 +170,8 @@ test("checkout component forwards the observed merchant-return payment reference
 
 test("a preselected payment method is preserved without asking the patient to select again", async () => {
   const ui=load("src/app/[locale]/dashboard/appointments/[id]/pay/page.tsx",{
-    "next/navigation":{redirect(){throw Error("redirect");}},"next-intl/server":{getLocale:async()=>"en"},
-    "@/lib/api/zuwara/checkouts":{},"@/lib/api/zuwara/v2":{ZuwaraV2Error:class extends Error{}},
+    "next/navigation":{redirect(){throw Error("redirect");},unstable_rethrow(){}},"next-intl/server":{getLocale:async()=>"en"},
+    "@/lib/api/zuwara/checkouts":{readPaymentOptions:async()=>({appointment_id:123,can_switch_method:false,has_invoice:false,checkout:null})},"@/lib/api/zuwara/v2":{ZuwaraV2Error:class extends Error{}},
     "@/lib/api/zuwara/appointments":{loadAppointment:async()=>({kind:"normal",status:{code:7},appointment_number:"APT-123",amount:{payable_halalas:300}}),isTherapyAppointment:()=>false},
     "@/lib/auth/session":{requireSession:async()=>({})},"./payment.module.css":{},"./PaymentSubmit":{__esModule:true,default:()=>React.createElement("button",null,"Continue to payment")},
   });
@@ -200,4 +201,38 @@ test("opening the card form removes the extra primary button and keeps the same 
   tree=h.render();assert.equal(h.find(tree,n=>n.type==="button"&&n.props["data-action"]==="pay"),null);
   h.find(tree,n=>n.type===h.Script).props.onReady();
   assert.equal(h.sdk.length,1);assert.equal(h.calls.filter(c=>c.kind==="session").length,1);
+});
+
+test("an existing unpaid checkout switches to wallet through the mobile-equivalent V2 action",async()=>{
+  const calls=[];
+  const api=load("src/lib/api/zuwara/checkouts.ts",{"server-only":{},"@/lib/auth/session":{patientApi:async(path,options)=>{
+    calls.push({path,options});
+    if(path.endsWith("/payment-options"))return{data:{appointment_id:123,can_switch_method:true,has_invoice:false,invoice_url:null,checkout:{checkout_id:row().checkout_id,status:"pending",payment_method:"myfatoorah",can_resume:true}}};
+    return{data:{appointment_id:123,appointment_status:0}};
+  }}});
+  assert.deepEqual(await api.continueAppointmentPayment("123","wallet"),{checkoutId:null});
+  assert.equal(calls.length,2);assert.equal(calls[1].path,"/checkouts/"+row().checkout_id+"/method");
+  assert.deepEqual(calls[1].options.body,{payment_method:"wallet"});
+  assert.ok(!calls.some(c=>c.path.endsWith("/pay-wallet")||c.path==="/appointments"));
+});
+test("same-method resume and reviewing payments open the existing checkout without a second charge",async()=>{
+  for(const status of ["pending","verifying","paid","review_required"]) {
+    const calls=[];
+    const api=load("src/lib/api/zuwara/checkouts.ts",{"server-only":{},"@/lib/auth/session":{patientApi:async path=>{calls.push(path);return{data:{appointment_id:123,can_switch_method:false,has_invoice:false,invoice_url:null,checkout:{checkout_id:row().checkout_id,status,payment_method:"myfatoorah",can_resume:status==="pending"}}};}}});
+    assert.deepEqual(await api.continueAppointmentPayment("123","myfatoorah"),{checkoutId:row().checkout_id});
+    assert.equal(calls.length,1);
+  }
+});
+test("the recovery page offers existing payment and method switching rather than a repeated wallet error",async()=>{
+  const ui=load("src/app/[locale]/dashboard/appointments/[id]/pay/page.tsx",{
+    "next/navigation":{redirect(){throw Error("redirect");},unstable_rethrow(){}},"next-intl/server":{getLocale:async()=>"en"},
+    "@/lib/api/zuwara/checkouts":{readPaymentOptions:async()=>({appointment_id:123,can_switch_method:true,has_invoice:false,checkout:{checkout_id:row().checkout_id,status:"pending",payment_method:"myfatoorah",can_resume:true,expires_at:"2099-01-01T10:00:00Z"}})},
+    "@/lib/api/zuwara/v2":{ZuwaraV2Error:class extends Error{}},
+    "@/lib/api/zuwara/appointments":{loadAppointment:async()=>({kind:"normal",status:{code:7},appointment_number:"APT-123",amount:{payable_halalas:300}}),isTherapyAppointment:()=>false},
+    "@/lib/auth/session":{requireSession:async()=>({})},"./payment.module.css":{},"./PaymentSubmit":{__esModule:true,default:()=>React.createElement("button",null,"Continue to payment")},
+  });
+  const html=renderToStaticMarkup(await ui.default({params:Promise.resolve({id:"123",locale:"en"}),searchParams:Promise.resolve({method:"wallet",error:"EXISTING_GATEWAY_PAYMENT"})}));
+  assert.ok(html.includes("Resume existing payment"));assert.ok(html.includes("Change payment method"));assert.ok(html.includes("Checkout expires:"));
+  assert.ok(!html.includes("A checkout or invoice already exists. Verify that payment before paying again."));
+  assert.ok(html.includes('name="method" value="wallet"'));
 });
