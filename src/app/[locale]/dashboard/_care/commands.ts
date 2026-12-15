@@ -438,15 +438,15 @@ export async function submitCareAction(kind: string, token: string) {
       throw new Error("Invalid reschedule intent.");
     const { data } = await patientApi<{
       request?: { id: number; status?: string };
-      checkout?: { id: string };
+      checkout?: { checkout_id: string };
       requires_payment?: boolean;
     }>("/appointments/" + id + "/reschedule-requests", {
       method: "POST",
       body: quote.body,
       idempotencyKey: quote.key,
     });
-    if (data.requires_payment && data.checkout?.id) {
-      const checkout = String(data.checkout.id);
+    if (data.requires_payment && data.checkout?.checkout_id) {
+      const checkout = String(data.checkout.checkout_id);
       if (!/^[a-zA-Z0-9-]{1,100}$/.test(checkout))
         throw new Error("Invalid checkout.");
       await savePending(kind, {

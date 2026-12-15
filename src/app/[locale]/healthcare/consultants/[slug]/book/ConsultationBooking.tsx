@@ -2,6 +2,7 @@
 import { useUiText } from "@/i18n/use-ui-text";
 
 import { useEffect, useRef, useState } from "react";
+import { bookingRecoveryKey, readBookingRecovery, retainBookingRecovery } from "@/lib/payments/booking-recovery";
 import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { BookingDoctor, BookingInput } from "@/lib/api/zuwara/booking";
@@ -11,7 +12,7 @@ import { slotsAction, previewAction, createBookingAction } from "./actions";
 import { ArrowLeft, ArrowRight, CalendarDays, Clock3, UserRound, Stethoscope, Wallet, CreditCard, Check, ShieldCheck, Ticket, LoaderCircle } from "lucide-react";
 import { doctorSlug } from "@/lib/api/zuwara/slugs";
 import s from "./consultation-booking.module.css";
-export default function ConsultationBooking({ doctor, dependents, today, walletBalance = null }: { doctor: BookingDoctor; dependents: number[]; today: string; walletBalance?: { balanceHalalas: number; currency: string } | null }) {
+export default function ConsultationBooking({ identity, doctor, dependents, today, walletBalance = null }: { identity: string; doctor: BookingDoctor; dependents: number[]; today: string; walletBalance?: { balanceHalalas: number; currency: string } | null }) {
   const uiText = useUiText();
   const ar = useLocale() === "ar", router = useRouter();
   const [date, setDate] = useState(today), [duration, setDuration] = useState(doctor.duration_options[0]?.minutes ?? 0);
@@ -25,12 +26,27 @@ export default function ConsultationBooking({ doctor, dependents, today, walletB
   const [quote, setQuote] = useState<{ token: string; payableHalalas: number; currency: string; breakdown?: { service:number;discount:number;subtotal:number;tax:number } } | null>(null);
   const [uncertain, setUncertain] = useState(false), request = useRef(0);
   const [slotLoading, setSlotLoading] = useState(true);
+  const recoveryKey = bookingRecoveryKey(identity, doctor.id);
+  useEffect(() => {
+    Promise.resolve().then(() => {
+      try {
+        const previous = readBookingRecovery(sessionStorage, recoveryKey);
+        if (previous) {
+          setQuote(previous); setUncertain(true);
+          setError(ar ? "لديك حجز لم تتأكد نتيجته. أعد نفس الطلب أو تحقق من سجل المواعيد قبل إنشاء حجز آخر." : "An earlier booking needs confirmation. Retry the same request or check appointment history before creating another booking.");
+        }
+      } catch {
+        setUncertain(true);
+        setError(ar ? "تعذر استعادة الحجز. تحقق من سجل المواعيد قبل الحجز مجدداً." : "Booking recovery is unavailable. Check appointment history before booking again.");
+      }
+    });
+  }, [recoveryKey, ar]);
   useEffect(() => {
     let active = true; const sequence = ++request.current;
     Promise.resolve().then(() => { if (active) setSlotLoading(true); return slotsAction(doctor.id, date, duration); }).then(rows => { if (active && sequence === request.current) { setSlots(rows); setError(""); } })
       .catch(()=>{ if (active) { setSlots([]); setError(ar ? "تعذر تحميل المواعيد المتاحة." : uiText("Availability could not be loaded.")); } }).finally(() => { if (active) setSlotLoading(false); });
     return () => { active = false; };
-  }, [doctor.id, date, duration, ar]);
+  }, [doctor.id, date, duration, ar, uiText]);
   function changed() { setQuote(null); setTime(""); setSlots([]); setSlotLoading(true); setUncertain(false); }
   async function preview(e: React.FormEvent) {
     e.preventDefault(); if (busy || !time) return;
@@ -51,13 +67,15 @@ export default function ConsultationBooking({ doctor, dependents, today, walletB
   async function confirm() {
     if (!quote || busy) return; setBusy(true); setError("");
     try {
+      retainBookingRecovery(sessionStorage, recoveryKey, quote);
       const result = await createBookingAction(quote.token);
       if (!result.ok) {
         setUncertain(result.uncertain);
-        if(!result.uncertain)setQuote(null);
+        if(!result.uncertain){setQuote(null);sessionStorage.removeItem(recoveryKey);}
         setError(ar ? "تعذر إتمام الحجز. تحقق من المواعيد والرصيد أو أعد محاولة الطلب نفسه." : "The booking could not complete. Check availability and balance, or retry the same request.");
         return;
       }
+      sessionStorage.removeItem(recoveryKey);
       try { sessionStorage.setItem("zuwara-created-appointment:" + result.booking.id, "1"); } catch { /* Booking remains successful if browser storage is unavailable. */ }
       router.push("/dashboard/appointments/" + result.booking.id + (result.booking.requiresPayment ? "/pay?method=" + result.booking.paymentMethod : ""));
       router.refresh();
@@ -75,7 +93,7 @@ export default function ConsultationBooking({ doctor, dependents, today, walletB
     return `${hour % 12 || 12}:${value.slice(2)} ${hour >= 12 ? "PM" : "AM"}`;
   };
 
-  const paymentLabels = {wallet:t("Wallet", "\u0627\u0644\u0645\u062d\u0641\u0638\u0629"), myfatoorah:"MyFatoorah", tamara:"Tamara"};
+  const paymentLabels = {wallet:t("Wallet", "\u0627\u0644\u0645\u062d\u0641\u0638\u0629"), myfatoorah:t("Card / digital payment", "بطاقة / دفع إلكتروني"), tamara:t("Pay in instalments", "الدفع بالتقسيط")};
   const profileHref = "/healthcare/consultants/" + doctorSlug(doctor.name, doctor.id);
   return (
     <main className={s.page} dir={ar ? "rtl" : "ltr"}>
@@ -112,6 +130,7 @@ export default function ConsultationBooking({ doctor, dependents, today, walletB
                 <label className={s.field}><span className={s.couponLabel}><Ticket size={15}/>{t("Coupon code", "\u0631\u0645\u0632 \u0627\u0644\u062e\u0635\u0645")}<small>{t("Optional", "\u0627\u062e\u062a\u064a\u0627\u0631\u064a")}</small></span><input maxLength={100} value={couponCode} disabled={disabled} placeholder={t("Enter your code", "\u0623\u062f\u062e\u0644 \u0627\u0644\u0631\u0645\u0632")} onChange={e=>{setCouponCode(e.target.value);setQuote(null);}}/></label>
               </section>
               <div className={s.formFoot}>
+                {uncertain && <p role="status">{ar ? "أعد محاولة الحجز نفسه أو تحقق من سجل المواعيد قبل إنشاء حجز آخر." : "Retry this same booking or check appointment history before creating another booking."} <Link href="/dashboard/appointments">{ar ? "سجل المواعيد" : "Appointment history"}</Link></p>}
                 {error && <p className={s.error} role="alert">{uiText(error)}</p>}
                 <button type="submit" className={s.primary} disabled={busy || !time || !type || !consultationTypes.includes(type) || uncertain || slotLoading}>{busy ? <LoaderCircle size={18} className={s.spinner}/> : null}{busy ? t("Please wait...", "\u064a\u0631\u062c\u0649 \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631...") : t("Review appointment price", "\u0645\u0631\u0627\u062c\u0639\u0629 \u0633\u0639\u0631 \u0627\u0644\u0645\u0648\u0639\u062f")}<ArrowRight size={17} className={s.directional}/></button>
                 <p className={s.footHint}>{t("Review the total before confirming your booking.", "\u0631\u0627\u062c\u0639 \u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a \u0642\u0628\u0644 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632.")}</p>

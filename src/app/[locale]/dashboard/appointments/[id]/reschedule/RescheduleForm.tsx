@@ -90,7 +90,7 @@ export default function RescheduleForm({
     return () => {
       active = false;
     };
-  }, [id, doctor, plan, duration, date]);
+  }, [id, doctor, plan, duration, date, uiText]);
   async function preview() {
     setBusy(true);
     setError("");
@@ -150,8 +150,8 @@ export default function RescheduleForm({
   const methods = [
     { value: "wallet", label: uiText("Wallet"), icon: Wallet },
     ...(!plan ? [
-      { value: "myfatoorah", label: "MyFatoorah", icon: CreditCard },
-      { value: "tamara", label: "Tamara", icon: CalendarDays },
+      { value: "myfatoorah", label: ar ? "بطاقة / دفع إلكتروني" : "Card / digital payment", icon: CreditCard },
+      { value: "tamara", label: ar ? "الدفع بالتقسيط" : "Pay in instalments", icon: CalendarDays },
     ] as const : []),
   ] as const;
   const formatMoney = (halalas: number, currency: string) =>

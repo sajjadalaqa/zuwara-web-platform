@@ -1,3 +1,4 @@
+import { customerPaymentText } from "@/lib/payments/display";
 import { hasAppointmentStarted } from "@/lib/api/zuwara/appointments";
 import { getUiText } from "@/i18n/server-ui-text";
 import Link from "next/link";
@@ -167,7 +168,7 @@ export default async function AppointmentDetailPage({
               </span>
             </div>
             <div className={s.sum}>
-              <div className={s.sumRow}><span>{t.method}</span><b>{a.payment.method}</b></div>
+              <div className={s.sumRow}><span>{t.method}</span><b>{customerPaymentText(a.payment.method, locale)}</b></div>
               <div className={s.sumRow}>
                 <span>{t.subtotal}</span>
                 <b>{a.payment.subtotal === undefined ? "—" : money(a.payment.subtotal, a.currency, locale)}</b>

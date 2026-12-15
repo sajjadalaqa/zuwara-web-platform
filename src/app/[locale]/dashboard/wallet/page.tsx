@@ -1,3 +1,4 @@
+import { customerPaymentText } from "@/lib/payments/display";
 import { getUiText } from "@/i18n/server-ui-text";
 import RechargeStatus from "./RechargeStatus";
 import Link from "next/link";
@@ -132,7 +133,7 @@ export default async function WalletPage({
               const Icon = typeIcon[tx.type];
               const isIn = tx.direction === "in";
               const failed = tx.status === "failed";
-              const sub = [tx.reference, tx.method].filter(Boolean).join(" · ");
+              const sub = [tx.reference, customerPaymentText(tx.method, locale)].filter(Boolean).join(" · ");
               return (
                 <li key={tx.id} className={s.row}>
                   <span className={`${s.txIcon} ${typeTone[tx.type]}`}><Icon size={17} /></span>

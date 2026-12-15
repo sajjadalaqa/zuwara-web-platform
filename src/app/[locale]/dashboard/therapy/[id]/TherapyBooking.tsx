@@ -490,8 +490,8 @@ export default function TherapyBooking({
             <div className={s.paymentChoices}>
               {[
                 { value: "wallet", label: uiText("Wallet"), Icon: Wallet },
-                { value: "myfatoorah", label: "MyFatoorah", Icon: CreditCard },
-                { value: "tamara", label: "Tamara", Icon: CalendarDays },
+                { value: "myfatoorah", label: ar ? "بطاقة / دفع إلكتروني" : "Card / digital payment", Icon: CreditCard },
+                { value: "tamara", label: ar ? "الدفع بالتقسيط" : "Pay in instalments", Icon: CalendarDays },
               ].map(({ value, label, Icon }) => (
                 <label key={value} className={s.paymentChoice}>
                   <input

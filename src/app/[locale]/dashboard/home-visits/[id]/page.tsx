@@ -1,3 +1,4 @@
+import { customerPaymentText } from "@/lib/payments/display";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { ArrowLeft, Building2, CalendarDays, Clock3, HousePlus, MapPin, ReceiptText, Wallet } from "lucide-react";
@@ -40,7 +41,7 @@ export default async function HomeVisitPage({ params }: Props) {
       ? paymentState.replaceAll("_", " ")
       : t("Awaiting payment", "بانتظار الدفع");
   const rawMethod = item.payment?.payment_method || item.payment?.method;
-  const method = rawMethod === "wallet" ? t("Wallet", "المحفظة") : rawMethod?.replaceAll("_", " ");
+  const method = rawMethod === "wallet" ? t("Wallet", "المحفظة") : customerPaymentText(rawMethod?.replaceAll("_", " "), ar ? "ar" : "en");
   const title = ar ? item.service.name_ar || item.service.name : item.service.name;
   const start = scheduledStart(item.scheduled.date, item.scheduled.booking_slot, item.scheduled.start_at);
   const amount = item.amount;

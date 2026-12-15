@@ -21,7 +21,8 @@ export default async function BookConsultation({ params }: { params: Promise<{ l
   const parsedId = idFromSlug(slug) ?? (/^[1-9]\d*$/.test(slug) ? Number(slug) : null);
   const id = parsedId ? String(parsedId) : null;
   if (!id) notFound();
-  if (!(await readSession())) {
+  const session = await readSession();
+  if (!session) {
     const target = `/healthcare/consultants/${slug}`;
     redirect(`${locale === "ar" ? "/ar" : "/en"}/login-page?consultantReturn=${encodeURIComponent(target)}`);
   }
@@ -30,6 +31,6 @@ export default async function BookConsultation({ params }: { params: Promise<{ l
   const [{ data }, walletBalance] = await Promise.all([patientApi<{ id: number }[]>("/patients/dependents"), bookingWalletBalance()]);
   if (!Array.isArray(data)) throw new Error(uiText("Invalid patient list."));
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  return <ConsultationBooking doctor={doctor} dependents={data.map(p=>p.id)} today={today} walletBalance={walletBalance} />;
+  return <ConsultationBooking identity={session.user.id} doctor={doctor} dependents={data.map(p=>p.id)} today={today} walletBalance={walletBalance} />;
 }
 

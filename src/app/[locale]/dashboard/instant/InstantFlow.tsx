@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Script from "next/script";
+import { myFatoorahPaymentId } from "@/lib/payments/myfatoorah";
 import { Zap, Users, UserRound, ShieldCheck, Clock3, History, RefreshCw, ArrowUpRight, CalendarCheck2, Wallet, CreditCard, Search, ListFilter, ChevronDown } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { V2Envelope } from "@/lib/api/zuwara/v2";
@@ -134,6 +135,16 @@ export default function InstantFlow({ locale, identity, settings, initial, histo
   }
   async function checkoutCommand(command?: "session" | "confirm", paymentId?: string) {
     if (!request?.checkout) return;
+    if (command === "confirm" && request.checkout.gateway === "myfatoorah") {
+      const key = storage + ":payment-reference:" + request.checkout.checkout_id;
+      const reference = paymentId ?? sessionStorage.getItem(key) ?? undefined;
+      if (!reference || !/^[A-Za-z0-9_-]{1,200}$/.test(reference)) {
+        setError(t("No payment reference is available. Refresh status or contact support; do not pay again.", "مرجع الدفع غير متاح. حدّث الحالة أو تواصل مع الدعم ولا تدفع مجدداً."));
+        return;
+      }
+      paymentId = reference;
+      sessionStorage.setItem(key, reference);
+    }
     if (command === "confirm") { sessionStorage.setItem(storage + ":payment-review", request.checkout.checkout_id); setPaymentReview(true); }
     const result = await checkoutAction(request.request_uuid, request.checkout.checkout_id, command, paymentId);
     if (!result.ok) { fail(result); await refresh(); return; }
@@ -145,7 +156,8 @@ export default function InstantFlow({ locale, identity, settings, initial, histo
     if (!sessionId || !sdkReady || !window.myfatoorah || initialized.current === sessionId) return;
     initialized.current = sessionId;
     window.myfatoorah.init({ sessionId, containerId: "instant-payment", shouldHandlePaymentUrl: true, callback: result => {
-      if (result.paymentId) run(() => checkoutCommand("confirm", result.paymentId));
+      const reference = myFatoorahPaymentId(result, sessionId, (checkout ?? request?.checkout)?.checkout_id);
+      if (reference) run(() => checkoutCommand("confirm", reference));
       else setError(t("Refresh payment status to verify the gateway result.", "حدّث حالة الدفع للتحقق من نتيجة بوابة الدفع."));
     } });
   });
@@ -172,10 +184,10 @@ export default function InstantFlow({ locale, identity, settings, initial, histo
       </div>
       {request.can_pay && !request.checkout && <div className={s.actions}><PaymentSelect method={method} change={setMethod} ar={ar} cardEnabled={cardEnabled} walletBalance={walletBalance} disabled={busy || Boolean(pending)} /><button disabled={busy || Boolean(pending)} onClick={() => run(() => command("pay"))}>{t("Pay for accepted request", "دفع الطلب المقبول")}</button></div>}
       {currentCheckout && <section><h3>{t("Payment", "الدفع")}: {currentCheckout.status}</h3><p>{currentCheckout.amount} {currentCheckout.currency}</p><div className={s.actions}>
-        {canResume && currentCheckout.gateway === "tamara" && <button disabled={busy} onClick={() => run(async () => { const result = await checkoutAction(request.request_uuid, currentCheckout.checkout_id); if (!result.ok) { fail(result); return; } setCheckout(result.value.data); if (result.value.data.status === "pending" && !result.value.data.paid && result.value.data.checkout_url) window.location.assign(result.value.data.checkout_url); })}>{t("Continue Tamara payment", "متابعة الدفع عبر تمارا")}</button>}
+        {canResume && currentCheckout.gateway === "tamara" && <button disabled={busy} onClick={() => run(async () => { const result = await checkoutAction(request.request_uuid, currentCheckout.checkout_id); if (!result.ok) { fail(result); return; } setCheckout(result.value.data); if (result.value.data.status === "pending" && !result.value.data.paid && result.value.data.checkout_url) window.location.assign(result.value.data.checkout_url); })}>{t("Continue instalment payment", "متابعة الدفع بالتقسيط")}</button>}
         {canResume && currentCheckout.gateway === "myfatoorah" && cardEnabled && <button disabled={busy || Boolean(sessionId)} onClick={() => run(() => checkoutCommand("session"))}>{t("Open secure payment", "فتح الدفع الآمن")}</button>}
         <button disabled={busy} onClick={() => run(() => checkoutCommand())}>{t("Refresh payment", "تحديث الدفع")}</button>
-        {currentCheckout.gateway === "tamara" && !currentCheckout.paid && <button disabled={busy} onClick={() => run(() => checkoutCommand("confirm"))}>{t("Verify payment", "التحقق من الدفع")}</button>}
+        {!currentCheckout.paid && <button disabled={busy} onClick={() => run(() => checkoutCommand("confirm"))}>{t("Verify payment", "التحقق من الدفع")}</button>}
       </div>{paymentReview && <p role="status">{t("Payment verification is pending. Refresh status or contact support before paying again.", "التحقق من الدفع قيد الانتظار. حدّث الحالة أو تواصل مع الدعم قبل الدفع مجدداً.")}</p>}<div id="instant-payment" hidden={paymentReview || currentCheckout.paid} />{sessionId && <Script src="https://sa.myfatoorah.com/sessions/v1/session.js" onReady={() => setSdkReady(true)} onError={() => setError(t("Unable to load the payment form.", "تعذر تحميل نموذج الدفع."))} />}
       </section>}
     </section>}
@@ -215,7 +227,7 @@ export default function InstantFlow({ locale, identity, settings, initial, histo
 }
 function PaymentSelect({ method, change, ar, cardEnabled, walletBalance, disabled }: { method: PaymentMethod; change: (value: PaymentMethod) => void; ar: boolean; cardEnabled: boolean; walletBalance: { balanceHalalas: number; currency: string } | null; disabled: boolean }) {
   const methods: PaymentMethod[] = cardEnabled ? ["wallet", "myfatoorah", "tamara"] : ["wallet", "tamara"];
-  return <fieldset disabled={disabled} className={`${paymentStyles.choiceGroup} ${s.paymentGroup} ${s.wide}`}><legend>{ar ? "طريقة الدفع" : "Payment method"}</legend><div className={`${paymentStyles.payments} ${s.paymentOptions}`}>{methods.map(value => <label key={value} className={paymentStyles.choice}><input type="radio" name="instant-payment-method" value={value} checked={method === value} onChange={() => change(value)} />{value === "wallet" ? <Wallet size={19} /> : <CreditCard size={19} />}<span className={value === "wallet" ? paymentStyles.walletLabel : undefined}>{value === "wallet" ? (ar ? "المحفظة" : "Wallet") : value === "myfatoorah" ? "MyFatoorah" : "Tamara"}{value === "wallet" && <small className={paymentStyles.walletBalance}>{walletBalance ? <>{ar ? "الرصيد" : "Balance"}: <bdi>{new Intl.NumberFormat(ar ? "ar-SA" : "en-SA", { style: "currency", currency: walletBalance.currency }).format(walletBalance.balanceHalalas / 100)}</bdi></> : (ar ? "الرصيد غير متاح" : "Balance unavailable")}</small>}</span><span className={paymentStyles.radioMark} aria-hidden="true" /></label>)}</div></fieldset>;
+  return <fieldset disabled={disabled} className={`${paymentStyles.choiceGroup} ${s.paymentGroup} ${s.wide}`}><legend>{ar ? "طريقة الدفع" : "Payment method"}</legend><div className={`${paymentStyles.payments} ${s.paymentOptions}`}>{methods.map(value => <label key={value} className={paymentStyles.choice}><input type="radio" name="instant-payment-method" value={value} checked={method === value} onChange={() => change(value)} />{value === "wallet" ? <Wallet size={19} /> : <CreditCard size={19} />}<span className={value === "wallet" ? paymentStyles.walletLabel : undefined}>{value === "wallet" ? (ar ? "المحفظة" : "Wallet") : value === "myfatoorah" ? (ar ? "بطاقة / دفع إلكتروني" : "Card / digital payment") : (ar ? "الدفع بالتقسيط" : "Pay in instalments")}{value === "wallet" && <small className={paymentStyles.walletBalance}>{walletBalance ? <>{ar ? "الرصيد" : "Balance"}: <bdi>{new Intl.NumberFormat(ar ? "ar-SA" : "en-SA", { style: "currency", currency: walletBalance.currency }).format(walletBalance.balanceHalalas / 100)}</bdi></> : (ar ? "الرصيد غير متاح" : "Balance unavailable")}</small>}</span><span className={paymentStyles.radioMark} aria-hidden="true" /></label>)}</div></fieldset>;
 }
 function Price({ pricing, ar }: { pricing: Pricing; ar: boolean }) {
   return <dl className={s.price}>{([[ar ? "الخدمة" : "Service", pricing.service_amount], [ar ? "الخصم" : "Discount", pricing.discount_amount], [ar ? "المجموع الفرعي" : "Subtotal", pricing.subtotal], [ar ? "الضريبة" : "Tax", pricing.total_tax_amount], [ar ? "الإجمالي" : "Total", pricing.payable_amount]]).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value} {pricing.currency}</dd></div>)}</dl>;

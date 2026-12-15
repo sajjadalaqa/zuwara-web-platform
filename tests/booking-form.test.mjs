@@ -18,6 +18,7 @@ function load(filename, dependencies = {}) {
 
 function render(types, locale, walletBalance = null) {
   const component = load('src/app/[locale]/healthcare/consultants/[slug]/book/ConsultationBooking.tsx', {
+    '@/lib/payments/booking-recovery': load('src/lib/payments/booking-recovery.ts'),
     '@/i18n/use-ui-text': { useUiText: () => value => value },
     'next-intl': { useLocale: () => locale },
     '@/i18n/navigation': { Link: ({ children, ...props }) => React.createElement('a', props, children), useRouter: () => ({}) },
@@ -75,4 +76,15 @@ test('an unavailable wallet balance does not appear as a zero balance', () => {
   assert.ok(html.includes('Balance unavailable'));
   assert.ok(!html.includes('SAR\u00a00.00'));
   assert.equal((html.match(/name="payment-method"/g) || []).length, 3);
+});
+
+test('payment choices show customer-friendly labels while keeping API gateway identifiers', () => {
+  for (const locale of ['en','ar']) {
+    const html=render(['online'],locale), visible=html.replace(/<[^>]*>/g,'');
+    assert.doesNotMatch(visible,/MyFatoorah|Tamara|تمارا/i);
+    assert.ok(visible.includes(locale==='ar'?'دفع إلكتروني':'Card / digital payment'));
+    assert.ok(visible.includes(locale==='ar'?'الدفع بالتقسيط':'Pay in instalments'));
+    assert.ok(html.includes('value="myfatoorah"'));
+    assert.ok(html.includes('value="tamara"'));
+  }
 });

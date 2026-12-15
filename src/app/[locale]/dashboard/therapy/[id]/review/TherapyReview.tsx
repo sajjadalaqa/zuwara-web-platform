@@ -69,7 +69,7 @@ export default function TherapyReview({ id, ar }: { id: string; ar: boolean }) {
             <dl className={s.quoteBreakdown}>
               <div><dt>{copy("Session charges", "سعر الجلسات")}</dt><dd><bdi>{money(quote.service)}</bdi></dd></div>
               <div><dt>{copy("Tax", "الضريبة")}</dt><dd><bdi>{money(quote.tax)}</bdi></dd></div>
-              <div><dt>{copy("Payment", "الدفع")}</dt><dd>{method === "wallet" ? copy("Wallet", "المحفظة") : method === "myfatoorah" ? "MyFatoorah" : "Tamara"}</dd></div>
+              <div><dt>{copy("Payment", "الدفع")}</dt><dd>{method === "wallet" ? copy("Wallet", "المحفظة") : method === "myfatoorah" ? copy("Card / digital payment", "بطاقة / دفع إلكتروني") : copy("Pay in instalments", "الدفع بالتقسيط")}</dd></div>
             </dl>
           </div>
           {!!quote.sessions?.length && <div className={s.quoteSchedule}>

@@ -188,7 +188,7 @@ test("gateway rescheduling keeps the original intent for payment and submission 
     return {
       data: paid
         ? { request: { id: 123, status: "approved" } }
-        : { requires_payment: true, checkout: { id: "checkout-1" } },
+        : { requires_payment: true, checkout: { checkout_id: "checkout-1" } },
     };
   });
   try {

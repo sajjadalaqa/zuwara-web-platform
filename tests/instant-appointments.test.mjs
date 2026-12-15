@@ -114,6 +114,7 @@ function renderRequest(data, locale = 'en', props = {}) {
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } });
   const exports = {};
   new Function('require', 'exports', outputText)(name => {
+    if (name === '@/lib/payments/myfatoorah') return {};
     if (name === './actions') return {};
     if (name === './ConsultantSelect') return { __esModule: true, default: () => null };
     if (name === '@/lib/api/zuwara/instant-errors') return errorModule();
@@ -160,7 +161,7 @@ test('existing and uncertain checkouts cannot expose a new private payment or a 
   for (const status of ['creating', 'verifying', 'review_required', 'unknown']) {
     const html = renderRequest({ request_uuid: uuid, type: 'private', request_status: 'accepted_awaiting_payment', can_pay: true, checkout: { checkout_id: uuid, gateway: 'tamara', status, paid: false, amount: '115.00', currency: 'SAR', checkout_url: 'https://checkout.tamara.co/test' } });
     assert.ok(!html.includes('Pay for accepted request'));
-    assert.ok(!html.includes('Continue Tamara payment'));
+    assert.ok(!html.includes('Continue instalment payment'));
     assert.ok(html.includes('Refresh payment'));
   }
 });
