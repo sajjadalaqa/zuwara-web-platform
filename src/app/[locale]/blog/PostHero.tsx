@@ -25,7 +25,7 @@ export default function PostHero({ post, locale, backLabel, readLabel }: Props) 
   const title = pick(post.title, locale);
 
   return (
-    <header className={styles.hero}>
+    <header className={post.cover ? `${styles.hero} ${styles.withCover}` : styles.hero}>
       <div className={styles.bg}>
         <BlogCover category={post.category} cover={post.cover} alt={title} hero />
       </div>
@@ -39,7 +39,7 @@ export default function PostHero({ post, locale, backLabel, readLabel }: Props) 
       <div className={styles.content}>
         {cat && <span className={styles.tag}>{pick(cat.name, locale)}</span>}
         <h1 className={styles.title} dir="auto">{title}</h1>
-        <p className={styles.excerpt}>{pick(post.excerpt, locale)}</p>
+        <p className={styles.excerpt} dir="auto">{pick(post.excerpt, locale)}</p>
         <div className={styles.meta}>
           <span className={styles.author}>
             <span className={styles.avatar} aria-hidden="true">Z</span>

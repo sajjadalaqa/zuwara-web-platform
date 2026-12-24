@@ -27,4 +27,32 @@
   .excerpt{-webkit-line-clamp:3}
   .dot{display:none}
 }
-@media (prefers-reduced-motion:reduce){.back{transition:none}.back:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){.back{transition:none}.back:hover{transform:none}}@media (max-width: 767px) {
+  .withCover {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    background: #2a0f55;
+  }
+  .withCover .bg {
+    position: static;
+    z-index: auto;
+  }
+  .withCover .bg img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+  }
+  .withCover .shade {
+    display: none;
+  }
+  .withCover .back {
+    position: static;
+    align-self: flex-start;
+    margin: 16px 20px 0;
+  }
+  .withCover .content {
+    padding: 16px 20px 24px;
+  }
+}

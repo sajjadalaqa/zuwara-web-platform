@@ -97,22 +97,22 @@ export default function BlogPost({ post, related }: { post: BlogPostData; relate
         />
 
         <div className={styles.layout}>
-          <article className={styles.article} dir="auto">
+          <article className={styles.article}>
             {post.content.map((b, i) => {
-              if (b.type === "h2") return <h2 key={i}>{pick(b.text, locale)}</h2>;
-              if (b.type === "p") return <p key={i}>{pick(b.text, locale)}</p>;
-              if (b.type === "quote") return <blockquote key={i}>{pick(b.text, locale)}</blockquote>;
+              if (b.type === "h2") return <h2 key={i} dir="auto">{pick(b.text, locale)}</h2>;
+              if (b.type === "p") return <p key={i} dir="auto">{pick(b.text, locale)}</p>;
+              if (b.type === "quote") return <blockquote key={i} dir="auto">{pick(b.text, locale)}</blockquote>;
               if (b.type === "tip")
                 return (
                   <aside key={i} className={styles.tip}>
                     <span className={styles.tipIcon}><Svg d={BULB} /></span>
-                    <div><strong>{t("good")}</strong><p>{pick(b.text, locale)}</p></div>
+                    <div><strong>{t("good")}</strong><p dir="auto">{pick(b.text, locale)}</p></div>
                   </aside>
                 );
               if (b.type === "ul")
                 return (
                   <ul key={i}>
-                    {b.items.map((it, j) => <li key={j}>{pick(it, locale)}</li>)}
+                    {b.items.map((it, j) => <li key={j} dir="auto">{pick(it, locale)}</li>)}
                   </ul>
                 );
               return null;
