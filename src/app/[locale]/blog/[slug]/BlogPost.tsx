@@ -158,8 +158,8 @@ export default function BlogPost({ post, related }: { post: BlogPostData; relate
                   <Link href={`/blog/${r.slug}`} className={styles.rCard}>
                     <div className={styles.rMedia}><BlogCover category={r.category} cover={r.cover} alt={pick(r.title, locale)} compact /></div>
                     <div className={styles.rBody}>
-                      <span>{formatDate(r.date, locale)} · {r.readMinutes > 0 ? t("minRead", { count: r.readMinutes }) : ""}</span>
-                      <h3>{pick(r.title, locale)}</h3>
+                      <span>{[formatDate(r.date, locale), r.readMinutes > 0 && t("minRead", { count: r.readMinutes })].filter(Boolean).join(" · ")}</span>
+                      <h3 dir="auto">{pick(r.title, locale)}</h3>
                       <em>{t("readMore")} <Svg d={ARROW} size={15} /></em>
                     </div>
                   </Link>
