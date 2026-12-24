@@ -4,8 +4,17 @@ import { getBlog, getBlogs } from "@/lib/api/d4h/blogs";
 import { pick } from "@/lib/blog";
 import BlogPost from "./BlogPost";
 type Props = {params: Promise<{locale:string;slug:string}>};
+function readSlug(segment: string) {
+  try {
+    return decodeURIComponent(segment).normalize("NFC");
+  } catch {
+    return "";
+  }
+}
+
 export async function generateMetadata({params}:Props){
- const {locale,slug}=await params;
+ const {locale,slug: segment}=await params;
+ const slug = readSlug(segment);
  const id = blogId(slug);
  const post = id ? await getBlog(String(id), locale) : null;
  if(!post || !id)return {};
@@ -18,7 +27,8 @@ export async function generateMetadata({params}:Props){
  };
 }
 export default async function BlogPostPage({params}:Props){
- const {locale,slug}=await params;
+ const {locale,slug: segment}=await params;
+ const slug = readSlug(segment);
  const id = blogId(slug);
  const post = id ? await getBlog(String(id), locale) : null;
  if(!post)notFound();
