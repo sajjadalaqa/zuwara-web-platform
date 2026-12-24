@@ -10,6 +10,13 @@ const routeBlog = createMiddleware({ ...routing, localeDetection: false });
 
 export default async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  if (pathname === "/sitemap.xml" || pathname === "/robots.txt") {
+    const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+    if (host === "www.zuwara.sa" || host === "zuwara.sa") return NextResponse.next();
+    const headers = { "X-Robots-Tag": "noindex, nofollow", "Content-Type": "text/plain; charset=utf-8" };
+    if (pathname === "/sitemap.xml") return new NextResponse(null, { status: 404, headers });
+    return new NextResponse("User-agent: *\nAllow: /\n", { headers });
+  }
   if (pathname === "/app") return NextResponse.next();
 
   const detail = pathname.match(/^\/(?:(en|ar)\/)?blog\/([^/]+)\/?$/);
@@ -46,5 +53,5 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/((?!api|trpc|_next|_vercel|.*\\..*).*)",
+  matcher: ["/sitemap.xml", "/robots.txt", "/((?!api|trpc|_next|_vercel|.*\\..*).*)"],
 };

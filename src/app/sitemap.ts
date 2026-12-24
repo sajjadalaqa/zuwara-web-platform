@@ -1,7 +1,11 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "@/data/site";
+import { getBlogs } from "@/lib/api/d4h/blogs";
+import { blogId, blogPath, blogSlug } from "@/lib/blog-slugs";
+
 import { getZuwaraHomeData } from "@/lib/api/zuwara/home";
 import { doctorSlug, specialtySlug } from "@/lib/api/zuwara/slugs";
+
+const SITE_URL = "https://www.zuwara.sa";
 
 const routes = [
   ["", 1, "weekly"],
@@ -30,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency,
     priority,
   }));
-  const healthcare = await getZuwaraHomeData();
+  const [healthcare, blogs] = await Promise.all([getZuwaraHomeData(), getBlogs("en")]);
   const specialties: MetadataRoute.Sitemap = healthcare.categories.map((item) => ({
     url: `${SITE_URL}/healthcare/specialties/${specialtySlug(item.title, item.id)}`,
     lastModified,
@@ -43,5 +47,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "daily",
     priority: 0.8,
   }));
-  return [...staticRoutes, ...specialties, ...doctors];
+  const articles: MetadataRoute.Sitemap = blogs.flatMap(post => {
+    const id = blogId(post.slug);
+    if (!id) return [];
+    const languages = {
+      en: SITE_URL + blogPath("en", post.slug),
+      ar: SITE_URL + blogPath("ar", blogSlug(id, post.title.ar, "ar")),
+    };
+    return Object.values(languages).map(url => ({ url, alternates: { languages } }));
+  });
+  return [...staticRoutes, ...specialties, ...doctors, ...articles];
 }
