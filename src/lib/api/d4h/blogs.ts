@@ -1,4 +1,5 @@
 import "server-only";
+import { blogSlug } from "@/lib/blog-slugs";
 import { cache } from "react";
 import { d4hV2, D4hV2Error } from "./v2";
 import type { BlogPostData } from "@/lib/blog";
@@ -36,10 +37,10 @@ function content(row: Row): Block[] {
  }
  return blocks.length?blocks:(row.content_text||"").split(/\n\s*\n/).map(value=>({type:"p" as const,text:bi(value.trim())})).filter(b=>b.text.en);
 }
-function map(row: Row): BlogPostData {
+function map(row: Row, locale: string): BlogPostData {
  if(!row||!Number.isSafeInteger(row.id)||row.id<1||typeof row.title!=="string")throw new D4hV2Error(502,"INVALID_BLOG");
  const words=(row.content_text||"").trim().split(/\s+/).filter(Boolean).length;
- return {slug:String(row.id),category:"",title:bi(row.title),excerpt:bi(row.excerpt||""),author:bi(row.author?.name||""),date:row.published_at||"",readMinutes:words?Math.max(1,Math.ceil(words/200)):0,cover:row.cover_image_url&&/^https?:\/\//.test(row.cover_image_url)?row.cover_image_url:undefined,content:content(row)};
+ return {slug:blogSlug(row.id, row.title, locale),category:"",title:bi(row.title),excerpt:bi(row.excerpt||""),author:bi(row.author?.name||""),date:row.published_at||"",readMinutes:words?Math.max(1,Math.ceil(words/200)):0,cover:row.cover_image_url&&/^https?:\/\//.test(row.cover_image_url)?row.cover_image_url:undefined,content:content(row)};
 }
 export const getBlogs=cache(async(locale:string):Promise<BlogPostData[]>=>{
  const posts:BlogPostData[]=[];const seen=new Set<number>();
@@ -47,7 +48,7 @@ export const getBlogs=cache(async(locale:string):Promise<BlogPostData[]>=>{
   const response=await d4hV2<Row[]>("/blogs?"+new URLSearchParams({page:String(page),per_page:"50"}),{locale});
   if(!Array.isArray(response.data)||!response.meta?.pagination)throw new D4hV2Error(502,"INVALID_BLOG_LIST");
   let added=0;
-  for(const row of response.data){if(!seen.has(row.id)){posts.push(map(row));seen.add(row.id);added++;}}
+  for(const row of response.data){if(!seen.has(row.id)){posts.push(map(row, locale));seen.add(row.id);added++;}}
   if(!response.meta.pagination.has_more)return posts;
   if(!added)throw new D4hV2Error(502,"INVALID_PAGINATION");
  }
@@ -58,6 +59,6 @@ export const getBlog=cache(async(id:string,locale:string):Promise<BlogPostData|n
  try{
   const response=await d4hV2<Row>("/blogs/"+id,{locale});
   if(response.data?.id!==Number(id))throw new D4hV2Error(502,"INVALID_BLOG");
-  return map(response.data);
+  return map(response.data, locale);
  }catch(error){if(error instanceof D4hV2Error&&error.status===404)return null;throw error;}
 });
