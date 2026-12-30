@@ -80,3 +80,10 @@ test('pagination includes later pages and rejects stalled or truncated API resul
     return page(1, 1);
   }), /unavailable/);
 });
+
+test('pending provider review excludes only the provider from both sitemap languages', () => {
+  const record = { id: 1107, name: 'Example' };
+  const rows = buildSitemap({ ...empty, providers: [record], consultants: [record] });
+  assert.equal(rows.filter(row => row.url.endsWith('/provider/1107')).length, 0);
+  assert.equal(rows.filter(row => row.url.endsWith('/consultants/example-1107')).length, 2);
+});

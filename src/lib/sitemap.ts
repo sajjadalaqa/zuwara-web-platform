@@ -3,7 +3,7 @@ import type { V2Envelope } from "./api/zuwara/v2";
 import { pagination } from "./api/pagination";
 import { doctorSlug, specialtySlug, therapySlug } from "./api/zuwara/slugs";
 import { blogPath, blogSlug } from "./blog-slugs";
-import { isTestProfile, pageAlternates, SEO_ORIGIN } from "./seo";
+import { isTestProfile, isUnverifiedProvider, pageAlternates, SEO_ORIGIN } from "./seo";
 import { services, specialties, articles } from "@/data/site";
 
 type Row = {
@@ -83,6 +83,7 @@ export function buildSitemap(catalog: {
   for (const [kind, records] of [["consultant", catalog.consultants], ["provider", catalog.providers]] as const) {
     for (const row of records.filter(eligible)) {
       if (!row.name?.trim()) throw Error("Missing profile name");
+      if (kind === "provider" && isUnverifiedProvider(row.id)) continue;
       if (isTestProfile(row.name, row.name_ar)) continue;
       pair(kind === "provider" ? "/provider/" + row.id : "/healthcare/consultants/" + doctorSlug(row.name, row.id), undefined, row);
     }

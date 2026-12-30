@@ -1,4 +1,4 @@
-import { isTestProfile, pageAlternates, publicMetadata } from "@/lib/seo";
+import { isTestProfile, isUnverifiedProvider, pageAlternates, publicMetadata } from "@/lib/seo";
 // src/app/[locale]/provider/[id]/page.tsx
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: Props) {
   const { locale, id } = await params;
   const t = await getTranslations({ locale, namespace: "providerDetail" });
   const p = await getD4hProvider(id, locale);
-  if (!p || isTestProfile(p.name)) return { robots: { index: false, follow: false } };
+  if (!p || isUnverifiedProvider(p.id) || isTestProfile(p.name)) return { robots: { index: false, follow: false } };
   return publicMetadata(locale, pageAlternates(locale, "/provider/" + p.id),
     p.name + " | " + t("metaSuffix"),
     locale === "ar" ? "استعرض الخدمات المنزلية التي يقدمها " + p.name + " وتحقّق من توفر الخدمة في منطقتك."
