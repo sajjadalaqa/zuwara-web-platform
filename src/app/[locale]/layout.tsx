@@ -7,7 +7,6 @@ import { routing } from "@/i18n/routing";
 import { Header } from "@/components/Header";
 import { readHeaderSession } from "@/lib/auth/session";
 import { Footer } from "@/components/Footer";
-import { JsonLd } from "@/components/JsonLd";
 import { SITE_INDEXABLE, SITE_URL } from "@/data/site";
 import SiteChrome from "./SiteChrome";
 import AppDownloadCard from "@/components/AppDownloadCard";
@@ -50,16 +49,6 @@ export default async function LocaleLayout({
   return (
     <NextIntlClientProvider>
           <LocaleDocument locale={locale} />
-          <JsonLd
-            data={{
-              "@context": "https://schema.org",
-              "@type": "Organization",
-              name: "Zuwara",
-              url: SITE_URL,
-              logo: `${SITE_URL}/brand/zuwara-logo.png`,
-              sameAs: [],
-            }}
-          />
           <a className="skip-link" href="#main-content">{uiText("Skip to content")}</a>
           <SiteChrome><Header signedIn={signedIn} sessionExpiresAt={sessionExpiresAt} /></SiteChrome>
 <main id="main-content">{children}</main>

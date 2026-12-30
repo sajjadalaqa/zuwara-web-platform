@@ -4,6 +4,7 @@ import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Icon } from "@/components/Icon";
+import { websiteGraph } from "@/lib/structured-data";
 import { JsonLd } from "@/components/JsonLd";
 import { HeroSlider } from "@/components/HeroSlider";
 import { defaultHeroSlides } from "@/data/hero-slides";
@@ -80,6 +81,7 @@ export default async function Home({ params }: Props) {
 
   return (
     <>
+      <JsonLd data={websiteGraph} />
       <JsonLd
         data={{
           "@context": "https://schema.org",

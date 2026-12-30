@@ -1,3 +1,4 @@
+import { profileSchema } from "@/lib/structured-data";
 import { isTestProfile, pageAlternates, publicMetadata } from "@/lib/seo";
 import { healthcareText } from "@/i18n/healthcare-text";
 import { useLocale } from "next-intl";
@@ -17,7 +18,6 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
-import { SITE_URL } from "@/data/site";
 import { getZuwaraDoctorProfile, riyadhToday } from "@/lib/api/zuwara/doctors";
 import { doctorSlug, idFromSlug, specialtySlug } from "@/lib/api/zuwara/slugs";
 import type { ZuwaraProfileItem } from "@/lib/api/zuwara/types";
@@ -96,17 +96,10 @@ export default async function DoctorProfilePage({ params, searchParams }: Props)
 
   return <>
     {showSignInSuccess && <BookingSignInSuccess bookingHref={continueBookingHref}/>}
-    <JsonLd data={{
-      "@context": "https://schema.org",
-      "@type": "Physician",
-      name: profile.name,
-      url: `${SITE_URL}${canonical}`,
-      image: profile.imageUrl ?? undefined,
-      description: profile.designation ?? profile.about ?? undefined,
-      medicalSpecialty: profile.categoryTitle ?? undefined,
-    }}/>
+    {!isTestProfile(profile.name, profile.nameAr) && <JsonLd data={profileSchema(displayLocale, canonical, healthcareText(profile, "name", displayLocale),
+      healthcareText(profile, "classificationTitle", displayLocale), profile.imageUrl)} />}
     <section className="doctor-profile-hero"><div className="container">
-      <Breadcrumbs items={[{ label: uiText("Home"), href: "/" }, { label: uiText("Healthcare"), href: "/healthcare" }, { label: uiText("Consultants"), href: "/healthcare/consultants" }, { label: profile.name }]}/>
+      <Breadcrumbs items={[{ label: uiText("Home"), href: "/" }, { label: uiText("Healthcare"), href: "/healthcare" }, { label: uiText("Consultants"), href: "/healthcare/consultants" }, { label: healthcareText(profile, "name", displayLocale) }]}/>
       <div className="doctor-profile-heading">
         <div className="doctor-profile-portrait"><div className="doctor-profile-photo"><DoctorPhoto src={profile.imageUrl} name={healthcareText(profile, "name", displayLocale)} priority sizes="(max-width: 640px) 140px, 220px"/></div><SaveProvider id={profile.id} source="zuwara"/></div>
         <div className="doctor-profile-intro"><div className="doctor-result-tags">{healthcareText(profile, "categoryTitle", displayLocale) ? <Link href={categoryHref}>{healthcareText(profile, "categoryTitle", displayLocale)}</Link> : null}{healthcareText(profile, "classificationTitle", displayLocale) ? <span>{healthcareText(profile, "classificationTitle", displayLocale)}</span> : null}</div><h1>{healthcareText(profile, "name", displayLocale)}</h1><p>{healthcareText(profile, "designation", displayLocale) || healthcareText(profile, "classificationTitle", displayLocale) || uiText("Healthcare consultant")}</p><div className="doctor-profile-metrics">{Number.isFinite(profile.rating) && profile.rating >= 0 ? <span><strong>★ {profile.rating.toFixed(1)}</strong> {uiText("rating")}</span> : null}{profile.reviewsCount !== undefined ? <span><strong>{profile.reviewsCount}</strong> {uiText("reviews")}</span> : null}{profile.experienceYears > 0 ? <span><strong>{profile.experienceYears}</strong> {uiText("years experience")}</span> : null}{profile.happyClients > 0 ? <span><strong>{profile.happyClients}</strong> {uiText("completed consultations")}</span> : null}</div>{profile.consultationTypes.length > 0 || profile.acceptsInstant ? <div className="doctor-result-tags" style={{marginTop:12}}>{profile.consultationTypes.map(type => <span key={type}>{uiText(type)}</span>)}{profile.acceptsInstant ? <span>{uiText("Instant consultations available")}</span> : null}</div> : null}</div>

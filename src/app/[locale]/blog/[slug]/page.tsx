@@ -1,4 +1,6 @@
 import { pageAlternates, publicMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { articleSchema } from "@/lib/structured-data";
 import { blogId, blogPath } from "@/lib/blog-slugs";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getBlog, getBlogs } from "@/lib/api/d4h/blogs";
@@ -34,5 +36,13 @@ export default async function BlogPostPage({params}:Props){
  if(!post)notFound();
  if (slug !== post.slug) permanentRedirect(blogPath(locale, post.slug));
  const posts=await getBlogs(locale);
- return <BlogPost key={post.slug} post={post} related={posts.filter(p=>p.slug!==post.slug).slice(0,6)}/>;
+ return <>
+   <JsonLd data={articleSchema(locale, blogPath("en", post.slug), {
+     headline: pick(post.title, locale),
+     description: pick(post.excerpt, locale),
+     date: post.date,
+     image: post.cover,
+   })} />
+   <BlogPost key={post.slug} post={post} related={posts.filter(p=>p.slug!==post.slug).slice(0,6)}/>
+ </>;
 }

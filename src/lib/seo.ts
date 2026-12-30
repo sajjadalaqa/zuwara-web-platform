@@ -20,6 +20,10 @@ export function isTestProfile(...names: (string | null | undefined)[]) {
 
 type PublicLinks = { canonical: string; languages?: Record<string, string> };
 
+export function publicImage(url?: string | null) {
+  return url && /^https:\/\/(?:dashboardvisit|dashboard)\.zuwara\.sa\//i.test(url) ? url : undefined;
+}
+
 export function publicMetadata(
   locale: string, alternates: PublicLinks, title: string, description: string,
   options: { image?: string | null; type?: "article" | "profile" } = {},
@@ -27,8 +31,9 @@ export function publicMetadata(
   const ar = locale === "ar";
   const brand = ar ? "زوارة" : "Zuwara";
   const branded = /(?:^|\s)(?:Zuwara|زوارة)(?:$|\s|[،,.])/i.test(title) ? title : title + " | " + brand;
-  const image = options.image && /^https:\/\/(?:dashboardvisit|dashboard)\.zuwara\.sa\//i.test(options.image)
-    ? { url: options.image, alt: title }
+  const trusted = publicImage(options.image);
+  const image = trusted
+    ? { url: trusted, alt: title }
     : { url: SEO_ORIGIN + "/brand/zuwara-logo.png", alt: brand };
   const shared = { title: branded, description, images: [image] };
   return {
@@ -38,6 +43,6 @@ export function publicMetadata(
       siteName: brand, locale: ar ? "ar_SA" : "en_SA",
       ...(alternates.languages && { alternateLocale: [ar ? "en_SA" : "ar_SA"] }),
     },
-    twitter: { ...shared, card: options.image && image.alt === title ? "summary_large_image" : "summary" },
+    twitter: { ...shared, card: trusted ? "summary_large_image" : "summary" },
   };
 }

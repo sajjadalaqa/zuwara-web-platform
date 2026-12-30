@@ -1,3 +1,4 @@
+import { specialtySchema } from "@/lib/structured-data";
 import { guideAtPath } from "@/lib/article-copy";
 import { blogSlug } from "@/lib/blog-slugs";
 import { pageAlternates, publicMetadata } from "@/lib/seo";
@@ -13,7 +14,6 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { DoctorCard } from "@/components/healthcare/DoctorCard";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
-import { SITE_URL } from "@/data/site";
 import { searchZuwaraDoctors } from "@/lib/api/zuwara/doctors";
 import { getZuwaraHomeData } from "@/lib/api/zuwara/home";
 import { idFromSlug, specialtySlug } from "@/lib/api/zuwara/slugs";
@@ -55,16 +55,10 @@ export default async function SpecialtyDetailPage({ params }: Props) {
 
   const guide = guideAtPath(canonical);
   return <>
-    <JsonLd data={{
-      "@context": "https://schema.org",
-      "@type": "MedicalWebPage",
-      name: `${specialty.title} consultants`,
-      url: `${SITE_URL}${canonical}`,
-      about: { "@type": "MedicalSpecialty", name: specialty.title },
-    }}/>
+    <JsonLd data={specialtySchema(displayLocale, canonical, healthcareText(specialty, "title", displayLocale))} />
     <section className={styles.detailHero}>
       <div className="container">
-        <Breadcrumbs items={[{ label: uiText("Home"), href: "/" }, { label: uiText("Healthcare"), href: "/healthcare" }, { label: uiText("Specialties"), href: "/healthcare/specialties" }, { label: specialty.title }]}/>
+        <Breadcrumbs items={[{ label: uiText("Home"), href: "/" }, { label: uiText("Healthcare"), href: "/healthcare" }, { label: uiText("Specialties"), href: "/healthcare/specialties" }, { label: healthcareText(specialty, "title", displayLocale) }]}/>
         <div className={styles.detailHeading}>
           <div className={styles.detailIcon}><SpecialtyImage src={specialty.imageUrl}/></div>
           <div><span className="eyebrow">{uiText("Healthcare specialty")}</span><h1>{healthcareText(specialty, "title", displayLocale)}</h1></div>
