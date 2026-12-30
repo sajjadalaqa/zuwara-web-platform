@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 // src/app/[locale]/Categories/page.tsx
 import { getTranslations } from "next-intl/server";
 import CategoriesView from "./CategoriesView";
@@ -8,7 +9,7 @@ type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "categoriesPage" });
-  return { title: t("metaTitle"), description: t("subtitle") };
+  return { alternates: pageAlternates(locale, "/categories"), title: t("metaTitle"), description: t("subtitle") };
 }
 
 export default async function CategoriesPage({ params }: Props) {

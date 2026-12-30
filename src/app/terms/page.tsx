@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 import { SITE_CONTACT, contactAddress } from "@/data/contact";
 import { getUiText } from "@/i18n/server-ui-text";
 import type { Metadata } from "next";
@@ -12,7 +13,7 @@ const pageMetadata: Metadata = {
 };
 export async function generateMetadata(): Promise<Metadata> {
   const uiText = await getUiText();
-  return { ...pageMetadata, title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
+  return { ...pageMetadata, alternates: pageAlternates(await getLocale(), "/terms"), title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
 }
 
 

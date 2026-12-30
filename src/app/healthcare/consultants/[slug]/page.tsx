@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 import { healthcareText } from "@/i18n/healthcare-text";
 import { useLocale } from "next-intl";
 import { getUiText } from "@/i18n/server-ui-text";
@@ -59,11 +60,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const profile = await getZuwaraDoctorProfile(id, safeDate(first(query.date)), duration(first(query.duration)));
   if (!profile) return {};
   const canonical = `/healthcare/consultants/${doctorSlug(profile.name, profile.id)}`;
+  const alternates = pageAlternates(await getLocale(), canonical);
   return {
     title: `${profile.name} | ${profile.categoryTitle ?? "Healthcare Consultant"}`,
     description: `View ${profile.name}'s verified Zuwara profile, consultation durations, and date-based appointment availability.`,
-    alternates: { canonical },
-    openGraph: { type: "profile", title: profile.name, description: profile.designation ?? profile.categoryTitle ?? "Zuwara healthcare consultant", url: canonical, images: profile.imageUrl ? [{ url: profile.imageUrl, alt: profile.name }] : undefined },
+    alternates,
+    openGraph: { type: "profile", title: profile.name, description: profile.designation ?? profile.categoryTitle ?? "Zuwara healthcare consultant", url: alternates.canonical, images: profile.imageUrl ? [{ url: profile.imageUrl, alt: profile.name }] : undefined },
   };
 }
 

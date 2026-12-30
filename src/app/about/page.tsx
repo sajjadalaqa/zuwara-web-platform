@@ -1,3 +1,5 @@
+import { pageAlternates } from "@/lib/seo";
+import { getLocale } from "next-intl/server";
 import { getUiText } from "@/i18n/server-ui-text";
 import { useUiText } from "@/i18n/use-ui-text";
 import type { Metadata } from "next";
@@ -6,10 +8,10 @@ import { Link } from "@/i18n/navigation";
 import { Icon } from "@/components/Icon";
 import { PageHero } from "@/components/PageHero";
 
-const pageMetadata:Metadata={title:"About Zuwara",description:"Learn how Zuwara connects consultation, therapy and selected home healthcare services into clearer patient journeys.",alternates:{canonical:"/about"}};
+const pageMetadata:Metadata={title:"About Zuwara",description:"Learn how Zuwara connects consultation, therapy and selected home healthcare services into clearer patient journeys."};
 export async function generateMetadata(): Promise<Metadata> {
   const uiText = await getUiText();
-  return { ...pageMetadata, title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
+  return { ...pageMetadata, alternates: pageAlternates(await getLocale(), "/about"), title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
 }
 
 export default function About(){

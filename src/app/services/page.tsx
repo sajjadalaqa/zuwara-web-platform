@@ -1,3 +1,5 @@
+import { pageAlternates } from "@/lib/seo";
+import { getLocale } from "next-intl/server";
 import { getUiText } from "@/i18n/server-ui-text";
 import { useUiText } from "@/i18n/use-ui-text";
 import type { Metadata } from "next";
@@ -5,10 +7,10 @@ import { PageHero } from "@/components/PageHero";
 import { ServiceCard } from "@/components/ServiceCard";
 import { services } from "@/data/site";
 
-const pageMetadata: Metadata = { title: "Healthcare and home services", description: "Explore virtual consultations, instant care, therapy sessions and selected home healthcare services available through Zuwara.", alternates: { canonical: "/services" } };
+const pageMetadata: Metadata = { title: "Healthcare and home services", description: "Explore virtual consultations, instant care, therapy sessions and selected home healthcare services available through Zuwara." };
 export async function generateMetadata(): Promise<Metadata> {
   const uiText = await getUiText();
-  return { ...pageMetadata, title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
+  return { ...pageMetadata, alternates: pageAlternates(await getLocale(), "/services"), title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
 }
 
 

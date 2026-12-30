@@ -6,7 +6,8 @@ import ts from 'typescript';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 const dependency=createRequire(import.meta.url);
-function load(path,mocks={}){const {outputText}=ts.transpileModule(fs.readFileSync(new URL('../'+path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}});const exports={};new Function('require','exports',outputText)(name=>name in mocks?mocks[name]:dependency(name),exports);return exports;}
+const seo=load('src/lib/seo.ts');
+function load(path,mocks={}){const {outputText}=ts.transpileModule(fs.readFileSync(new URL('../'+path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}});const exports={};new Function('require','exports',outputText)(name=>name==='@/lib/seo'?seo:name in mocks?mocks[name]:dependency(name),exports);return exports;}
 const slugs=load('src/lib/api/zuwara/slugs.ts');
 const auth=load('src/lib/auth/consultant-return.ts');
 test('therapy destination survives login, registration and OTP while rejecting unrelated or external paths',()=>{
@@ -97,6 +98,12 @@ test('public detail renders localized plan content and hands booking to existing
   assert.equal(calls, 1);
   await assert.rejects(() => renderPlan('4'), /REDIRECT \/ar\/therapy\/sleep-4$/);
   await assert.rejects(() => renderPlan('old-title-4'), /REDIRECT \/ar\/therapy\/sleep-4$/);
+  outcome.title = { en: 'Sleep', ar: 'أرق' };
+  const arabic = encodeURIComponent(slugs.therapySlug(outcome.title.ar, 4));
+  assert.ok(renderToStaticMarkup(await renderPlan(arabic)).includes('/ar/therapy/4/availability'));
+  const links = await route.generateMetadata({ params: Promise.resolve({ id: arabic }) });
+  assert.equal(links.alternates.canonical, 'https://www.zuwara.sa/ar/therapy/' + arabic);
+  assert.equal(links.alternates.languages['en-SA'], 'https://www.zuwara.sa/therapy/sleep-4');
   outcome = null;
   await assert.rejects(() => renderPlan(), /NOT_FOUND/);
   outcome = Error('Unavailable');

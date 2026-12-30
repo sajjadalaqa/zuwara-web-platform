@@ -1,13 +1,15 @@
+import { pageAlternates } from "@/lib/seo";
+import { getLocale } from "next-intl/server";
 import { getUiText } from "@/i18n/server-ui-text";
 import { useUiText } from "@/i18n/use-ui-text";
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { PageHero } from "@/components/PageHero";
 
-const pageMetadata:Metadata={title:"Frequently asked questions",description:"Answers to common questions about Zuwara appointments, consultations, payment and home services.",alternates:{canonical:"/faq"}};
+const pageMetadata:Metadata={title:"Frequently asked questions",description:"Answers to common questions about Zuwara appointments, consultations, payment and home services."};
 export async function generateMetadata(): Promise<Metadata> {
   const uiText = await getUiText();
-  return { ...pageMetadata, title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
+  return { ...pageMetadata, alternates: pageAlternates(await getLocale(), "/faq"), title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
 }
 
 const faqs=[["How do I choose a consultant?","Use specialty, classification, duration and date filters, then review the consultant profile before booking."],["Can I book for a family member?","The current Zuwara product supports managed patient or dependant profiles. Final website behavior will connect to the same approved APIs."],["When is a payment considered confirmed?","The backend verifies payment status with the payment provider. A redirect or successful screen alone does not mark a booking as paid."],["Are home services and consultations the same booking?","No. Healthcare appointments and home-service bookings are separate domains with their own providers, schedules and status journeys."],["Can I use the website in Arabic?","The architecture and design are prepared for Arabic and RTL. Full reviewed Arabic content is required before publication."]];

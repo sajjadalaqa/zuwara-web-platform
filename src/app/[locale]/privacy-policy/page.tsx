@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 import { SITE_CONTACT } from "@/data/contact";
 import type { Metadata } from "next";
 import styles from "./privacy.module.css";
@@ -221,10 +222,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: c.metaTitle,
     description: c.metaDescription,
-    alternates: {
-      canonical: locale === "ar" ? "/ar/privacy-policy" : "/privacy-policy",
-      languages: { "en-SA": "/privacy-policy", "ar-SA": "/ar/privacy-policy" },
-    },
+    alternates: pageAlternates(locale, "/privacy-policy"),
   };
 }
 

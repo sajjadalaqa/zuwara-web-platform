@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 import { SITE_CONTACT } from "@/data/contact";
 import type { Metadata } from "next";
 import { DeletionGuide, type DeletionGuideContent } from "@/components/DeletionGuide";
@@ -83,10 +84,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: isArabic ? "حذف الحساب" : "Account deletion",
     description: isArabic ? "كيفية طلب حذف حساب زوارة والبيانات المرتبطة به." : "How to request permanent deletion of your Zuwara account and associated data.",
-    alternates: {
-      canonical: isArabic ? "/ar/account-deletion" : "/account-deletion",
-      languages: { "en-SA": "/account-deletion", "ar-SA": "/ar/account-deletion" },
-    },
+    alternates: pageAlternates(locale, "/account-deletion"),
   };
 }
 

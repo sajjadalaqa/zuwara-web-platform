@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 import { getUiText } from "@/i18n/server-ui-text";
 import { getLocale } from "next-intl/server";
 import type { Metadata } from "next";
@@ -5,10 +6,10 @@ import Image from "next/image";
 import { PageHero } from "@/components/PageHero";
 import { APP_STORE_URL, GOOGLE_PLAY_URL } from "@/data/site";
 
-const pageMetadata:Metadata={title:"Download the Zuwara app",description:"Manage Zuwara appointments, family profiles, reports and care journeys from the patient mobile application.",alternates:{canonical:"/download"}};
+const pageMetadata:Metadata={title:"Download the Zuwara app",description:"Manage Zuwara appointments, family profiles, reports and care journeys from the patient mobile application."};
 export async function generateMetadata(): Promise<Metadata> {
   const uiText = await getUiText();
-  return { ...pageMetadata, title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
+  return { ...pageMetadata, alternates: pageAlternates(await getLocale(), "/download"), title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
 }
 
 export default async function Download(){

@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 import { healthcareText } from "@/i18n/healthcare-text";
 import { getLocale } from "next-intl/server";
 import { getUiText } from "@/i18n/server-ui-text";
@@ -13,11 +14,10 @@ const pageMetadata: Metadata = {
   title: "Healthcare",
   description:
     "Explore Zuwara specialties and find a consultant for your next step in care.",
-  alternates: { canonical: "/healthcare" },
 };
 export async function generateMetadata(): Promise<Metadata> {
   const uiText = await getUiText();
-  return { ...pageMetadata, title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
+  return { ...pageMetadata, alternates: pageAlternates(await getLocale(), "/healthcare"), title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
 }
 
 export default async function HealthcarePage() {

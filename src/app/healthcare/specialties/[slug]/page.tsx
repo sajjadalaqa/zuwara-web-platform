@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 import styles from "@/components/discovery/Discovery.module.css";
 import { healthcareText } from "@/i18n/healthcare-text";
 import { getLocale } from "next-intl/server";
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${specialty.title} Consultants`,
     description: `Browse active Zuwara ${specialty.title} consultant profiles, consultation options, and appointment availability.`,
-    alternates: { canonical: `/healthcare/specialties/${specialtySlug(specialty.title, specialty.id)}` },
+    alternates: pageAlternates(await getLocale(), `/healthcare/specialties/${specialtySlug(specialty.title, specialty.id)}`),
   };
 }
 

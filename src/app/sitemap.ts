@@ -1,20 +1,20 @@
 import type { MetadataRoute } from "next";
 import { getBlogs } from "@/lib/api/d4h/blogs";
-import { blogId, blogPath, blogSlug } from "@/lib/blog-slugs";
+import { blogId, blogPath } from "@/lib/blog-slugs";
 
 import { getZuwaraHomeData } from "@/lib/api/zuwara/home";
 import { doctorSlug, specialtySlug } from "@/lib/api/zuwara/slugs";
 
-const SITE_URL = "https://www.zuwara.sa";
+import { SEO_ORIGIN as SITE_URL, pageAlternates } from "@/lib/seo";
 
 const routes = [
-  ["", 1, "weekly"],
+  ["/en", 1, "weekly"],
   ["/healthcare", 0.9, "daily"],
   ["/healthcare/consultants", 0.9, "daily"],
   ["/healthcare/specialties", 0.85, "weekly"],
   ["/home-services", 0.9, "daily"],
   ["/how-it-works", 0.8, "monthly"],
-  ["/insights", 0.75, "weekly"],
+  ["/blog", 0.75, "weekly"],
   ["/about", 0.7, "monthly"],
   ["/contact", 0.65, "monthly"],
   ["/help", 0.7, "monthly"],
@@ -34,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency,
     priority,
   }));
-  const [healthcare, blogs] = await Promise.all([getZuwaraHomeData(), getBlogs("en")]);
+  const [healthcare, blogs, arabicBlogs] = await Promise.all([getZuwaraHomeData(), getBlogs("en"), getBlogs("ar")]);
   const specialties: MetadataRoute.Sitemap = healthcare.categories.map((item) => ({
     url: `${SITE_URL}/healthcare/specialties/${specialtySlug(item.title, item.id)}`,
     lastModified,
@@ -47,14 +47,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "daily",
     priority: 0.8,
   }));
+  const translations = new Map(arabicBlogs.map(post => [blogId(post.slug), post.slug]));
   const articles: MetadataRoute.Sitemap = blogs.flatMap(post => {
     const id = blogId(post.slug);
-    if (!id) return [];
-    const languages = {
-      en: SITE_URL + blogPath("en", post.slug),
-      ar: SITE_URL + blogPath("ar", blogSlug(id, post.title.ar, "ar")),
-    };
-    return Object.values(languages).map(url => ({ url, alternates: { languages } }));
+    const slug = id && translations.get(id);
+    if (!slug) return [{ url: SITE_URL + blogPath("en", post.slug) }];
+    const { languages } = pageAlternates("en", blogPath("en", post.slug), blogPath("en", slug));
+    return [languages["en-SA"], languages["ar-SA"]].map(url => ({ url, alternates: { languages } }));
   });
   return [...staticRoutes, ...specialties, ...doctors, ...articles];
 }

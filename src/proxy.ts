@@ -6,7 +6,27 @@ import { routing } from "./i18n/routing";
 
 const handleLocaleRouting = createMiddleware(routing);
 
-const routeBlog = createMiddleware({ ...routing, localeDetection: false });
+// Public content must resolve identically with or without cookies. Keep the existing
+// preference-based routing for auth, dashboard and transactional workflows.
+const publicRouting = createMiddleware({ ...routing, localeDetection: false });
+const englishHome = createMiddleware({ ...routing, localePrefix: "always", localeDetection: false });
+const publicContent = /^\/(?:about|account-deletion|blog|categories|contact|data-deletion|download|faq|help|home-services|how-it-works|insights|privacy-policy|services|specialties|terms|healthcare|provider|therapy)(?:\/|$)/i;
+
+// next-intl can omit the cookie when Accept-Language already matches. Our root
+// and booking routes need an explicit preference even in that case.
+function publicPage(request: NextRequest) {
+  const home = request.nextUrl.pathname === "/en";
+  const response = home ? englishHome(request) : publicRouting(request);
+  const destination = request.headers.get("sec-fetch-dest");
+  if ((!destination || destination === "document") && !request.headers.has("rsc") &&
+      !request.headers.has("next-router-prefetch") && !response.headers.has("location")) {
+    const locale = /^\/ar(?:\/|$)/.test(request.nextUrl.pathname) ? "ar" : "en";
+    if (request.cookies.get("NEXT_LOCALE")?.value !== locale) {
+      response.cookies.set("NEXT_LOCALE", locale, { path: "/", sameSite: "lax" });
+    }
+  }
+  return response;
+}
 
 export default async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -34,7 +54,13 @@ export default async function proxy(request: NextRequest) {
         if (!(error instanceof D4hV2Error && error.status === 404)) throw error;
       }
     }
-    return routeBlog(request);
+    return publicPage(request);
+  }
+
+  if (pathname === "/en" || pathname === "/ar") return publicPage(request);
+  const path = pathname.replace(/^\/(ar|en)(?=\/)/, "");
+  if (publicContent.test(path) && !/\/(book|availability)(\/|$)/.test(path)) {
+    return publicPage(request);
   }
 
   const segment = pathname.split("/")[1];
@@ -42,7 +68,12 @@ export default async function proxy(request: NextRequest) {
   const savedLocale = request.cookies.get("NEXT_LOCALE")?.value;
   const hasSavedLocale = routing.locales.some(locale => locale === savedLocale);
 
-  // Keep existing English/Arabic URL conventions, but start new visitors in Arabic.
+  // The root is a language selector, never the canonical English homepage.
+  if (pathname === "/" && hasSavedLocale) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = "/" + savedLocale;
+    return NextResponse.redirect(destination);
+  }
   if (!hasLocalePrefix && !hasSavedLocale) {
     const destination = request.nextUrl.clone();
     destination.pathname = "/ar" + (pathname === "/" ? "" : pathname);

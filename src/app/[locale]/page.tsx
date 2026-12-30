@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -34,11 +35,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: t("title"),
     description: t("description"),
-    alternates: { canonical: "/" },
+    alternates: pageAlternates(locale, "/"),
     openGraph: {
       title: t("ogTitle"),
       description: t("ogDescription"),
-      url: "/",
+      url: pageAlternates(locale, "/").canonical,
       images: [{ url: "/images/hero-doctor.png", width: 551, height: 575, alt: t("ogImageAlt") }],
     },
   };

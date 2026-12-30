@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 import { SITE_CONTACT } from "@/data/contact";
 import type { Metadata } from "next";
 import { DeletionGuide, type DeletionGuideContent } from "@/components/DeletionGuide";
@@ -83,10 +84,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: isArabic ? "حذف البيانات" : "Data deletion",
     description: isArabic ? "كيفية طلب حذف بيانات شخصية محددة من زوارة." : "How to request deletion of specific personal data from Zuwara.",
-    alternates: {
-      canonical: isArabic ? "/ar/data-deletion" : "/data-deletion",
-      languages: { "en-SA": "/data-deletion", "ar-SA": "/ar/data-deletion" },
-    },
+    alternates: pageAlternates(locale, "/data-deletion"),
   };
 }
 

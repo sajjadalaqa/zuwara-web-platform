@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 // src/app/[locale]/provider/[id]/page.tsx
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }: Props) {
   const { locale, id } = await params;
   const t = await getTranslations({ locale, namespace: "providerDetail" });
   const p = await getD4hProvider(id, locale);
-  return { title: p ? `${p.name} | ${t("metaSuffix")}` : t("metaSuffix") };
+  return { ...(p && { alternates: pageAlternates(locale, "/provider/" + encodeURIComponent(id)) }), title: p ? `${p.name} | ${t("metaSuffix")}` : t("metaSuffix") };
 }
 
 export default async function ProviderDetailPage({ params }: Props) {

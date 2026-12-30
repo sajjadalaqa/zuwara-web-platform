@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 // src/app/[locale]/provider/page.tsx
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -9,7 +10,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ serv
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "providerPage" });
-  return { title: t("metaTitle"), description: t("subtitle") };
+  return { alternates: pageAlternates(locale, "/provider"), title: t("metaTitle"), description: t("subtitle") };
 }
 
 export default async function ProviderPage({ params, searchParams }: Props) {

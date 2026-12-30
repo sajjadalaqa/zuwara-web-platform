@@ -26,10 +26,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: { default: isArabic ? "زوارة | رعاية صحية وخدمات منزلية متكاملة" : "Zuwara | Connected healthcare and home services", template: isArabic ? "%s | زوارة" : "%s | Zuwara" },
     description: "Discover healthcare consultants and trusted services at home through one connected Zuwara ecosystem.",
     keywords: ["Zuwara", "healthcare", "virtual consultation", "therapy", "home services", "Saudi Arabia"],
-    alternates: {
-      canonical: isArabic ? "/ar" : "/",
-      languages: { "en-SA": "/", "ar-SA": "/ar" },
-    },
     openGraph: {
       type: "website",
       locale: isArabic ? "ar_SA" : "en_SA",

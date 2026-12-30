@@ -50,7 +50,19 @@ export function Header({ signedIn = false, sessionExpiresAt = 0 }: { signedIn?: 
   const locale = useLocale();
   const router = useRouter();
   const otherLocale = locale === "ar" ? "en" : "ar";
-  const pathname = usePathname(); // already without the "/ar" prefix
+  const pathname = usePathname();
+  const switchLanguage = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    setOpen(false);
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    // Article and therapy slugs may differ between languages.
+    const alternate = document.querySelector<HTMLLinkElement>(
+      'link[rel="alternate"][hreflang="' + otherLocale + '-SA" i]',
+    );
+    const target = alternate ? new URL(alternate.href).pathname : "";
+    const path = target === "/ar" || target === "/en" ? "/" : target.replace(/^\/ar\//, "/") || pathname;
+    router.replace(path + window.location.search + window.location.hash, { locale: otherLocale });
+  };
   const [open, setOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
 
@@ -145,7 +157,7 @@ export function Header({ signedIn = false, sessionExpiresAt = 0 }: { signedIn?: 
               className={styles.mobileLang}
               lang={otherLocale}
               hrefLang={otherLocale}
-              onClick={(event) => { event.preventDefault(); setOpen(false); router.replace(pathname + window.location.search + window.location.hash, { locale: otherLocale }); }}
+              onClick={switchLanguage}
             >
               <GlobeIcon />
               <span>{t("switchLong")}</span>
@@ -163,7 +175,7 @@ export function Header({ signedIn = false, sessionExpiresAt = 0 }: { signedIn?: 
             lang={otherLocale}
             hrefLang={otherLocale}
             aria-label={t("switchAria")}
-            onClick={(event) => { event.preventDefault(); setOpen(false); router.replace(pathname + window.location.search + window.location.hash, { locale: otherLocale }); }}
+            onClick={switchLanguage}
           >
             <GlobeIcon />
             <span>{t("switchShort")}</span>

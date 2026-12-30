@@ -1,3 +1,5 @@
+import { pageAlternates } from "@/lib/seo";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
@@ -7,9 +9,36 @@ import type { Bilingual } from "@/lib/api/zuwara/care";
 import { publicTherapyPlan } from "@/lib/therapy/public-plans";
 import s from "./plan.module.css";
 
-export default async function TherapyPlanPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id: segment } = await params;
-  const id = /^(?:[a-z0-9\u0600-\u06ff-]+-)?([1-9]\d{0,9})$/.exec(segment)?.[1];
+type Props = { params: Promise<{ id: string }> };
+const getPlan = cache(publicTherapyPlan);
+
+function readSegment(segment: string) {
+  try {
+    return decodeURIComponent(segment).normalize("NFC");
+  } catch {
+    return "";
+  }
+}
+
+function planId(segment: string) {
+  return /^(?:[a-z0-9\u0600-\u06ff-]+-)?([1-9]\d{0,9})$/.exec(segment)?.[1];
+}
+
+export async function generateMetadata({ params }: Props) {
+  const id = planId(readSegment((await params).id));
+  if (!id) return {};
+  const locale = await getLocale();
+  const plan = await getPlan(id, locale).catch(() => null);
+  if (!plan) return { robots: { index: false } };
+  const path = (title: string) => "/therapy/" + therapySlug(title, plan.id);
+  const en = plan.title?.en || plan.title?.ar || "";
+  const ar = plan.title?.ar || en;
+  return { alternates: pageAlternates(locale, path(en), path(ar)) };
+}
+
+export default async function TherapyPlanPage({ params }: Props) {
+  const segment = readSegment((await params).id);
+  const id = planId(segment);
   if (!id) notFound();
 
   const locale = await getLocale();
@@ -18,7 +47,7 @@ export default async function TherapyPlanPage({ params }: { params: Promise<{ id
   const localize = (value?: Bilingual | null) => value?.[ar ? "ar" : "en"] || value?.en || value?.ar || "";
   const catalog = ar ? "/ar/therapy" : "/therapy";
   const availability = catalog + "/" + id + "/availability";
-  const plan = await publicTherapyPlan(id, locale).catch(() => undefined);
+  const plan = await getPlan(id, locale).catch(() => undefined);
   if (plan === null) notFound();
 
   const back = (
@@ -43,7 +72,7 @@ export default async function TherapyPlanPage({ params }: { params: Promise<{ id
   }
 
   const slug = therapySlug(localize(plan.title), plan.id);
-  if (segment !== slug) redirect(`${catalog}/${slug}`);
+  if (segment !== slug.normalize("NFC")) redirect(`${catalog}/${slug}`);
 
   const number = new Intl.NumberFormat(ar ? "ar-SA" : "en-SA");
   const money = new Intl.NumberFormat(ar ? "ar-SA" : "en-SA", { style: "currency", currency: "SAR" });

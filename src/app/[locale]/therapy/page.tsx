@@ -7,7 +7,11 @@ import {readHeaderSession} from "@/lib/auth/session";
 import {careList,type CarePage} from "@/lib/api/zuwara/care";
 import {publicTherapyPlans,type PublicTherapyPlan} from "@/lib/therapy/public-plans";
 import s from "./therapy.module.css";
-export const metadata={title:"Therapy Sessions | Zuwara",description:"Explore Zuwara therapy plans and find a consultant and session times that work for you."};
+import { pageAlternates } from "@/lib/seo";
+
+export async function generateMetadata() {
+  return { alternates: pageAlternates(await getLocale(), "/therapy"),title:"Therapy Sessions | Zuwara",description:"Explore Zuwara therapy plans and find a consultant and session times that work for you."};
+}
 async function authenticatedCatalog(page:number){
  const session=await readHeaderSession();
  if(!session.signedIn||session.sessionExpiresAt<=Date.now()+15000)return null;

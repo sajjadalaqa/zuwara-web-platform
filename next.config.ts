@@ -51,6 +51,14 @@ const nextConfig: NextConfig = {
         permanent: false,
         missing: [{ type: "cookie", key: "NEXT_LOCALE", value: "(en|ar)" }],
       },
+      ...["", "/en", "/ar"].flatMap(prefix => {
+        const target = prefix === "/ar" ? prefix : "";
+        return [
+          { source: prefix + "/about-us", destination: target + "/about", permanent: true },
+          { source: prefix + "/insights", destination: target + "/blog", permanent: true },
+          { source: prefix + "/consultants/:path*", destination: target + "/healthcare/consultants/:path*", permanent: true },
+        ];
+      }),
       ...["", "/en", "/ar"].map(prefix => ({
         source: `${prefix}/healthcare/doctors/:path*`,
         destination: `${prefix}/healthcare/consultants/:path*`,

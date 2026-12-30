@@ -1,4 +1,5 @@
-import { blogId, blogPath, blogSlug } from "@/lib/blog-slugs";
+import { pageAlternates } from "@/lib/seo";
+import { blogId, blogPath } from "@/lib/blog-slugs";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getBlog, getBlogs } from "@/lib/api/d4h/blogs";
 import { pick } from "@/lib/blog";
@@ -18,12 +19,14 @@ export async function generateMetadata({params}:Props){
  const id = blogId(slug);
  const post = id ? await getBlog(String(id), locale) : null;
  if(!post || !id)return {};
- const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://www.zuwara.net";
- const localizedUrl = (lang: string) => new URL(blogPath(lang, blogSlug(id, post.title.en, lang)), origin).href;
+ const other = await getBlog(String(id), locale === "ar" ? "en" : "ar").catch(() => null);
+ const path = (value: string) => blogPath("en", value);
+ const links = pageAlternates(locale, path(locale === "en" ? post.slug : other?.slug ?? post.slug),
+   path(locale === "ar" ? post.slug : other?.slug ?? post.slug));
  return {
    title: pick(post.title, locale),
    description: pick(post.excerpt, locale),
-   alternates: { canonical: localizedUrl(locale), languages: { en: localizedUrl("en"), ar: localizedUrl("ar") } },
+   alternates: other ? links : { canonical: links.canonical },
  };
 }
 export default async function BlogPostPage({params}:Props){

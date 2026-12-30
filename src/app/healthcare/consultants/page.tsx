@@ -1,3 +1,4 @@
+import { pageAlternates } from "@/lib/seo";
 import { getUiText } from "@/i18n/server-ui-text";
 import type { Metadata } from "next";
 import { Link } from "@/i18n/navigation";
@@ -41,7 +42,7 @@ export async function generateMetadata({
     title: "Find a Healthcare Consultant",
     description:
       "Browse real Zuwara consultant profiles by specialty, duration, consultation type, date, and availability.",
-    alternates: { canonical: "/healthcare/consultants" },
+    alternates: pageAlternates(await getLocale(), "/healthcare/consultants"),
     ...(filtered && { robots: { index: false, follow: false } }),
   };
 }
