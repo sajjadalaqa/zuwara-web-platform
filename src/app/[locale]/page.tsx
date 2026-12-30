@@ -13,7 +13,7 @@ import { StatsCards } from "@/components/StatsCards";
 import { AboutSection } from "@/components/AboutSection";
 import { ServicesSection } from "@/components/ServicesSection";
 import { DoctorsCarousel } from "@/components/DoctorsCarousel";
-import { getZuwaraHomeData } from "@/lib/api/zuwara/home";
+import { getFeaturedDoctors } from "@/lib/api/zuwara/home";
 import { doctorSlug } from "@/lib/api/zuwara/slugs";
 import { APP_STORE_URL, GOOGLE_PLAY_URL } from "@/data/site";
 import { ContactSection } from "@/components/ContactSection";
@@ -71,7 +71,11 @@ const testimonials = [
 export default async function Home({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const [t, slides] = await Promise.all([getTranslations("Home"), getD4hSlides(locale)]);
+  const [t, slides, doctors] = await Promise.all([
+    getTranslations("Home"),
+    getD4hSlides(locale),
+    getFeaturedDoctors(),
+  ]);
 
   const allFaqs = faqIds.map((id) => ({
     id,
@@ -98,7 +102,7 @@ export default async function Home({ params }: Props) {
       <StatsCards />
       <AboutSection />
       <ServicesSection />
-      <DoctorsCarousel doctors={(await getZuwaraHomeData()).doctors.map(d => ({ ...d, role: d.designation, href: "/healthcare/consultants/" + doctorSlug(d.name, d.id) }))} />
+      <DoctorsCarousel doctors={(doctors ?? []).map(d => ({ ...d, role: d.designation, href: "/healthcare/consultants/" + doctorSlug(d.name, d.id) }))} />
 
       {/* ---------- How healthcare works ---------- */}
       <section className={j.section} aria-labelledby="healthcare-journey-heading">

@@ -15,7 +15,7 @@ import { DoctorCard } from "@/components/healthcare/DoctorCard";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { searchZuwaraDoctors } from "@/lib/api/zuwara/doctors";
-import { getZuwaraHomeData } from "@/lib/api/zuwara/home";
+import { consultantCategories } from "@/lib/api/zuwara/discovery";
 import { idFromSlug, specialtySlug } from "@/lib/api/zuwara/slugs";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -24,8 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const id = idFromSlug(slug);
   if (!id) return {};
-  const data = await getZuwaraHomeData();
-  const specialty = data.categories.find((item) => item.id === id);
+  const categories = await consultantCategories();
+  const specialty = categories.find((item) => item.id === id);
   if (!specialty) return {};
 
   const locale = await getLocale();
@@ -45,11 +45,11 @@ export default async function SpecialtyDetailPage({ params }: Props) {
   const id = idFromSlug(slug);
   if (!id) notFound();
 
-  const [home, search] = await Promise.all([
-    getZuwaraHomeData(),
+  const [categories, search] = await Promise.all([
+    consultantCategories(),
     searchZuwaraDoctors({ categoryId: id, count: 50 }),
   ]);
-  const specialty = home.categories.find((item) => item.id === id);
+  const specialty = categories.find((item) => item.id === id);
   if (!specialty) notFound();
   const canonical = `/healthcare/specialties/${specialtySlug(specialty.title, specialty.id)}`;
 

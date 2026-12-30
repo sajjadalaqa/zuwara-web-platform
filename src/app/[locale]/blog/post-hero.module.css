@@ -37,11 +37,13 @@
   .withCover .bg {
     position: static;
     z-index: auto;
+    aspect-ratio: 16 / 9;
+    flex: none;
   }
   .withCover .bg img {
     display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
     object-fit: contain;
   }
   .withCover .shade {

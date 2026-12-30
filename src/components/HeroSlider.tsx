@@ -53,6 +53,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const prefix = isAr ? "/ar" : "";
   const lang = isAr ? "ar" : "en";
 
+  const [failedOptimizations, setFailedOptimizations] = useState<Set<string>>(() => new Set());
   const [active, setActive] = useState(0);
   const slideCount = slides.length;
   const activeIndex = slideCount ? active % slideCount : 0;
@@ -99,13 +100,19 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               const crop = paddedBanners.find(({ directory }) =>
                 slide.image.startsWith(`https://dashboardvisit.zuwara.sa/storage/${directory}/ChatGPT-Image-10-`)
               );
+              const useOriginal = failedOptimizations.has(slide.image);
               const banner = (
                 <Image
                   src={slide.image}
                   alt={slide.alt[lang]}
                   fill
                   sizes="(max-width: 1288px) 100vw, 1240px"
-                  preload={index === 0}
+                  preload={index === 0 && !useOriginal}
+                  fetchPriority={index === 0 ? undefined : "low"}
+                  unoptimized={useOriginal}
+                  onError={useOriginal ? undefined : () => {
+                    setFailedOptimizations(previous => new Set(previous).add(slide.image));
+                  }}
                   className={styles.img}
                   style={crop ? {
                     objectFit: "fill",

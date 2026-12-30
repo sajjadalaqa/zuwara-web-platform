@@ -42,13 +42,24 @@ export default function AppDownloadCard({ locale }: { locale: string }) {
   }, []);
 
   useEffect(() => {
+    // Match the breakpoints that hide .scan, including on device rotation.
+    const hidden = window.matchMedia("(max-width: 700px), (max-height: 480px)");
     let active = true;
-    const target = new URL(downloadHref, window.location.origin);
-    void import("qrcode").then(module => module.toDataURL(target.href, {
-      width: 328, margin: 4, errorCorrectionLevel: "M",
-      color: { dark: "#281B35", light: "#FFFFFFFF" },
-    })).then(value => { if (active) setQr(value); }).catch(() => { if (active) setQrFailed(true); });
-    return () => { active = false; };
+    const generate = () => {
+      if (hidden.matches) return;
+      hidden.removeEventListener("change", generate);
+      const target = new URL(downloadHref, window.location.origin);
+      void import("qrcode").then(module => module.toDataURL(target.href, {
+        width: 328, margin: 4, errorCorrectionLevel: "M",
+        color: { dark: "#281B35", light: "#FFFFFFFF" },
+      })).then(value => { if (active) setQr(value); }).catch(() => { if (active) setQrFailed(true); });
+    };
+    hidden.addEventListener("change", generate);
+    generate();
+    return () => {
+      active = false;
+      hidden.removeEventListener("change", generate);
+    };
   }, [downloadHref]);
 
   function changeMinimized(next: boolean) {

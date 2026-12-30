@@ -1,3 +1,5 @@
+/* Keep the footer below the viewport while the fixed overlay is streaming. */
+.placeholder { min-height: 100vh; min-height: 100svh; }
 .screen{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;min-height:100dvh;background:var(--primary-light,#f1eaf6);color:var(--primary,#602d8c);isolation:isolate;cursor:progress}
 .brand{display:flex;flex-direction:column;align-items:center;gap:24px;animation:appear .35s ease-out both}
 .logo{display:block;width:42px;height:60px;object-fit:contain}

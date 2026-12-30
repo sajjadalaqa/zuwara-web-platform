@@ -7,7 +7,7 @@ export default function BlogCover({ category, cover, alt, hero, compact = false 
   const cat = getCategory(category);
   if (cover) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <div className={styles.cover}><img src={cover} alt={alt} loading="lazy" /></div>;
+    return <div className={styles.cover}><img src={cover} alt={alt} loading={hero ? "eager" : "lazy"} fetchPriority={hero ? "high" : "auto"} /></div>;
   }
   return (
     <div className={`${styles.cover} ${styles.art} ${compact ? styles.compact : ""} ${hero ? styles.hero : ""} ${styles[`tone_${category.replace(/-/g, "_")}`] ?? ""}`} aria-hidden="true">

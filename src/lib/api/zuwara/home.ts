@@ -2,13 +2,21 @@ import "server-only";
 import { consultantCategories, discovery, doctorView, type V2Doctor } from "./discovery";
 import type { ZuwaraHomeData } from "./types";
 import { ZuwaraV2Error } from "./v2";
-export async function getZuwaraHomeData(): Promise<ZuwaraHomeData> {
+export async function getFeaturedDoctors() {
   try {
-    const [categories, doctors] = await Promise.all([consultantCategories().catch(() => []), discovery<V2Doctor[]>("/consultants?per_page=6")]);
+    const doctors = await discovery<V2Doctor[]>("/consultants?per_page=6");
     if (!Array.isArray(doctors.data)) throw new Error("Invalid consultant list.");
-    return { categories, doctors: doctors.data.map(doctorView), available: true };
+    return doctors.data.map(doctorView);
   } catch (error) {
-    if (error instanceof ZuwaraV2Error || error instanceof TypeError) return { categories: [], doctors: [], available: false };
+    if (error instanceof ZuwaraV2Error || error instanceof TypeError) return null;
     throw error;
   }
+}
+
+export async function getZuwaraHomeData(): Promise<ZuwaraHomeData> {
+  const [categories, doctors] = await Promise.all([
+    consultantCategories().catch(() => []),
+    getFeaturedDoctors(),
+  ]);
+  return { categories, doctors: doctors ?? [], available: doctors !== null };
 }
