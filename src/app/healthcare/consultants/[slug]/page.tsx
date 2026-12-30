@@ -1,4 +1,4 @@
-import { pageAlternates } from "@/lib/seo";
+import { isTestProfile, pageAlternates } from "@/lib/seo";
 import { healthcareText } from "@/i18n/healthcare-text";
 import { useLocale } from "next-intl";
 import { getUiText } from "@/i18n/server-ui-text";
@@ -58,7 +58,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const id = idFromSlug(slug);
   if (!id) return {};
   const profile = await getZuwaraDoctorProfile(id, safeDate(first(query.date)), duration(first(query.duration)));
-  if (!profile) return {};
+  if (!profile || isTestProfile(profile.name, profile.nameAr)) return { robots: { index: false, follow: false } };
   const canonical = `/healthcare/consultants/${doctorSlug(profile.name, profile.id)}`;
   const alternates = pageAlternates(await getLocale(), canonical);
   return {

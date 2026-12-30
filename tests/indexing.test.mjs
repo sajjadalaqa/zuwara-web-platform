@@ -28,7 +28,7 @@ function build(flag, mode = 'production') {
     'next-intl/plugin': { __esModule: true, default: () => config => config },
   }).default;
   const site = load('src/data/site.ts', env);
-  const robots = load('src/app/robots.ts', env, { '@/data/site': site }).default();
+  const robots = load('src/app/robots.ts', env, { '@/data/site': site, '@/lib/seo': load('src/lib/seo.ts', env) }).default();
   return {
     robots,
     async tag(path, host = canonical) {

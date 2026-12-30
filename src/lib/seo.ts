@@ -10,3 +10,8 @@ export function pageAlternates(locale: string, path: string, arabicPath = path) 
     languages: { "en-SA": en, "ar-SA": ar, "x-default": ar },
   };
 }
+
+// Match profile names only. Service titles such as "Lab Tests" are legitimate.
+export function isTestProfile(...names: (string | null | undefined)[]) {
+  return names.some(name => name && /(?:^|[^\p{L}])(?:test(?:ing)?|demo|dummy|\u0627\u062e\u062a\u0628\u0627\u0631|\u062a\u062c\u0631\u064a\u0628\u064a\u0629?)(?!\p{L})/iu.test(name));
+}

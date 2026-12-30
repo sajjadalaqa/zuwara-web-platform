@@ -1,4 +1,4 @@
-import { pageAlternates } from "@/lib/seo";
+import { isTestProfile, pageAlternates } from "@/lib/seo";
 // src/app/[locale]/provider/[id]/page.tsx
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -12,7 +12,11 @@ export async function generateMetadata({ params }: Props) {
   const { locale, id } = await params;
   const t = await getTranslations({ locale, namespace: "providerDetail" });
   const p = await getD4hProvider(id, locale);
-  return { ...(p && { alternates: pageAlternates(locale, "/provider/" + encodeURIComponent(id)) }), title: p ? `${p.name} | ${t("metaSuffix")}` : t("metaSuffix") };
+  if (!p || isTestProfile(p.name)) return { robots: { index: false, follow: false } };
+  return {
+    title: p.name + " | " + t("metaSuffix"),
+    alternates: pageAlternates(locale, "/provider/" + p.id),
+  };
 }
 
 export default async function ProviderDetailPage({ params }: Props) {
