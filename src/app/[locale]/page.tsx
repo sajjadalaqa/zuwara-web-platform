@@ -1,4 +1,4 @@
-import { pageAlternates } from "@/lib/seo";
+import { landingMetadata } from "@/lib/landing-metadata";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -29,20 +29,7 @@ import z from "./final-cta.module.css";
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "Home.meta" });
-
-  return {
-    title: t("title"),
-    description: t("description"),
-    alternates: pageAlternates(locale, "/"),
-    openGraph: {
-      title: t("ogTitle"),
-      description: t("ogDescription"),
-      url: pageAlternates(locale, "/").canonical,
-      images: [{ url: "/images/hero-doctor.png", width: 551, height: 575, alt: t("ogImageAlt") }],
-    },
-  };
+  return landingMetadata((await params).locale, "/");
 }
 
 const stepItems = [
@@ -345,7 +332,7 @@ export default async function Home({ params }: Props) {
             </div>
 
             <div className={z.actions}>
-              <Link href="/healthcare" className={`${z.button} ${z.primary}`}>
+              <Link href="/healthcare/consultants" className={`${z.button} ${z.primary}`}>
                 <span className={z.buttonIcon}><Icon name="heart" size={18} /></span>
                 {t("cta.healthcare")} <Icon name="arrow" size={18} />
               </Link>

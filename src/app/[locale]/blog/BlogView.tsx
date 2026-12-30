@@ -103,10 +103,10 @@ export default function BlogView({ initialCategory, posts }: { initialCategory: 
                       <h2 className={styles.cardTitle} dir="auto">{title}</h2>
                       <p className={styles.excerpt} dir="auto">{pick(p.excerpt, locale)}</p>
                       <div className={styles.foot}>
-                        <span className={styles.author}>
+                        {pick(p.author, locale) && <><span className={styles.author}>
                           <span className={styles.avatar} aria-hidden="true">Z</span>
                           {pick(p.author, locale)}
-                        </span>
+                        </span></>}
                         <span className={styles.more}>{t("readMore")} <Svg d={ARROW} size={16} /></span>
                       </div>
                     </div>

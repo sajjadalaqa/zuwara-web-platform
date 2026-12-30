@@ -1,4 +1,4 @@
-import { isTestProfile, pageAlternates } from "@/lib/seo";
+import { isTestProfile, pageAlternates, publicMetadata } from "@/lib/seo";
 import { healthcareText } from "@/i18n/healthcare-text";
 import { useLocale } from "next-intl";
 import { getUiText } from "@/i18n/server-ui-text";
@@ -60,13 +60,15 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const profile = await getZuwaraDoctorProfile(id, safeDate(first(query.date)), duration(first(query.duration)));
   if (!profile || isTestProfile(profile.name, profile.nameAr)) return { robots: { index: false, follow: false } };
   const canonical = `/healthcare/consultants/${doctorSlug(profile.name, profile.id)}`;
-  const alternates = pageAlternates(await getLocale(), canonical);
-  return {
-    title: `${profile.name} | ${profile.categoryTitle ?? "Healthcare Consultant"}`,
-    description: `View ${profile.name}'s verified Zuwara profile, consultation durations, and date-based appointment availability.`,
-    alternates,
-    openGraph: { type: "profile", title: profile.name, description: profile.designation ?? profile.categoryTitle ?? "Zuwara healthcare consultant", url: alternates.canonical, images: profile.imageUrl ? [{ url: profile.imageUrl, alt: profile.name }] : undefined },
-  };
+  const locale = await getLocale();
+  const name = healthcareText(profile, "name", locale);
+  const specialty = healthcareText(profile, "categoryTitle", locale);
+  return publicMetadata(locale, pageAlternates(locale, canonical),
+    [name, specialty].filter(Boolean).join(" | "),
+    locale === "ar"
+      ? "تعرّف على " + name + " واطّلع على خيارات الاستشارة ومدّة الجلسة والمواعيد المتاحة قبل الحجز."
+      : "View " + name + "’s profile, compare consultation lengths and check available appointment times.",
+    { type: "profile", image: profile.imageUrl });
 }
 
 export default async function DoctorProfilePage({ params, searchParams }: Props) {

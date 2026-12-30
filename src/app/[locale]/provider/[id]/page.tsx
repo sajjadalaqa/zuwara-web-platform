@@ -1,4 +1,4 @@
-import { isTestProfile, pageAlternates } from "@/lib/seo";
+import { isTestProfile, pageAlternates, publicMetadata } from "@/lib/seo";
 // src/app/[locale]/provider/[id]/page.tsx
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -13,10 +13,10 @@ export async function generateMetadata({ params }: Props) {
   const t = await getTranslations({ locale, namespace: "providerDetail" });
   const p = await getD4hProvider(id, locale);
   if (!p || isTestProfile(p.name)) return { robots: { index: false, follow: false } };
-  return {
-    title: p.name + " | " + t("metaSuffix"),
-    alternates: pageAlternates(locale, "/provider/" + p.id),
-  };
+  return publicMetadata(locale, pageAlternates(locale, "/provider/" + p.id),
+    p.name + " | " + t("metaSuffix"),
+    locale === "ar" ? "استعرض الخدمات المنزلية التي يقدمها " + p.name + " وتحقّق من توفر الخدمة في منطقتك."
+      : "Browse home services from " + p.name + " and check availability at your address.");
 }
 
 export default async function ProviderDetailPage({ params }: Props) {

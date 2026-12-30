@@ -1,4 +1,4 @@
-import { pageAlternates } from "@/lib/seo";
+import { landingMetadata } from "@/lib/landing-metadata";
 import { healthcareText } from "@/i18n/healthcare-text";
 import { getLocale } from "next-intl/server";
 import { getUiText } from "@/i18n/server-ui-text";
@@ -11,10 +11,8 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getZuwaraHomeData } from "@/lib/api/zuwara/home";
 import { specialtySlug } from "@/lib/api/zuwara/slugs";
 
-const pageMetadata: Metadata = { title: "Healthcare Specialties", description: "Browse active Zuwara healthcare specialties and find consultants in each category." };
 export async function generateMetadata(): Promise<Metadata> {
-  const uiText = await getUiText();
-  return { ...pageMetadata, alternates: pageAlternates(await getLocale(), "/healthcare/specialties"), title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
+  return landingMetadata(await getLocale(), "/healthcare/specialties");
 }
 
 

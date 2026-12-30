@@ -20,7 +20,7 @@ const paddedBanners = [
 const copy = {
   en: {
     section: "Healthcare and home services",
-    srTitle: "Zuwara — care for your health and your home",
+    srTitle: "Zuwara online consultations and home services",
     carousel: "Explore Zuwara",
     chooseSlide: "Choose a slide",
     showSlide: "Show slide",
@@ -30,7 +30,7 @@ const copy = {
   },
   ar: {
     section: "الرعاية الصحية والخدمات المنزلية",
-    srTitle: "زوارة — نعتني بصحتك ومنزلك",
+    srTitle: "زوارة للاستشارات عن بُعد والخدمات المنزلية",
     carousel: "استكشف زوارة",
     chooseSlide: "اختر شريحة",
     showSlide: "عرض الشريحة",

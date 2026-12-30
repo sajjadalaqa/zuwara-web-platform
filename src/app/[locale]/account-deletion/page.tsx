@@ -1,4 +1,4 @@
-import { pageAlternates } from "@/lib/seo";
+import { pageAlternates, publicMetadata } from "@/lib/seo";
 import { SITE_CONTACT } from "@/data/contact";
 import type { Metadata } from "next";
 import { DeletionGuide, type DeletionGuideContent } from "@/components/DeletionGuide";
@@ -81,11 +81,9 @@ const content: Record<"en" | "ar", DeletionGuideContent> = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const isArabic = locale === "ar";
-  return {
-    title: isArabic ? "حذف الحساب" : "Account deletion",
-    description: isArabic ? "كيفية طلب حذف حساب زوارة والبيانات المرتبطة به." : "How to request permanent deletion of your Zuwara account and associated data.",
-    alternates: pageAlternates(locale, "/account-deletion"),
-  };
+  return publicMetadata(locale, pageAlternates(locale, "/account-deletion"),
+    isArabic ? "حذف الحساب" : "Account deletion",
+    isArabic ? "كيفية طلب حذف حساب زوارة والبيانات المرتبطة به." : "How to request permanent deletion of your Zuwara account and associated data.");
 }
 
 export default async function AccountDeletionPage({ params }: Props) {

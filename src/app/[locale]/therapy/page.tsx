@@ -7,10 +7,10 @@ import {readHeaderSession} from "@/lib/auth/session";
 import {careList,type CarePage} from "@/lib/api/zuwara/care";
 import {publicTherapyPlans,type PublicTherapyPlan} from "@/lib/therapy/public-plans";
 import s from "./therapy.module.css";
-import { pageAlternates } from "@/lib/seo";
+import { landingMetadata } from "@/lib/landing-metadata";
 
 export async function generateMetadata() {
-  return { alternates: pageAlternates(await getLocale(), "/therapy"),title:"Therapy Sessions | Zuwara",description:"Explore Zuwara therapy plans and find a consultant and session times that work for you."};
+  return landingMetadata(await getLocale(), "/therapy");
 }
 async function authenticatedCatalog(page:number){
  const session=await readHeaderSession();

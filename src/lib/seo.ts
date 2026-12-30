@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 // Use the Saudi production origin even for secondary hosts. Only pass public
 // route paths built from validated content, never raw request URLs.
 export const SEO_ORIGIN = "https://www.zuwara.sa";
@@ -14,4 +16,28 @@ export function pageAlternates(locale: string, path: string, arabicPath = path) 
 // Match profile names only. Service titles such as "Lab Tests" are legitimate.
 export function isTestProfile(...names: (string | null | undefined)[]) {
   return names.some(name => name && /(?:^|[^\p{L}])(?:test(?:ing)?|demo|dummy|\u0627\u062e\u062a\u0628\u0627\u0631|\u062a\u062c\u0631\u064a\u0628\u064a\u0629?)(?!\p{L})/iu.test(name));
+}
+
+type PublicLinks = { canonical: string; languages?: Record<string, string> };
+
+export function publicMetadata(
+  locale: string, alternates: PublicLinks, title: string, description: string,
+  options: { image?: string | null; type?: "article" | "profile" } = {},
+): Metadata {
+  const ar = locale === "ar";
+  const brand = ar ? "زوارة" : "Zuwara";
+  const branded = /(?:^|\s)(?:Zuwara|زوارة)(?:$|\s|[،,.])/i.test(title) ? title : title + " | " + brand;
+  const image = options.image && /^https:\/\/(?:dashboardvisit|dashboard)\.zuwara\.sa\//i.test(options.image)
+    ? { url: options.image, alt: title }
+    : { url: SEO_ORIGIN + "/brand/zuwara-logo.png", alt: brand };
+  const shared = { title: branded, description, images: [image] };
+  return {
+    title: { absolute: branded }, description, alternates,
+    openGraph: {
+      ...shared, type: options.type ?? "website", url: alternates.canonical,
+      siteName: brand, locale: ar ? "ar_SA" : "en_SA",
+      ...(alternates.languages && { alternateLocale: [ar ? "en_SA" : "ar_SA"] }),
+    },
+    twitter: { ...shared, card: options.image && image.alt === title ? "summary_large_image" : "summary" },
+  };
 }

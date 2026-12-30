@@ -1,4 +1,4 @@
-import { pageAlternates } from "@/lib/seo";
+import { landingMetadata } from "@/lib/landing-metadata";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Image from "next/image";
@@ -14,14 +14,7 @@ import { notFound, redirect } from "next/navigation";
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "HomeServices.meta" });
-
-  return {
-    title: t("title"),
-    description: t("description"),
-    alternates: pageAlternates(locale, "/home-services"),
-  };
+  return landingMetadata((await params).locale, "/home-services");
 }
 
 const trustItems = [

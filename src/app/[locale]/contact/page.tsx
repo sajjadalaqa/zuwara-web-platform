@@ -1,9 +1,8 @@
-import { pageAlternates } from "@/lib/seo";
+import { landingMetadata } from "@/lib/landing-metadata";
 import { getLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { FaLinkedinIn } from "react-icons/fa6";
 import { SITE_CONTACT, contactAddress } from "@/data/contact";
-import { getUiText } from "@/i18n/server-ui-text";
 import { useUiText } from "@/i18n/use-ui-text";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -12,13 +11,8 @@ import { ContactForm } from "./ContactForm";
 import { Glyph } from "./ContactIcons";
 import styles from "./Contact.module.css";
 
-const pageMetadata: Metadata = {
-  title: "Contact Us",
-  description: "Get in touch with the Zuwara team. Questions, support, or want to learn more about our services? We're here to help.",
-};
 export async function generateMetadata(): Promise<Metadata> {
-  const uiText = await getUiText();
-  return { ...pageMetadata, alternates: pageAlternates(await getLocale(), "/contact"), title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };
+  return landingMetadata(await getLocale(), "/contact");
 }
 
 

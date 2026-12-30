@@ -7,7 +7,7 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 const dependency=createRequire(import.meta.url);
 const seo=load('src/lib/seo.ts');
-function load(path,mocks={}){const {outputText}=ts.transpileModule(fs.readFileSync(new URL('../'+path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}});const exports={};new Function('require','exports',outputText)(name=>name==='@/lib/seo'?seo:name in mocks?mocks[name]:dependency(name),exports);return exports;}
+function load(path,mocks={}){const {outputText}=ts.transpileModule(fs.readFileSync(new URL('../'+path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}});const exports={};new Function('require','exports',outputText)(name=>name==='@/lib/landing-metadata'?load('src/lib/landing-metadata.ts',{'./seo':seo}):name==='@/lib/seo'?seo:name in mocks?mocks[name]:dependency(name),exports);return exports;}
 const slugs=load('src/lib/api/zuwara/slugs.ts');
 const auth=load('src/lib/auth/consultant-return.ts');
 test('therapy destination survives login, registration and OTP while rejecting unrelated or external paths',()=>{

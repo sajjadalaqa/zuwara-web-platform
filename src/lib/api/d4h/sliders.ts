@@ -42,7 +42,12 @@ export async function getD4hSlides(locale: string): Promise<HeroSlide[] | null> 
         seen.add(row.id); added++;
         if (row.status !== 1) continue;
         const title = typeof row.title === "string" && row.title.trim() ? row.title.trim() : typeof row.service_name === "string" && row.service_name.trim() ? row.service_name.trim() : "Zuwara";
-        slides.push({ id: row.id, label: { en: title, ar: title }, alt: { en: title, ar: title }, image: imageUrl(row.web_image_url) ?? imageUrl(row.slider_image) ?? "/images/hero-1.jpg", href: destination(row.type, row.type_id), ratio: "8 / 3" });
+        const caption = /^(?:مرحبا|مرحباً|hello|welcome|zuwara)$/i.test(title)
+          ? { en: "Zuwara online consultations and home visits", ar: "استشارات زوارة عن بُعد والزيارات المنزلية" }
+          : title === "مرخصة ومعتمدة"
+            ? { en: "Zuwara licensing and accreditation information", ar: "معلومات الترخيص والاعتماد في زوارة" }
+            : { en: title, ar: title };
+        slides.push({ id: row.id, label: caption, alt: caption, image: imageUrl(row.web_image_url) ?? imageUrl(row.slider_image) ?? "/images/hero-1.jpg", href: destination(row.type, row.type_id), ratio: "8 / 3" });
       }
       if (!paging.has_more) return slides;
       if (!added) throw new Error("Invalid slider pagination.");

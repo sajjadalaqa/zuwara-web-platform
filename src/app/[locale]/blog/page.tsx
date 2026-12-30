@@ -1,7 +1,6 @@
-import { pageAlternates } from "@/lib/seo";
+import { landingMetadata } from "@/lib/landing-metadata";
 import { getBlogs } from "@/lib/api/d4h/blogs";
 // src/app/[locale]/blog/page.tsx
-import { getTranslations } from "next-intl/server";
 import BlogView from "./BlogView";
 
 type Props = {
@@ -10,9 +9,7 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Props) {
-  const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "blogPage" });
-  return { alternates: pageAlternates(locale, "/blog"), title: t("metaTitle"), description: t("subtitle") };
+  return landingMetadata((await params).locale, "/blog");
 }
 
 export default async function BlogPage({ params, searchParams }: Props) {

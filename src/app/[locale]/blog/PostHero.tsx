@@ -41,11 +41,11 @@ export default function PostHero({ post, locale, backLabel, readLabel }: Props) 
         <h1 className={styles.title} dir="auto">{title}</h1>
         <p className={styles.excerpt} dir="auto">{pick(post.excerpt, locale)}</p>
         <div className={styles.meta}>
-          <span className={styles.author}>
+          {pick(post.author, locale) && <><span className={styles.author}>
             <span className={styles.avatar} aria-hidden="true">Z</span>
             {pick(post.author, locale)}
           </span>
-          <span className={styles.dot} aria-hidden="true" />
+          <span className={styles.dot} aria-hidden="true" /></>}
           <span className={styles.item}><Svg d={CAL} /> {formatDate(post.date, locale)}</span>
           <span className={styles.dot} aria-hidden="true" />
           {readLabel && <span className={styles.item}><Svg d={CLOCK} /> {readLabel}</span>}

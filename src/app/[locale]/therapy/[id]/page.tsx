@@ -1,4 +1,4 @@
-import { pageAlternates } from "@/lib/seo";
+import { pageAlternates, publicMetadata } from "@/lib/seo";
 import { cache } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -33,7 +33,9 @@ export async function generateMetadata({ params }: Props) {
   const path = (title: string) => "/therapy/" + therapySlug(title, plan.id);
   const en = plan.title?.en || plan.title?.ar || "";
   const ar = plan.title?.ar || en;
-  return { alternates: pageAlternates(locale, path(en), path(ar)) };
+  return publicMetadata(locale, pageAlternates(locale, path(en), path(ar)), locale === "ar" ? ar : en,
+    locale === "ar" ? "تعرّف على تفاصيل " + ar + " والجلسات المتاحة وكيفية اختيار موعد يناسبك."
+      : "Explore " + en + ", review the sessions and find an available time for your appointment.");
 }
 
 export default async function TherapyPlanPage({ params }: Props) {

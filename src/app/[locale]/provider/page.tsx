@@ -1,6 +1,5 @@
-import { pageAlternates } from "@/lib/seo";
+import { landingMetadata } from "@/lib/landing-metadata";
 // src/app/[locale]/provider/page.tsx
-import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import ProviderView from "./ProviderView";
 import { getD4hProviders } from "@/lib/api/d4h/providers";
@@ -8,9 +7,7 @@ import { getD4hProviders } from "@/lib/api/d4h/providers";
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ service_id?: string | string[] }> };
 
 export async function generateMetadata({ params }: Props) {
-  const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "providerPage" });
-  return { alternates: pageAlternates(locale, "/provider"), title: t("metaTitle"), description: t("subtitle") };
+  return landingMetadata((await params).locale, "/provider");
 }
 
 export default async function ProviderPage({ params, searchParams }: Props) {

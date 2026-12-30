@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { guideFor } from "@/lib/article-copy";
+import { blogId } from "@/lib/blog-slugs";
 import { Link } from "@/i18n/navigation";
 import { categories, formatDate, pick, type BlogPostData } from "@/lib/blog";
 import BlogCover from "../BlogCover";
@@ -35,6 +37,7 @@ export default function BlogPost({ post, related }: { post: BlogPostData; relate
   const [canShare, setCanShare] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const title = pick(post.title, locale);
+  const guide = guideFor(blogId(post.slug) ?? 0);
 
 
 
@@ -78,7 +81,7 @@ export default function BlogPost({ post, related }: { post: BlogPostData; relate
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(pageUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch { /* clipboard not available */ }
@@ -118,10 +121,11 @@ export default function BlogPost({ post, related }: { post: BlogPostData; relate
               return null;
             })}
 
+            {guide && <p><Link href={guide.path}>{pick(guide.labels, locale)}</Link></p>}
             {/* Share bar: one button that opens the popup */}
             <div className={styles.shareBox}>
               <p className={styles.shareText}>{t("share")}</p>
-              <button type="button" className={styles.shareOpen} onClick={() => { setPageUrl(window.location.href); setCanShare(typeof navigator.share === "function"); setShareOpen(true); }}
+              <button type="button" className={styles.shareOpen} onClick={() => { setPageUrl(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? window.location.origin + window.location.pathname); setCanShare(typeof navigator.share === "function"); setShareOpen(true); }}
                 aria-haspopup="dialog">
                 <Svg d={SHARE} size={16} /> {t("share")}
               </button>

@@ -1,4 +1,4 @@
-import { pageAlternates } from "@/lib/seo";
+import { pageAlternates, publicMetadata } from "@/lib/seo";
 import { blogId, blogPath } from "@/lib/blog-slugs";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getBlog, getBlogs } from "@/lib/api/d4h/blogs";
@@ -23,11 +23,8 @@ export async function generateMetadata({params}:Props){
  const path = (value: string) => blogPath("en", value);
  const links = pageAlternates(locale, path(locale === "en" ? post.slug : other?.slug ?? post.slug),
    path(locale === "ar" ? post.slug : other?.slug ?? post.slug));
- return {
-   title: pick(post.title, locale),
-   description: pick(post.excerpt, locale),
-   alternates: other ? links : { canonical: links.canonical },
- };
+ return publicMetadata(locale, other ? links : { canonical: links.canonical },
+   pick(post.title, locale), pick(post.excerpt, locale), { type: "article", image: post.cover });
 }
 export default async function BlogPostPage({params}:Props){
  const {locale,slug: segment}=await params;

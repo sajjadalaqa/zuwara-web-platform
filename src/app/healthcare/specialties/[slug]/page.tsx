@@ -1,4 +1,6 @@
-import { pageAlternates } from "@/lib/seo";
+import { guideAtPath } from "@/lib/article-copy";
+import { blogSlug } from "@/lib/blog-slugs";
+import { pageAlternates, publicMetadata } from "@/lib/seo";
 import styles from "@/components/discovery/Discovery.module.css";
 import { healthcareText } from "@/i18n/healthcare-text";
 import { getLocale } from "next-intl/server";
@@ -26,11 +28,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const specialty = data.categories.find((item) => item.id === id);
   if (!specialty) return {};
 
-  return {
-    title: `${specialty.title} Consultants`,
-    description: `Browse active Zuwara ${specialty.title} consultant profiles, consultation options, and appointment availability.`,
-    alternates: pageAlternates(await getLocale(), `/healthcare/specialties/${specialtySlug(specialty.title, specialty.id)}`),
-  };
+  const locale = await getLocale();
+  const title = healthcareText(specialty, "title", locale);
+  const path = "/healthcare/specialties/" + specialtySlug(specialty.title, specialty.id);
+  return publicMetadata(locale, pageAlternates(locale, path),
+    locale === "ar" ? "مختصو " + title + " عن بُعد" : title + " consultants online",
+    locale === "ar"
+      ? "استعرض ملفات المختصين في " + title + " وقارن بين المواعيد والرسوم المتاحة قبل اختيار موعدك."
+      : "Explore " + title + " consultant profiles and compare available appointments and fees before booking.");
 }
 
 export default async function SpecialtyDetailPage({ params }: Props) {
@@ -48,6 +53,7 @@ export default async function SpecialtyDetailPage({ params }: Props) {
   if (!specialty) notFound();
   const canonical = `/healthcare/specialties/${specialtySlug(specialty.title, specialty.id)}`;
 
+  const guide = guideAtPath(canonical);
   return <>
     <JsonLd data={{
       "@context": "https://schema.org",
@@ -63,10 +69,13 @@ export default async function SpecialtyDetailPage({ params }: Props) {
           <div className={styles.detailIcon}><SpecialtyImage src={specialty.imageUrl}/></div>
           <div><span className="eyebrow">{uiText("Healthcare specialty")}</span><h1>{healthcareText(specialty, "title", displayLocale)}</h1></div>
         </div>
-        <div className={styles.detailSummary}><strong>{search.doctors.length}</strong><span>{uiText("active")}{" "}{search.doctors.length === 1 ? "consultant" : "consultants"} {uiText("currently listed in this specialty")}</span><Link href={`/healthcare/consultants?category=${specialty.id}`}>{uiText("Refine results")}{" "}<Icon name="arrow" size={17}/></Link></div>
+        <div className={styles.detailSummary}><strong>{search.doctors.length}</strong><span>{uiText("active")}{" "}{displayLocale === "ar" ? "استشاري" : search.doctors.length === 1 ? "consultant" : "consultants"} {uiText("currently listed in this specialty")}</span><Link href={`/healthcare/consultants?category=${specialty.id}`}>{uiText("Refine results")}{" "}<Icon name="arrow" size={17}/></Link></div>
       </div>
     </section>
     <section className="content-section"><div className="container">
+      {guide && <p><Link href={"/blog/" + blogSlug(guide, "", displayLocale)}>
+        {displayLocale === "ar" ? "اقرأ دليل الاستشارة قبل الحجز" : "Read the consultation guide before booking"}
+      </Link></p>}
       {search.available && search.doctors.length ? <div className="doctor-results-list">{search.doctors.map((doctor) => <DoctorCard key={doctor.id} doctor={doctor}/>)}</div> : <div className="directory-empty"><Icon name="search" size={32}/><h2>{uiText("No active consultants are listed yet.")}</h2><p>{uiText("Explore another specialty or return to the complete consultant directory.")}</p><Link className="button button-secondary" href="/healthcare/consultants">{uiText("View all consultants")}</Link></div>}
     </div></section>
   </>;

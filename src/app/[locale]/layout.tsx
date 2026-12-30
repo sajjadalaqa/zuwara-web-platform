@@ -24,23 +24,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: isArabic ? "زوارة | رعاية صحية وخدمات منزلية متكاملة" : "Zuwara | Connected healthcare and home services", template: isArabic ? "%s | زوارة" : "%s | Zuwara" },
-    description: "Discover healthcare consultants and trusted services at home through one connected Zuwara ecosystem.",
-    keywords: ["Zuwara", "healthcare", "virtual consultation", "therapy", "home services", "Saudi Arabia"],
-    openGraph: {
-      type: "website",
-      locale: isArabic ? "ar_SA" : "en_SA",
-      alternateLocale: [isArabic ? "en_SA" : "ar_SA"],
-      siteName: "Zuwara",
-      title: "Zuwara | Healthcare and trusted services for everyday life",
-      description: "Two focused journeys—healthcare and services at home—connected through one trusted platform.",
-      images: [{ url: "/images/hero-doctor.png", width: 551, height: 575, alt: "Zuwara healthcare and home-services ecosystem" }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: "Zuwara | Healthcare and trusted services",
-      description: "Discover healthcare and trusted services at home through one connected Zuwara experience.",
-      images: ["/images/hero-doctor.png"],
-    },
+    description: isArabic
+      ? "تصفّح الاستشاريين واحجز استشارة عن بُعد أو اطلب زيارة منزلية مع زوارة."
+      : "Find a consultant, book an online appointment or request a home visit with Zuwara.",
     // Public pages use the default. The host and private-route exclusions apply via HTTP.
     ...(!SITE_INDEXABLE && { robots: { index: false, follow: false } }),
   };

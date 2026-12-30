@@ -1,4 +1,4 @@
-import { pageAlternates } from "@/lib/seo";
+import { pageAlternates, publicMetadata } from "@/lib/seo";
 import { SITE_CONTACT } from "@/data/contact";
 import type { Metadata } from "next";
 import styles from "./privacy.module.css";
@@ -219,11 +219,9 @@ function getContent(locale: string): Content {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const c = getContent(locale);
-  return {
-    title: c.metaTitle,
-    description: c.metaDescription,
-    alternates: pageAlternates(locale, "/privacy-policy"),
-  };
+  return publicMetadata(locale, pageAlternates(locale, "/privacy-policy"),
+    c.metaTitle,
+    c.metaDescription);
 }
 
 export default async function PrivacyPage({ params }: Props) {

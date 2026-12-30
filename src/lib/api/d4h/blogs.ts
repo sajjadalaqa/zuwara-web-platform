@@ -1,3 +1,4 @@
+import { articleSections, articleTitle, guideFor } from "@/lib/article-copy";
 import "server-only";
 import { blogSlug } from "@/lib/blog-slugs";
 import { cache } from "react";
@@ -39,8 +40,21 @@ function content(row: Row): Block[] {
 }
 function map(row: Row, locale: string): BlogPostData {
  if(!row||!Number.isSafeInteger(row.id)||row.id<1||typeof row.title!=="string")throw new D4hV2Error(502,"INVALID_BLOG");
- const words=(row.content_text||"").trim().split(/\s+/).filter(Boolean).length;
- return {slug:blogSlug(row.id, row.title, locale),category:"",title:bi(row.title),excerpt:bi(row.excerpt||""),author:bi(row.author?.name||""),date:row.published_at||"",readMinutes:words?Math.max(1,Math.ceil(words/200)):0,cover:row.cover_image_url&&/^https?:\/\//.test(row.cover_image_url)?row.cover_image_url:undefined,content:content(row)};
+ const guide = guideFor(row.id);
+ const title = articleTitle(row.title);
+ const blocks = content(row);
+ const selected = guide && title.en !== title.ar ? articleSections(blocks, locale) : blocks;
+ const words = selected.map(block => block.type === "ul"
+   ? block.items.map(item => item.en).join(" ") : block.text.en).join(" ").match(/\S+/g)?.length ?? 0;
+ const author = row.author?.name?.trim() ?? "";
+ return {
+   slug: blogSlug(row.id, row.title, locale), category: "", title,
+   excerpt: guide ? { en: guide.en, ar: guide.ar } : bi(row.excerpt || ""),
+   author: bi(/^(super\s*)?admin$/i.test(author) ? "" : author),
+   date: row.published_at || "", readMinutes: words ? Math.ceil(words / 200) : 0,
+   cover: row.cover_image_url && /^https?:\/\//.test(row.cover_image_url) ? row.cover_image_url : undefined,
+   content: selected,
+ };
 }
 export const getBlogs=cache(async(locale:string):Promise<BlogPostData[]>=>{
  const posts:BlogPostData[]=[];const seen=new Set<number>();
