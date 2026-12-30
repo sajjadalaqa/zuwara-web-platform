@@ -13,31 +13,33 @@ const exports = {};
 const delegated = [];
 new Function('require', 'exports', outputText)(name => {
   if (name === 'next-intl/middleware') return { __esModule: true, default: () => request => { delegated.push(request); return 'existing-locale-routing'; } };
+  // Non-blog routes must never call the blog API or generate blog slugs.
+  if (name === './lib/blog-slugs' || name === './lib/api/d4h/v2') return {};
   if (name === './i18n/routing') return { routing: { locales: ['en', 'ar'], defaultLocale: 'en' } };
   return requireDependency(name);
 }, exports);
 
-test('new visitors start in Arabic regardless of browser language', () => {
+test('new visitors start in Arabic regardless of browser language', async () => {
   for (const language of ['en-US,en;q=0.9', 'ar-SA', 'fr', '']) {
-    const response = exports.default(new NextRequest('https://zuwara.net/', { headers: { 'accept-language': language } }));
+    const response = await exports.default(new NextRequest('https://zuwara.net/', { headers: { 'accept-language': language } }));
     assert.equal(response.status, 307);
     assert.equal(response.headers.get('Location'), 'https://zuwara.net/ar');
   }
 });
-test('Arabic default keeps the requested page and query parameters', () => {
-  const response = exports.default(new NextRequest('https://zuwara.net/healthcare/consultants?category=2'));
+test('Arabic default keeps the requested page and query parameters', async () => {
+  const response = await exports.default(new NextRequest('https://zuwara.net/healthcare/consultants?category=2'));
   assert.equal(response.headers.get('Location'), 'https://zuwara.net/ar/healthcare/consultants?category=2');
 });
-test('saved English/Arabic choices and explicit language URLs keep their existing routing', () => {
+test('saved English/Arabic choices and explicit language URLs keep their existing routing', async () => {
   for (const locale of ['en', 'ar']) {
     const request = new NextRequest('https://zuwara.net/dashboard', { headers: { cookie: `NEXT_LOCALE=${locale}` } });
-    assert.equal(exports.default(request), 'existing-locale-routing');
+    assert.equal(await exports.default(request), 'existing-locale-routing');
     assert.equal(delegated.at(-1), request);
-    assert.equal(exports.default(new NextRequest(`https://zuwara.net/${locale}/healthcare`)), 'existing-locale-routing');
+    assert.equal(await exports.default(new NextRequest(`https://zuwara.net/${locale}/healthcare`)), 'existing-locale-routing');
   }
 });
-test('invalid language cookies cannot override the Arabic default', () => {
-  const response = exports.default(new NextRequest('https://zuwara.net/', { headers: { cookie: 'NEXT_LOCALE=fr' } }));
+test('invalid language cookies cannot override the Arabic default', async () => {
+  const response = await exports.default(new NextRequest('https://zuwara.net/', { headers: { cookie: 'NEXT_LOCALE=fr' } }));
   assert.equal(response.headers.get('Location'), 'https://zuwara.net/ar');
 });
 

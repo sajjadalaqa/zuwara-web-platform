@@ -42,9 +42,7 @@ export async function generateMetadata({
     description:
       "Browse real Zuwara consultant profiles by specialty, duration, consultation type, date, and availability.",
     alternates: { canonical: "/healthcare/consultants" },
-    robots: filtered
-      ? { index: false, follow: true }
-      : { index: true, follow: true },
+    ...(filtered && { robots: { index: false, follow: false } }),
   };
 }
 

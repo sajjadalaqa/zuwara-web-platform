@@ -5,6 +5,8 @@ import NotificationBell from "./notifications/NotificationBell";
 import SessionKeeper from "@/components/auth/SessionKeeper";
 import { requireSession } from "@/lib/auth/session";
 
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function DashboardLayout({
   children,
   params,

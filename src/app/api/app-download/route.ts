@@ -8,7 +8,7 @@ export function GET(request: Request) {
       Location: appDownloadDestination(request.headers.get("user-agent") ?? "", locale),
       "Cache-Control": "private, no-store",
       Vary: "User-Agent",
-      "X-Robots-Tag": "noindex",
+      "X-Robots-Tag": "noindex, nofollow",
     },
   });
 }

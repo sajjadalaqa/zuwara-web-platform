@@ -1,7 +1,7 @@
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.zuwara.sa";
 
 // Search engines stay blocked until SITE_INDEXABLE=true is set (go-live on the real domain).
-export const SITE_INDEXABLE = process.env.SITE_INDEXABLE === "true";
+export const SITE_INDEXABLE = process.env.NODE_ENV === "production" && process.env.SITE_INDEXABLE === "true";
 
 // Zuwara patient mobile app store listings.
 export const APP_STORE_URL = "https://apps.apple.com/sa/app/id6745524186";

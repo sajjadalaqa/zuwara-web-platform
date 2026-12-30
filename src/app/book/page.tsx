@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { Icon } from "@/components/Icon";
 import { PageHero } from "@/components/PageHero";
 
-const pageMetadata:Metadata={title:"Book an appointment",description:"Start a Zuwara consultation or therapy booking journey.",robots:{index:false,follow:true}};
+const pageMetadata:Metadata={title:"Book an appointment",description:"Start a Zuwara consultation or therapy booking journey.",robots:{index:false,follow:false}};
 export async function generateMetadata(): Promise<Metadata> {
   const uiText = await getUiText();
   return { ...pageMetadata, title: typeof pageMetadata.title === 'string' ? uiText(pageMetadata.title) : pageMetadata.title, description: pageMetadata.description ? uiText(pageMetadata.description) : undefined };

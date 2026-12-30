@@ -8,7 +8,7 @@ import { PageHero } from "@/components/PageHero";
 const pageMetadata: Metadata = {
   title: "Sign in",
   description: "Choose the appropriate Zuwara account experience.",
-  robots: { index: false, follow: true },
+  robots: { index: false, follow: false },
 };
 export async function generateMetadata(): Promise<Metadata> {
   const uiText = await getUiText();

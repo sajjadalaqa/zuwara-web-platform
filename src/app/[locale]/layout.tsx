@@ -45,7 +45,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       description: "Discover healthcare and trusted services at home through one connected Zuwara experience.",
       images: ["/images/hero-doctor.png"],
     },
-    robots: SITE_INDEXABLE ? { index: true, follow: true } : { index: false, follow: false },
+    // Public pages use the default. The host and private-route exclusions apply via HTTP.
+    ...(!SITE_INDEXABLE && { robots: { index: false, follow: false } }),
   };
 }
 

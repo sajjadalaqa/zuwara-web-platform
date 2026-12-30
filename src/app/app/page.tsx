@@ -5,7 +5,7 @@ import AppLaunch from "./AppLaunch";
 
 export const metadata: Metadata = {
   title: "Zuwara App",
-  robots: { index: false, follow: true },
+  robots: { index: false, follow: false },
 };
 
 // Switch to "home" after the Flutter release that supports that destination.
