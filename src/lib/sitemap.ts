@@ -101,8 +101,8 @@ export function buildSitemap(catalog: {
   const en = published(catalog.en), ar = published(catalog.ar);
   for (const id of new Set([...en.keys(), ...ar.keys()])) {
     const english = en.get(id), arabic = ar.get(id);
-    const e = english && blogPath("en", blogSlug(id, english.title, "en"));
-    const a = arabic && blogPath("en", blogSlug(id, arabic.title, "ar"));
+    const e = english && blogPath("en", blogSlug(id, english.title));
+    const a = arabic && blogPath("en", blogSlug(id, arabic.title));
     if (e && a) pair(e, a, english, arabic);
     else if (e) add(SEO_ORIGIN + e, english);
     else if (a) add(SEO_ORIGIN + "/ar" + a, arabic);

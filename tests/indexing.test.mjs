@@ -9,6 +9,21 @@ const { unstable_getResponseFromNextConfig } = require('next/experimental/testin
 const canonical = 'www.zuwara.sa';
 const blocked = 'noindex, nofollow';
 
+test('Arabic blog previews use the Saudi canonical and public optimized cover', () => {
+  const { pageAlternates, publicMetadata } = load('src/lib/seo.ts', {});
+  const links = pageAlternates('ar', '/blog/online-therapy-in-saudi-arabia');
+  const cover = 'https://dashboardvisit.zuwara.sa/storage/526/cover.jpeg';
+  const meta = publicMetadata('ar', links, 'العلاج', 'وصف', { type: 'article', image: cover });
+  assert.equal(meta.openGraph.url, 'https://www.zuwara.sa/ar/blog/online-therapy-in-saudi-arabia');
+  assert.equal(meta.openGraph.locale, 'ar_SA');
+  assert.equal(meta.openGraph.description, 'وصف');
+  assert.deepEqual(meta.openGraph.images, meta.twitter.images);
+  const image = new URL(meta.openGraph.images[0].url);
+  assert.equal(image.origin + image.pathname, 'https://www.zuwara.sa/_next/image');
+  assert.equal(image.searchParams.get('url'), cover);
+  assert.equal(image.searchParams.get('w'), '1200');
+});
+
 // Load each module with isolated build flags, without changing the test runner's environment.
 function load(file, env, modules = {}) {
   const source = readFileSync(new URL('../' + file, import.meta.url), 'utf8');

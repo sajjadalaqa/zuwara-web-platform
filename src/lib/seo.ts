@@ -37,7 +37,12 @@ export function publicMetadata(
   const brand = ar ? "زوارة" : "Zuwara";
   const branded = /(?:^|\s)(?:Zuwara|زوارة)(?:$|\s|[،,.])/i.test(title) ? title : title + " | " + brand;
   const trusted = publicImage(options.image);
-  const image = trusted
+  // Serve article covers through the public site's allowlisted Next image optimizer.
+  const cover = options.type === "article" && trusted &&
+    /^https:\/\/dashboardvisit\.zuwara\.sa\/storage\//.test(trusted);
+  const image = cover
+    ? { url: SEO_ORIGIN + "/_next/image?url=" + encodeURIComponent(trusted) + "&w=1200&q=75", alt: title }
+    : trusted
     ? { url: trusted, alt: title }
     : { url: SEO_ORIGIN + "/brand/zuwara-logo.png", alt: brand };
   const shared = { title: branded, description, images: [image] };

@@ -1,4 +1,4 @@
-import { blogPath, blogSlug } from "./lib/blog-slugs";
+import { blogId, blogPath, blogSlug, legacyBlogSlug } from "./lib/blog-slugs";
 import { d4hV2, D4hV2Error } from "./lib/api/d4h/v2";
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
@@ -42,13 +42,23 @@ export default async function proxy(request: NextRequest) {
   const detail = pathname.match(/^\/(?:(en|ar)\/)?blog\/([^/]+)\/?$/);
   if (detail) {
     const locale = detail[1] === "ar" ? "ar" : "en";
-    if (/^[1-9]\d*$/.test(detail[2]) && Number.isSafeInteger(Number(detail[2]))) {
-      const id = Number(detail[2]);
+    let slug: string;
+    try { slug = decodeURIComponent(detail[2]).normalize("NFC"); }
+    catch { return new NextResponse(null, { status: 404 }); }
+    // Redirect before rendering so crawlers receive an HTTP 301 with the original query.
+    const alias = legacyBlogSlug(slug);
+    if (alias) {
+      const url = request.nextUrl.clone();
+      url.pathname = blogPath(locale, alias);
+      return NextResponse.redirect(url, 301);
+    }
+    const id = /^[1-9]\d*$/.test(slug) ? Number(slug) : /[^a-z0-9-]/.test(slug) ? blogId(slug) : null;
+    if (id && Number.isSafeInteger(id)) {
       try {
         const { data } = await d4hV2<{ id: number; title: string }>("/blogs/" + id, { locale });
         if (data.id !== id) return new NextResponse(null, { status: 502 });
         const url = request.nextUrl.clone();
-        url.pathname = blogPath(locale, blogSlug(id, data.title, locale));
+        url.pathname = blogPath(locale, blogSlug(id, data.title));
         return NextResponse.redirect(url, 301);
       } catch (error) {
         if (!(error instanceof D4hV2Error && error.status === 404)) throw error;

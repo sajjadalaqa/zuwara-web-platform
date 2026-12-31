@@ -48,7 +48,7 @@ function map(row: Row, locale: string): BlogPostData {
    ? block.items.map(item => item.en).join(" ") : block.text.en).join(" ").match(/\S+/g)?.length ?? 0;
  const author = row.author?.name?.trim() ?? "";
  return {
-   slug: blogSlug(row.id, row.title, locale), category: "", title,
+   slug: blogSlug(row.id, row.title), category: "", title,
    excerpt: guide ? { en: guide.en, ar: guide.ar } : bi(row.excerpt || ""),
    author: bi(/^(super\s*)?admin$/i.test(author) ? "" : author),
    date: row.published_at || "", readMinutes: words ? Math.ceil(words / 200) : 0,

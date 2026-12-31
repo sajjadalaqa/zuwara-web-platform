@@ -18,7 +18,7 @@ const publicSitemap = unstable_cache(async () => {
   ]);
   if (!consultants.length || !categories.data.length) throw Error("Empty public directory");
   return buildSitemap({ consultants, categories: categories.data, plans, providers, en, ar });
-}, ["public-bilingual-sitemap-v1"], { revalidate: 3600 });
+}, ["public-bilingual-sitemap-v2"], { revalidate: 3600 });
 
 export default async function sitemap() {
   // Keep builds independent of backend availability. Cache only complete results.

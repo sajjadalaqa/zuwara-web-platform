@@ -10,15 +10,33 @@ const { unstable_getResponseFromNextConfig, getRedirectUrl } = requireDependency
 const source = fs.readFileSync(new URL('../src/proxy.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } });
 const exports = {};
+const slugs = {};
+new Function('exports', ts.transpileModule(fs.readFileSync(new URL('../src/lib/blog-slugs.ts', import.meta.url), 'utf8'),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(slugs);
+
 const delegated = [];
 const policies = [];
 new Function('require', 'exports', outputText)(name => {
   if (name === 'next-intl/middleware') return { __esModule: true, default: policy => request => { policies.push(policy); delegated.push(request); return NextResponse.next(); } };
   // Non-blog routes must never call the blog API or generate blog slugs.
-  if (name === './lib/blog-slugs' || name === './lib/api/d4h/v2') return {};
+  if (name === './lib/blog-slugs') return slugs;
+  if (name === './lib/api/d4h/v2') return {};
   if (name === './i18n/routing') return { routing: { locales: ['en', 'ar'], defaultLocale: 'en' } };
   return requireDependency(name);
 }, exports);
+
+test('old Arabic links redirect once to the same language and retain campaign parameters', async () => {
+  for (const prefix of ['', '/ar']) {
+    const base = 'https://www.zuwara.sa' + prefix + '/blog/';
+    const response = await exports.default(new NextRequest(base + 'العلاج-النفسي-عن-بعد-في-السعودية?utm_source=wa&x=1'));
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get('location'), base + 'online-therapy-in-saudi-arabia?utm_source=wa&x=1');
+    assert.equal((await exports.default(new NextRequest(response.headers.get('location')))).status, 200);
+  }
+  assert.equal(slugs.blogSlug(24, 'العلاج | Online Therapy'), 'online-therapy--24');
+  assert.equal(slugs.blogSlug(25, 'الصحة'), 'article--25');
+  assert.equal(slugs.blogId('الصحة--25'), 25);
+});
 
 test('new visitors start in Arabic regardless of browser language', async () => {
   for (const language of ['en-US,en;q=0.9', 'ar-SA', 'fr', '']) {

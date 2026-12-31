@@ -11,16 +11,19 @@ const published: Record<number, BlogSlugs> = {
   23: { en: "telemedicine-in-saudi-arabia", ar: "الطب-الاتصالي-في-السعودية" },
 };
 
-export function blogSlug(id: number, title: string, locale: string) {
-  const lang = locale === "ar" ? "ar" : "en";
-  if (published[id]) return published[id][lang];
+// Both languages use the English address. Arabic names remain inbound aliases.
+export function blogSlug(id: number, title: string) {
+  if (published[id]) return published[id].en;
   const parts = title.split("|").map(part => part.trim()).filter(Boolean);
-  const script = lang === "ar" ? /\p{Script=Arabic}/u : /\p{Script=Latin}/u;
-  const part = parts.find(value => script.test(value)) || parts[0] || "";
-  const stem = part.normalize("NFKC").toLowerCase().replace(/\p{M}/gu, "")
-    .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+  const part = parts.find(value => /\p{Script=Latin}/u.test(value)) || "";
+  const stem = part.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   // The suffix keeps future duplicate titles distinct and old links resolvable after edits.
-  return (stem || (lang === "ar" ? "مقال" : "article")) + "--" + id;
+  return (stem || "article") + "--" + id;
+}
+
+export function legacyBlogSlug(slug: string) {
+  return Object.values(published).find(names => names.ar === slug)?.en;
 }
 
 export function blogId(slug: string): number | null {

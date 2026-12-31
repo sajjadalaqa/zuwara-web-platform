@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { guideFor } from "@/lib/article-copy";
-import { blogId } from "@/lib/blog-slugs";
+import { blogId, blogPath } from "@/lib/blog-slugs";
+import { SEO_ORIGIN } from "@/lib/seo";
 import { Link } from "@/i18n/navigation";
 import { categories, formatDate, pick, type BlogPostData } from "@/lib/blog";
 import BlogCover from "../BlogCover";
@@ -33,7 +34,7 @@ export default function BlogPost({ post, related }: { post: BlogPostData; relate
 
   const [progress, setProgress] = useState(0);
   const [copied, setCopied] = useState(false);
-  const [pageUrl, setPageUrl] = useState("");
+  const pageUrl = SEO_ORIGIN + blogPath(locale, post.slug);
   const [canShare, setCanShare] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const title = pick(post.title, locale);
@@ -125,7 +126,7 @@ export default function BlogPost({ post, related }: { post: BlogPostData; relate
             {/* Share bar: one button that opens the popup */}
             <div className={styles.shareBox}>
               <p className={styles.shareText}>{t("share")}</p>
-              <button type="button" className={styles.shareOpen} onClick={() => { setPageUrl(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? window.location.origin + window.location.pathname); setCanShare(typeof navigator.share === "function"); setShareOpen(true); }}
+              <button type="button" className={styles.shareOpen} onClick={() => { setCanShare(typeof navigator.share === "function"); setShareOpen(true); }}
                 aria-haspopup="dialog">
                 <Svg d={SHARE} size={16} /> {t("share")}
               </button>

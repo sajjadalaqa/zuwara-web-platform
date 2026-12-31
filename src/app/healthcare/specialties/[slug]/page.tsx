@@ -67,7 +67,7 @@ export default async function SpecialtyDetailPage({ params }: Props) {
       </div>
     </section>
     <section className="content-section"><div className="container">
-      {guide && <p><Link href={"/blog/" + blogSlug(guide, "", displayLocale)}>
+      {guide && <p><Link href={"/blog/" + blogSlug(guide, "")}>
         {displayLocale === "ar" ? "اقرأ دليل الاستشارة قبل الحجز" : "Read the consultation guide before booking"}
       </Link></p>}
       {search.available && search.doctors.length ? <div className="doctor-results-list">{search.doctors.map((doctor) => <DoctorCard key={doctor.id} doctor={doctor}/>)}</div> : <div className="directory-empty"><Icon name="search" size={32}/><h2>{uiText("No active consultants are listed yet.")}</h2><p>{uiText("Explore another specialty or return to the complete consultant directory.")}</p><Link className="button button-secondary" href="/healthcare/consultants">{uiText("View all consultants")}</Link></div>}
