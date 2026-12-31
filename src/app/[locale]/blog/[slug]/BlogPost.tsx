@@ -92,14 +92,14 @@ export default function BlogPost({ post, related }: { post: BlogPostData; relate
     <main className={styles.page}>
       <div className={styles.progress} aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>
 
-      <div className={styles.container}>
-        <PostHero
-          post={post}
-          locale={locale}
-          backLabel={t("back")}
-          readLabel={post.readMinutes > 0 ? t("minRead", { count: post.readMinutes }) : ""}
-        />
+      <PostHero
+        post={post}
+        locale={locale}
+        backLabel={t("back")}
+        readLabel={post.readMinutes > 0 ? t("minRead", { count: post.readMinutes }) : ""}
+      />
 
+      <div className={styles.container}>
         <div className={styles.layout}>
           <article className={styles.article}>
             {post.content.map((b, i) => {

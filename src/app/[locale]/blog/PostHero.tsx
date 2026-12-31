@@ -25,30 +25,24 @@ export default function PostHero({ post, locale, backLabel, readLabel }: Props) 
   const title = pick(post.title, locale);
 
   return (
-    <header className={post.cover ? `${styles.hero} ${styles.withCover}` : styles.hero}>
-      <div className={styles.bg}>
-        <BlogCover category={post.category} cover={post.cover} alt={title} hero />
-      </div>
-      <div className={styles.shade} aria-hidden="true" />
-
-      <Link href="/blog" className={styles.back}>
-        <span className={styles.backIcon}><Svg d={BACK} size={16} /></span>
-        <span className={styles.backText}>{backLabel}</span>
-      </Link>
-
-      <div className={styles.content}>
-        {cat && <span className={styles.tag}>{pick(cat.name, locale)}</span>}
-        <h1 className={styles.title} dir="auto">{title}</h1>
-        <p className={styles.excerpt} dir="auto">{pick(post.excerpt, locale)}</p>
-        <div className={styles.meta}>
-          {pick(post.author, locale) && <><span className={styles.author}>
-            <span className={styles.avatar} aria-hidden="true">Z</span>
-            {pick(post.author, locale)}
-          </span>
-          <span className={styles.dot} aria-hidden="true" /></>}
-          <span className={styles.item}><Svg d={CAL} /> {formatDate(post.date, locale)}</span>
-          <span className={styles.dot} aria-hidden="true" />
-          {readLabel && <span className={styles.item}><Svg d={CLOCK} /> {readLabel}</span>}
+    <header className={styles.hero}>
+      <div className={styles.inner}>
+        <div className={styles.content}>
+          <Link href="/blog" className={styles.back}>
+            <Svg d={BACK} size={18} />
+            {backLabel}
+          </Link>
+          {cat && <span className={styles.tag}>{pick(cat.name, locale)}</span>}
+          <h1 className={styles.title} dir="auto">{title}</h1>
+          {pick(post.excerpt, locale) && <p className={styles.excerpt} dir="auto">{pick(post.excerpt, locale)}</p>}
+          <div className={styles.meta}>
+            {pick(post.author, locale) && <strong>{pick(post.author, locale)}</strong>}
+            {post.date && <time dateTime={post.date}><Svg d={CAL} /> {formatDate(post.date, locale)}</time>}
+            {readLabel && <span><Svg d={CLOCK} /> {readLabel}</span>}
+          </div>
+        </div>
+        <div className={styles.media}>
+          <BlogCover category={post.category} cover={post.cover} alt={title} hero />
         </div>
       </div>
     </header>
