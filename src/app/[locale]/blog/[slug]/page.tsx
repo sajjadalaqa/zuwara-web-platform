@@ -3,6 +3,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { articleSchema } from "@/lib/structured-data";
 import { blogId, blogPath } from "@/lib/blog-slugs";
 import { notFound, permanentRedirect } from "next/navigation";
+import { headers } from "next/headers";
 import { getBlog, getBlogs } from "@/lib/api/d4h/blogs";
 import { pick } from "@/lib/blog";
 import BlogPost from "./BlogPost";
@@ -26,7 +27,9 @@ export async function generateMetadata({params}:Props){
  const links = pageAlternates(locale, path(locale === "en" ? post.slug : other?.slug ?? post.slug),
    path(locale === "ar" ? post.slug : other?.slug ?? post.slug));
  return publicMetadata(locale, other ? links : { canonical: links.canonical },
-   pick(post.title, locale), pick(post.excerpt, locale), { type: "article", image: post.cover });
+   pick(post.title, locale), pick(post.excerpt, locale), {
+     type: "article", image: post.cover, articleHost: (await headers()).get("host"),
+   });
 }
 export default async function BlogPostPage({params}:Props){
  const {locale,slug: segment}=await params;

@@ -9,6 +9,23 @@ const { unstable_getResponseFromNextConfig } = require('next/experimental/testin
 const canonical = 'www.zuwara.sa';
 const blocked = 'noindex, nofollow';
 
+test('blog social URLs stay on the shared domain without changing search canonicals', () => {
+  const { pageAlternates, publicMetadata } = load('src/lib/seo.ts', {});
+  for (const locale of ['ar', 'en']) {
+    const links = pageAlternates(locale, '/blog/online-therapy-in-saudi-arabia');
+    for (const articleHost of ['www.zuwara.net', 'www.zuwara.sa', 'www.zuwara.net.example.org']) {
+      const meta = publicMetadata(locale, links, 'Title', 'Description', {
+        type: 'article', articleHost, image: 'https://dashboardvisit.zuwara.sa/storage/526/cover.jpeg',
+      });
+      const host = articleHost === 'www.zuwara.net' ? articleHost : canonical;
+      assert.equal(meta.openGraph.url, links.canonical.replace(canonical, host));
+      assert.equal(new URL(meta.openGraph.images[0].url).host, host);
+      assert.equal(new URL(meta.alternates.canonical).host, canonical);
+      assert.equal(new URL(meta.alternates.languages['ar-SA']).host, canonical);
+    }
+  }
+});
+
 test('Arabic blog previews use the Saudi canonical and public optimized cover', () => {
   const { pageAlternates, publicMetadata } = load('src/lib/seo.ts', {});
   const links = pageAlternates('ar', '/blog/online-therapy-in-saudi-arabia');
